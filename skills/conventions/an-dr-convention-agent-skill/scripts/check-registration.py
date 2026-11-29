@@ -209,8 +209,8 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
                 continue
             if suffix != "*.py":
                 problem(relative, "PowerShell file remains; port it to Python")
-            elif not relative.startswith("skills/") and relative != "tests/run-all.py":
-                problem(relative, "code outside skills/; skills must stay self-contained")
+            elif not relative.startswith(("skills/", "scripts/")) and relative != "tests/run-all.py":
+                problem(relative, "code outside skills/ and scripts/; skills must stay self-contained")
 
     return len(folders), problems, cycles
 

@@ -15,9 +15,9 @@ jobs:
       - name: Install the Agent Skills reference validator
         run: pipx install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
       - name: Run every skill test and repository check
-        run: python3 tests/run-all.py --all
+        run: python3 scripts/test.py --all
       - name: Package
-        run: python skills/_repository/an-dr-agents-repo-build-release/scripts/package.py --tag "${{ github.ref_name }}" --out-directory out
+        run: python3 scripts/package.py --tag "${{ github.ref_name }}" --out-directory out
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

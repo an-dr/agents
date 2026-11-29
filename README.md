@@ -48,8 +48,8 @@ Install Git and Python 3 first. `main` holds the latest release; `dev` carries u
 ```sh
 git clone -b main https://github.com/an-dr/agents.git
 cd agents
-python skills/_repository/an-dr-agents-repo-install/scripts/install-agents.py
-python skills/_repository/an-dr-agents-repo-install/scripts/verify-agents.py
+python scripts/install.py
+python scripts/verify.py
 ```
 
 The installer adds a managed policy reference and links the skills into supported tools' user configuration. It handles Claude Code, Codex, GitHub Copilot CLI, DeepSeek Harness, Gemini CLI, and opencode; its current skill-link support covers the first four, while Gemini CLI and opencode receive policy references. See the [installation skill](skills/_repository/an-dr-agents-repo-install/SKILL.md) for tool selection, updates, conflicts, and removal.
@@ -208,6 +208,7 @@ Each release is a version in [VERSION](VERSION), with notes in [CHANGELOG.md](CH
 | `skills/concepts/`                   | Principles applied when their subject is in play                                                                                                          |
 | `skills/conventions/`                | Artifact formats and their mechanical checks                                                                                                              |
 | `skills/_repository/`                | Maintenance and installation of this repository                                                                                                           |
+| `scripts/`                           | One script per everyday task: test, package, install, verify, graph                                                                                       |
 | `tests/run-all.py`                   | Discovery of every skill test runner                                                                                                                      |
 | `.tmp-ai-gen/`                       | Ignored artifacts that skills generate; the [artifact layout convention](skills/conventions/an-dr-convention-artifact-layout/SKILL.md) owns its structure |
 
@@ -359,13 +360,19 @@ flowchart LR
 
 ## 🧰 Development
 
-Run the repository checks from the clone root:
+Everyday tasks have one script each in `scripts/`, run from the clone root:
 
-```sh
-python tests/run-all.py
-```
+| Command                     | Task                                                                    |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `python scripts/test.py`    | Run the skill test suites and repository checks; `--all` runs every one |
+| `python scripts/package.py` | Build the Agent Plugins release package into `dist/`                    |
+| `python scripts/install.py` | Install this clone for the local AI tools                               |
+| `python scripts/verify.py`  | Verify that install                                                     |
+| `python scripts/graph.py`   | Rebuild the skill dependency graph in this README                       |
 
-The runner discovers skill manifests and invokes each `scripts/tests/run.py`. By default it runs suites affected by uncommitted changes; `python tests/run-all.py --all` runs every suite, as CI does. Each suite owns its validators and regression tests; the testing convention's suite discovers `evals/evals.json` files and validates their ZIP fixtures. Missing runners and failed suites produce a nonzero exit code. Fixture scripts are excluded from test discovery.
+Each one only calls the skill script that owns the task, with UTF-8 output so Windows consoles can print its tables, and passes any extra arguments on.
+
+`scripts/test.py` runs `tests/run-all.py`, which discovers skill manifests and invokes each `scripts/tests/run.py`. By default it runs suites affected by uncommitted changes; `python scripts/test.py --all` runs every suite, as CI does. Each suite owns its validators and regression tests; the testing convention's suite discovers `evals/evals.json` files and validates their ZIP fixtures. Missing runners and failed suites produce a nonzero exit code. Fixture scripts are excluded from test discovery.
 
 Skills with scripts keep deterministic tests in `scripts/tests/`. Every skill has behavioral cases in `evals/evals.json` and evaluation intent in `evals/EVAL.md`; repository fixtures, when needed, are ZIP archives under `evals/fixtures/`. See the [testing guide](tests/README.md) for commands and run limits. Syntax-only checks establish parsing coverage, and successful structural checks do not establish that an agent follows a skill.
 

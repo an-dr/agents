@@ -16,5 +16,5 @@ Open pull requests against `dev`, never `main`. `main` only receives promoted re
 Run the repository checks before proposing a change:
 
 ```sh
-python tests/run-all.py
+python scripts/test.py
 ```

@@ -1,3 +1,6 @@
 # Python bytecode from skill scripts and tests
 __pycache__/
 *.py[cod]
+
+# Release packages built by scripts/package.py
+dist/
