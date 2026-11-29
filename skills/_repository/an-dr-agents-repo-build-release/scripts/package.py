@@ -21,6 +21,8 @@ from pathlib import Path
 
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 CATEGORY = r"(?:actions|concepts|conventions)"
+# The repository is not a plugin itself, so the manifest lives with the packaging, not at the root.
+MANIFEST = "packaging/agent-plugin/plugin.json"
 
 
 def release_notes(root: Path, version: str) -> str:
@@ -74,14 +76,16 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
         label = tag[1:]
         notes = release_notes(root, version)
     name = f"agents-{label}"
-    required = [root / path for path in ("plugin.json", "AGENTS.md", "README.md", "CHANGELOG.md", "VERSION", "LICENSE", "skills/README.md")]
+    required = [root / path for path in ("AGENTS.md", "README.md", "CHANGELOG.md", "VERSION", "LICENSE", "skills/README.md")]
     for path in required:
         if not path.is_file():
             raise ValueError(f"Required package file is missing: {path}")
     skill_files = [path for category in (root / "skills").iterdir() if category.is_dir() and category.name != "_repository" for path in category.rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"]
-    manifest = json.loads((root / "plugin.json").read_text(encoding="utf-8-sig"))
+    if not (root / MANIFEST).is_file():
+        raise ValueError(f"No plugin manifest at {MANIFEST}.")
+    manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8-sig"))
     if manifest.get("$schema") != SCHEMA or not manifest.get("name"):
-        raise ValueError(f"plugin.json needs \"$schema\": \"{SCHEMA}\" and a name.")
+        raise ValueError(f"{MANIFEST} needs \"$schema\": \"{SCHEMA}\" and a name.")
     # VERSION owns the version: the packaged manifest carries it, the source manifest does not.
     manifest["version"] = label
     destinations: dict[str, Path] = {}
@@ -96,12 +100,11 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
     os.close(descriptor)
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(f"{name}/plugin.json", json.dumps(manifest, indent=2) + "\n")
             for path in sorted(required + skill_files):
                 relative = path.relative_to(root).as_posix()
                 target_name = f"{name}/{packaged_path(relative)}"
-                if relative == "plugin.json":
-                    archive.writestr(target_name, json.dumps(manifest, indent=2) + "\n")
-                elif path.suffix == ".md":
+                if path.suffix == ".md":
                     archive.writestr(target_name, flatten_links(relative, path.read_text(encoding="utf-8-sig")))
                 else:
                     archive.write(path, target_name)

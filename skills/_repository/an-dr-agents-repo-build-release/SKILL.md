@@ -23,7 +23,7 @@ Owns: `VERSION`, `CHANGELOG.md`, `scripts/package.py`, `scripts/promote.py`, and
 
 ## The package
 
-`agents-<label>.zip`, where `<label>` is the tag without its `v`, holds one folder, `agents-<label>/`, an [Agent Plugins](https://agent-plugins.org/) plugin: `plugin.json` with `version` set to `<label>`, `AGENTS.md`, `README.md`, `VERSION`, `LICENSE`, `skills/README.md`, and every skill category except `skills/_repository`, whose skills only maintain this repository. Skills are flattened from `skills/<category>/<name>/` to `skills/<name>/`, and Markdown links between them are rewritten to match; two skills with one name refuse the package. The source `plugin.json` has no version, because `VERSION` owns it. `SHA256SUMS` beside it lists the zip's checksum.
+`agents-<label>.zip`, where `<label>` is the tag without its `v`, holds one folder, `agents-<label>/`, an [Agent Plugins](https://agent-plugins.org/) plugin: `plugin.json`, built from `packaging/agent-plugin/plugin.json` with `version` set to `<label>`, `AGENTS.md`, `README.md`, `VERSION`, `LICENSE`, `skills/README.md`, and every skill category except `skills/_repository`, whose skills only maintain this repository. Skills are flattened from `skills/<category>/<name>/` to `skills/<name>/`, and Markdown links between them are rewritten to match; two skills with one name refuse the package. The source manifest has no version, because `VERSION` owns it. `SHA256SUMS` beside it lists the zip's checksum.
 
 ```sh
 python <skill>/scripts/package.py [--out-directory <folder>] [--tag v<version>[-pre.<n>]]

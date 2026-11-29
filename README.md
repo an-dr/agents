@@ -198,18 +198,18 @@ Each release is a version in [VERSION](VERSION), with notes in [CHANGELOG.md](CH
 
 ### 📁 Repository layout
 
-| Path                  | Purpose                                                                                                                                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md`           | Policy entry point                                                                                                                                        |
-| `plugin.json`         | [Agent Plugins](https://agent-plugins.org/) manifest the release package is built from; its version comes from `VERSION`                                  |
-| `VERSION`             | The repository's version, released as `agents-<version>.zip`                                                                                              |
-| `CHANGELOG.md`        | Notes for each release, one section per version                                                                                                           |
-| `skills/actions/`     | Procedures the agent performs                                                                                                                             |
-| `skills/concepts/`    | Principles applied when their subject is in play                                                                                                          |
-| `skills/conventions/` | Artifact formats and their mechanical checks                                                                                                              |
-| `skills/_repository/` | Maintenance and installation of this repository                                                                                                           |
-| `tests/run-all.py`    | Discovery of every skill test runner                                                                                                                      |
-| `.tmp-ai-gen/`        | Ignored artifacts that skills generate; the [artifact layout convention](skills/conventions/an-dr-convention-artifact-layout/SKILL.md) owns its structure |
+| Path                                 | Purpose                                                                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENTS.md`                          | Policy entry point                                                                                                                                        |
+| `packaging/agent-plugin/plugin.json` | [Agent Plugins](https://agent-plugins.org/) manifest the release package is built from; its version comes from `VERSION`                                  |
+| `VERSION`                            | The repository's version, released as `agents-<version>.zip`                                                                                              |
+| `CHANGELOG.md`                       | Notes for each release, one section per version                                                                                                           |
+| `skills/actions/`                    | Procedures the agent performs                                                                                                                             |
+| `skills/concepts/`                   | Principles applied when their subject is in play                                                                                                          |
+| `skills/conventions/`                | Artifact formats and their mechanical checks                                                                                                              |
+| `skills/_repository/`                | Maintenance and installation of this repository                                                                                                           |
+| `tests/run-all.py`                   | Discovery of every skill test runner                                                                                                                      |
+| `.tmp-ai-gen/`                       | Ignored artifacts that skills generate; the [artifact layout convention](skills/conventions/an-dr-convention-artifact-layout/SKILL.md) owns its structure |
 
 ### 🏷️ Skill metadata
 
