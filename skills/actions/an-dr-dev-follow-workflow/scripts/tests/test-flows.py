@@ -129,6 +129,55 @@ class FlowTests(unittest.TestCase):
         self.assertTrue(state.get("finishedAt"), "finish did not mark the state handed over.")
         self.assertEqual(state["baseBranch"], "main", "The handed-over state lost its base.")
 
+    def reach_spec_summary(self) -> None:
+        self.assert_pass("start", "start", "--flow", "Spec")
+        self.set_intake()
+        self.assert_pass("intake->design", "advance")
+        self.assert_pass("design approved", "approve", "--gate", "design-approved", "--note", "yes")
+        self.assert_pass("design->split", "advance")
+        self.assert_pass("add increment", "add-increment", "--scope", "core", "--description", "does X")
+        self.assert_pass("split->branch", "advance")
+        self.git("switch", "-q", "-c", "feature/x")
+        self.assert_pass("branch->docs", "advance")
+        self.complete_increment()
+        self.assert_pass("verify->commit", "advance")
+        (self.repo / "x.txt").write_text("x\n", encoding="utf-8")
+        self.git("add", "x.txt", "tmp-agent-wip.json")
+        self.git("commit", "-q", "-m", "feat: x")
+        self.assert_pass("commit->summary", "advance")
+
+    # More work after SUMMARY goes on the same work branch: SPLIT starts the
+    # next iteration's DOCS instead of asking for a new branch.
+    def test_more_work_after_summary_skips_branch(self) -> None:
+        self.reach_spec_summary()
+        self.assert_pass("more work", "add-increment", "--scope", "more", "--description", "does Y")
+        self.assertEqual(self.state()["phase"], "SPLIT")
+        self.assert_pass("split->docs on the work branch", "advance")
+        state = self.state()
+        self.assertEqual((state["phase"], state["featureBranch"]), ("DOCS", "feature/x"))
+        self.assertEqual([i["status"] for i in state["increments"]], ["completed", "in_progress"])
+
+    # set-branch repairs recorded branches: a work branch equal to the base
+    # deadlocked BRANCH, and status names the problem and the command.
+    def test_set_branch_reassigns_work_and_base(self) -> None:
+        self.reach_spec_summary()
+        state = self.state()
+        state["featureBranch"] = "main"
+        self.set_state(state)
+        status = self.output(self.run_workflow("status"))
+        self.assertIn("The work branch and the base are both 'main'", status)
+        self.assert_fail("needs an argument", ("set-branch",), "-Work, -Base")
+        self.assert_fail("unknown branch", ("set-branch", "--work", "nope"), "exists neither")
+        self.assert_fail("must differ", ("set-branch", "--work", "main"), "must differ")
+        self.git("branch", "dev", "main")
+        self.assert_pass("reassign both", "set-branch", "--work", "feature/x", "--base", "dev")
+        state = self.state()
+        self.assertEqual((state["featureBranch"], state["baseBranch"]), ("feature/x", "dev"))
+        self.assertEqual(state["baseCommit"], self.git("merge-base", "dev", "feature/x"))
+        self.assertIn("set-branch", json.dumps(state["history"]))
+        self.assert_fail("nothing to change", ("set-branch", "--base", "dev"), "Nothing to change")
+        self.assertIn("Work branch: feature/x", self.output(self.run_workflow("status")))
+
     # Supervised: scope, design, plan, and each build iteration approved.
     def test_supervised(self) -> None:
         self.assert_pass("supervised start", "start", "--flow", "Supervised")

@@ -77,6 +77,7 @@ python <script> move-increment --number 4 --to 2
 python <script> defer-increment --to 6
 python <script> remove-increment --number 7
 python <script> set-handoff --handoff-field next --items '<entry> | <entry>'
+python <script> set-branch --work '<branch>' --base '<branch>'
 python <script> add-note --kind hypothesis --text '<expected outcome>'
 python <script> add-note --kind result --number 4 --text '<measured>' --items '<commit>' '<command>'
 python <script> finish
@@ -88,6 +89,7 @@ python <script> finish
 - `add-note` appends to the branch notebook, kept by `an-dr-concept-lab-notebook`: kinds `hypothesis`, `result`, `dead-end`, `decision`, `correction`; `--number` names the hypothesis a result tests and is required for the entry a correction corrects; `--items` names evidence. Write entries at the handoff's checkpoints, a hypothesis before each verification run and its result after it, and a dead end whenever an approach is dropped. Nothing edits an entry; the notebook closes at `finish` and ends with the branch. Status shows the last three entries; a resuming session reads them with the handoff.
 - `advance` rejects missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.
 - `return-to-build` resumes `BUILD` for the same iteration and drops its step approval.
+- `set-branch` reassigns the recorded work branch, base, or both, when they are wrong (status warns when they are equal) or the user names another target; each must exist locally or on `origin`, the two must differ, and a new base moves the base commit to their merge base. It runs from any branch.
 - Before changing iterations, read [references/increments.md](references/increments.md); before `switch-flow`, read [references/switch-flow.md](references/switch-flow.md).
 
 ## Share and finish

@@ -10,4 +10,4 @@
   - A completed increment is delivered history and cannot be removed.
   - The active one can be, under the same BUILD-and-clean-tree rule; the next planned increment starts, or the flow moves to `SUMMARY` when none remains.
   - Record why in the response; it is a scope change the plan no longer explains.
-- `add-increment` in `SUMMARY` for more work the user asked for drops the plan and result approvals and returns to `SPLIT`.
+- `add-increment` in `SUMMARY` for more work the user asked for drops the plan and result approvals and returns to `SPLIT`. Leaving `SPLIT` then starts the next iteration's `DOCS` on the recorded work branch; `BRANCH` runs only while none is recorded.

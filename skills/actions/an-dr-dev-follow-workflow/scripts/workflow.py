@@ -35,6 +35,7 @@ COMMANDS = (
     "answer-question",
     "dismiss-question",
     "set-handoff",
+    "set-branch",
     "add-note",
     "finish",
 )
@@ -609,7 +610,14 @@ def show_status(state: dict, status: str = "active") -> None:
                 note_text = f"corrects #{entry['corrects']}: {note_text}"
             lines.append(f"| {entry.get('number')} | {note_text} | {entry.get('kind')} |")
         lines.append("")
+    if state.get("featureBranch") and state.get("featureBranch") == state.get("baseBranch"):
+        lines.append(
+            f"The work branch and the base are both '{state.get('baseBranch')}': "
+            "reassign one with set-branch --work <branch> or --base <branch>."
+        )
     lines.append(f"Base: {state.get('baseBranch')}")
+    if state.get("featureBranch"):
+        lines.append(f"Work branch: {state.get('featureBranch')}")
     lines.append(f"Goal: {goal}")
     lines.append(f"Updated: {state.get('updatedAt')}")
     lines.append("<!-- /user-output -->")
@@ -1015,7 +1023,12 @@ def command_advance(args: argparse.Namespace, context: Context) -> None:
         # Spec's plan is the agent's; Supervised approves it.
         if state.get("flow") == "Supervised":
             assert_approval(state, "plan-approved")
-        state["phase"] = "BRANCH"
+        # More work after SUMMARY returns here; the work branch already
+        # exists, so the next iteration starts on it instead of in BRANCH.
+        if state.get("featureBranch"):
+            start_next_increment(state, "DOCS")
+        else:
+            state["phase"] = "BRANCH"
     elif phase == "BRANCH":
         branch = current_branch()
         if is_blank(branch):
@@ -1166,6 +1179,47 @@ def command_set_handoff(args: argparse.Namespace, context: Context) -> None:
 # The lab notebook: why the work went the way it did -- what was expected,
 # what was measured, what failed. Entries are appended, never edited; the
 # notebook lives in the branch's state and ends with it at handover.
+def branch_exists(name: str) -> bool:
+    return any(
+        run_git("rev-parse", "--verify", "--quiet", ref).returncode == 0
+        for ref in (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
+    )
+
+
+def command_set_branch(args: argparse.Namespace, context: Context) -> None:
+    # The escape hatch when the recorded branches are wrong, so it does not
+    # demand the current branch be the recorded work branch.
+    state = get_state(context)
+    if is_blank(args.work) and is_blank(args.base):
+        raise WorkflowError("set-branch needs -Work, -Base, or both.")
+    work = args.work if not is_blank(args.work) else state.get("featureBranch")
+    base = args.base if not is_blank(args.base) else state.get("baseBranch")
+    for name in (args.work, args.base):
+        if not is_blank(name) and not branch_exists(name):
+            raise WorkflowError(f"Branch '{name}' exists neither locally nor on origin.")
+    if work and work == base:
+        raise WorkflowError(f"The work branch and the base must differ; both would be '{base}'.")
+    changes = []
+    if not is_blank(args.base) and args.base != state.get("baseBranch"):
+        # The base commit is where the work left the base: their merge base.
+        tip = work if work and branch_exists(work) else "HEAD"
+        ref = args.base if run_git("rev-parse", "--verify", "--quiet", f"refs/heads/{args.base}").returncode == 0 else f"origin/{args.base}"
+        merge_base = run_git("merge-base", ref, tip)
+        if merge_base.returncode != 0 or is_blank(merge_base.stdout):
+            raise WorkflowError(f"'{args.base}' shares no history with '{tip}'.")
+        changes.append(f"base {state.get('baseBranch')} -> {args.base}")
+        state["baseBranch"] = args.base
+        state["baseCommit"] = merge_base.stdout.strip()
+    if not is_blank(args.work) and args.work != state.get("featureBranch"):
+        changes.append(f"work branch {state.get('featureBranch')} -> {args.work}")
+        state["featureBranch"] = args.work
+    if not changes:
+        raise WorkflowError("Nothing to change: the branches are already recorded that way.")
+    add_history_entry(state, "set-branch", "Reassigned " + "; ".join(changes) + ".")
+    save_state(context, state)
+    show_status(state)
+
+
 def command_add_note(args: argparse.Namespace, context: Context) -> None:
     state = get_state(context)
     if state.get("finishedAt"):
@@ -1237,6 +1291,7 @@ HANDLERS = {
     "answer-question": command_answer_question,
     "dismiss-question": command_dismiss_question,
     "set-handoff": command_set_handoff,
+    "set-branch": command_set_branch,
     "add-note": command_add_note,
     "finish": command_finish,
 }
@@ -1285,6 +1340,8 @@ def main() -> int:
     parser.add_argument("--handoff-field", "-HandoffField", choices=HANDOFF_FIELDS)
     parser.add_argument("--items", "-Items", nargs="+")
     parser.add_argument("--kind", "-Kind", choices=NOTE_KINDS)
+    parser.add_argument("--work", "-Work")
+    parser.add_argument("--base", "-Base")
     parser.add_argument("--wip-data-skill", "-WipDataSkill", type=Path, required=True)
     args = parser.parse_args()
     try:
