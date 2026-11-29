@@ -51,6 +51,25 @@ def packaged_path(relative: str) -> str:
     return relative
 
 
+LINK = re.compile(r"\]\((?P<target>[^)#\s:]+)(?P<rest>[^)]*)\)")
+
+
+def link_excluded(relative: str, text: str, included: set[str], web_base: str) -> str:
+    """Point a relative link at a repository file the package leaves out to that file on the web."""
+    folder = Path(relative).parent
+
+    def replace(match: re.Match[str]) -> str:
+        target = match["target"]
+        if match["rest"].startswith(":"):
+            return match.group(0)  # an absolute URL such as https://
+        resolved = Path(os.path.normpath(folder / target)).as_posix()
+        if resolved.startswith("..") or resolved in included or any(name.startswith(resolved.rstrip("/") + "/") for name in included):
+            return match.group(0)
+        return f"]({web_base}/{resolved}{match['rest']})"
+
+    return LINK.sub(replace, text)
+
+
 def flatten_links(relative: str, text: str) -> str:
     """Rewrite relative Markdown links for the one folder level the package removes."""
     if relative == "skills/README.md":
@@ -102,11 +121,17 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr(f"{name}/plugin.json", json.dumps(manifest, indent=2) + "\n")
+            included = {path.relative_to(root).as_posix() for path in required + skill_files}
+            repository = str(manifest.get("repository") or "").rstrip("/")
+            web_base = f"{repository}/blob/{tag or 'main'}" if repository else ""
             for path in sorted(required + skill_files):
                 relative = path.relative_to(root).as_posix()
                 target_name = f"{name}/{packaged_path(relative)}"
                 if path.suffix == ".md":
-                    archive.writestr(target_name, flatten_links(relative, path.read_text(encoding="utf-8-sig")))
+                    text = path.read_text(encoding="utf-8-sig")
+                    if web_base:
+                        text = link_excluded(relative, text, included, web_base)
+                    archive.writestr(target_name, flatten_links(relative, text))
                 else:
                     archive.write(path, target_name)
         os.replace(temporary, target)
