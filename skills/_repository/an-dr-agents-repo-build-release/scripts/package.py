@@ -1,15 +1,45 @@
-"""Package the public agents files and write their SHA-256 checksum."""
+"""Package the public agents files as an Agent Plugins plugin and write its SHA-256 checksum.
+
+The repository groups skills as skills/<category>/<name>/; Agent Plugins
+(https://agent-plugins.org/) finds skills only at skills/<name>/, so the
+package flattens the categories and rewrites the Markdown links between skills
+to match.
+"""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import sys
 import tempfile
 import zipfile
 from pathlib import Path
+
+
+SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+CATEGORY = r"(?:actions|concepts|conventions)"
+
+
+def packaged_path(relative: str) -> str:
+    """skills/<category>/<name>/... becomes skills/<name>/...; other paths stay."""
+    parts = relative.split("/")
+    if len(parts) > 3 and parts[0] == "skills":
+        return "/".join(["skills", *parts[2:]])
+    return relative
+
+
+def flatten_links(relative: str, text: str) -> str:
+    """Rewrite relative Markdown links for the one folder level the package removes."""
+    if relative == "skills/README.md":
+        return re.sub(rf"\]\({CATEGORY}/", "](", text)
+    if not relative.startswith("skills/"):
+        return re.sub(r"\bskills/" + CATEGORY + "/", "skills/", text)
+    # From inside a skill: a sibling in any category is one folder up, the root one level nearer.
+    text = re.sub(rf"\.\./\.\./{CATEGORY}/", "../", text)
+    return text.replace("../../../", "../../")
 
 
 def package(root: Path, out: Path, tag: str | None) -> Path:
@@ -28,11 +58,22 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
         if not (root / "docs" / "releases" / f"{version}.md").is_file():
             raise ValueError(f"No release notes at docs/releases/{version}.md.")
     name = f"agents-{label}"
-    required = [root / path for path in ("AGENTS.md", "README.md", "VERSION", "LICENSE", "skills/README.md")]
+    required = [root / path for path in ("plugin.json", "AGENTS.md", "README.md", "VERSION", "LICENSE", "skills/README.md")]
     for path in required:
         if not path.is_file():
             raise ValueError(f"Required package file is missing: {path}")
     skill_files = [path for category in (root / "skills").iterdir() if category.is_dir() and category.name != "_repository" for path in category.rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"]
+    manifest = json.loads((root / "plugin.json").read_text(encoding="utf-8-sig"))
+    if manifest.get("$schema") != SCHEMA or not manifest.get("name"):
+        raise ValueError(f"plugin.json needs \"$schema\": \"{SCHEMA}\" and a name.")
+    # VERSION owns the version: the packaged manifest carries it, the source manifest does not.
+    manifest["version"] = label
+    destinations: dict[str, Path] = {}
+    for path in skill_files:
+        destination = packaged_path(path.relative_to(root).as_posix())
+        if destination in destinations:
+            raise ValueError(f"Two skills share a folder name and would collide in the package: {destination}")
+        destinations[destination] = path
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"{name}.zip"
     descriptor, temporary = tempfile.mkstemp(prefix=f".{name}-", suffix=".zip", dir=out)
@@ -40,7 +81,14 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(required + skill_files):
-                archive.write(path, f"{name}/{path.relative_to(root).as_posix()}")
+                relative = path.relative_to(root).as_posix()
+                target_name = f"{name}/{packaged_path(relative)}"
+                if relative == "plugin.json":
+                    archive.writestr(target_name, json.dumps(manifest, indent=2) + "\n")
+                elif path.suffix == ".md":
+                    archive.writestr(target_name, flatten_links(relative, path.read_text(encoding="utf-8-sig")))
+                else:
+                    archive.write(path, target_name)
         os.replace(temporary, target)
     finally:
         if os.path.exists(temporary):

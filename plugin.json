@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "an-dr-agents",
+  "description": "Engineering workflow policy and skills for AI coding agents: Vibe, Spec, and Supervised flows with the skills they use.",
+  "author": {
+    "name": "Andrei Gramakov",
+    "url": "https://github.com/an-dr"
+  },
+  "homepage": "https://github.com/an-dr/agents",
+  "repository": "https://github.com/an-dr/agents",
+  "license": "MIT",
+  "keywords": ["agent-skills", "workflow", "code-review", "git"]
+}

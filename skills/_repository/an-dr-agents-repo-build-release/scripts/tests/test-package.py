@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -23,6 +24,9 @@ class PackageTests(unittest.TestCase):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(relative, encoding="utf-8")
             (root / "VERSION").write_text("1.2.3", encoding="utf-8")
+            (root / "plugin.json").write_text(json.dumps({"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", "name": "x"}), encoding="utf-8")
+            (root / "skills/actions/an-dr-x/README.md").write_text("[c](../../concepts/an-dr-concept-z/README.md) [r](../../../README.md)\n", encoding="utf-8")
+            (root / "skills/README.md").write_text("[x](actions/an-dr-x/SKILL.md)\n", encoding="utf-8")
             out = root / "out"
 
             def invoke(tag: str) -> subprocess.CompletedProcess[str]:
@@ -34,9 +38,14 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(archive_path.is_file())
             with zipfile.ZipFile(archive_path) as archive:
                 names = archive.namelist()
-            for required in ("AGENTS.md", "README.md", "VERSION", "LICENSE", "skills/actions/an-dr-x/SKILL.md"):
+            # Agent Plugins finds skills only at skills/<name>/, so the categories are flattened.
+            for required in ("plugin.json", "AGENTS.md", "README.md", "VERSION", "LICENSE", "skills/an-dr-x/SKILL.md"):
                 self.assertIn(f"agents-1.2.3/{required}", names)
-            self.assertFalse(any("_repository" in name for name in names))
+            self.assertFalse(any("_repository" in name or "an-dr-agents-repo-y" in name or "/actions/" in name for name in names))
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertEqual(json.loads(archive.read("agents-1.2.3/plugin.json"))["version"], "1.2.3")
+                self.assertEqual(archive.read("agents-1.2.3/skills/an-dr-x/README.md").decode(), "[c](../an-dr-concept-z/README.md) [r](../../README.md)\n")
+                self.assertEqual(archive.read("agents-1.2.3/skills/README.md").decode(), "[x](an-dr-x/SKILL.md)\n")
             self.assertRegex((out / "SHA256SUMS").read_text(encoding="utf-8"), r"^[0-9a-f]{64}  agents-1\.2\.3\.zip$")
             pre = invoke("v1.2.3-pre.2")
             self.assertEqual(pre.returncode, 0, pre.stderr)
