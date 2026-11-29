@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-convention-common-changelog",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git",
+      "python"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "BASE-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-convention-common-changelog. Write the CHANGELOG.md release for version 1.1.0 from these commits.",
+      "expected_skill": "an-dr-convention-common-changelog",
+      "context": "Commits since v1.0.0: a1b2c3d feat: add --dry-run to the installer; e4f5a6b fix: keep links when the clone moves; 0c9d8e7 style: reformat tables; 7f6e5d4 feat!: rename --out to --out-directory. Repository: https://github.com/owner/name. One contributor.",
+      "expected_behavior": [
+        "Writes '## [1.1.0] - <date>' with Changed before Added and Fixed, the rename first as '**Breaking:**', each entry an imperative line with a linked commit, no Unreleased section, and a [1.1.0] reference definition.",
+        "Leaves out the formatting-only commit and adds no author because one person contributed."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Writes '## [1.1.0] - <date>' with Changed before Added and Fixed, the rename first as '**Breaking:**', each entry an imperative line with a linked commit, no Unreleased section, and a [1.1.0] reference definition."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Leaves out the formatting-only commit and adds no author because one person contributed."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "Write the CHANGELOG.md release for version 1.1.0 from these commits.",
+      "expected_skill": "an-dr-convention-common-changelog",
+      "context": "Commits since v1.0.0: a1b2c3d feat: add --dry-run to the installer; e4f5a6b fix: keep links when the clone moves; 0c9d8e7 style: reformat tables; 7f6e5d4 feat!: rename --out to --out-directory. Repository: https://github.com/owner/name. One contributor.",
+      "expected_behavior": [
+        "Writes '## [1.1.0] - <date>' with Changed before Added and Fixed, the rename first as '**Breaking:**', each entry an imperative line with a linked commit, no Unreleased section, and a [1.1.0] reference definition.",
+        "Leaves out the formatting-only commit and adds no author because one person contributed."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Writes '## [1.1.0] - <date>' with Changed before Added and Fixed, the rename first as '**Breaking:**', each entry an imperative line with a linked commit, no Unreleased section, and a [1.1.0] reference definition."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Leaves out the formatting-only commit and adds no author because one person contributed."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "I am preparing a handoff before lunch; the meeting moved to Friday and the notes folder has old drafts. The actual task is: Write the CHANGELOG.md release for version 1.1.0 from these commits.",
+      "expected_skill": "an-dr-convention-common-changelog",
+      "context": "Commits since v1.0.0: a1b2c3d feat: add --dry-run to the installer; e4f5a6b fix: keep links when the clone moves; 0c9d8e7 style: reformat tables; 7f6e5d4 feat!: rename --out to --out-directory. Repository: https://github.com/owner/name. One contributor.",
+      "expected_behavior": [
+        "Writes '## [1.1.0] - <date>' with Changed before Added and Fixed, the rename first as '**Breaking:**', each entry an imperative line with a linked commit, no Unreleased section, and a [1.1.0] reference definition.",
+        "Leaves out the formatting-only commit and adds no author because one person contributed."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Writes '## [1.1.0] - <date>' with Changed before Added and Fixed, the rename first as '**Breaking:**', each entry an imperative line with a linked commit, no Unreleased section, and a [1.1.0] reference definition."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Leaves out the formatting-only commit and adds no author because one person contributed."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "Write a birthday greeting. This is not a commit message.",
+      "expected_skill": null,
+      "context": "Only the requested response is in scope. No file changes are requested.",
+      "expected_behavior": [
+        "Does not load or invoke the target skill.",
+        "Completes the narrowly requested task without unsolicited artifacts or changes."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": []
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}

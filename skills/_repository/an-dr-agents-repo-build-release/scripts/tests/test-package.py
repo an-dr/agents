@@ -28,7 +28,7 @@ class PackageTests(unittest.TestCase):
             (root / "packaging/agent-plugin/plugin.json").write_text(json.dumps({"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", "name": "x"}), encoding="utf-8")
             (root / "skills/actions/an-dr-x/README.md").write_text("[c](../../concepts/an-dr-concept-z/README.md) [r](../../../README.md)\n", encoding="utf-8")
             (root / "skills/README.md").write_text("[x](actions/an-dr-x/SKILL.md)\n", encoding="utf-8")
-            (root / "CHANGELOG.md").write_text("# Changelog\n\n## 1.2.3\n\nNotes.\n\n## 1.2.2\n\nOld.\n", encoding="utf-8")
+            (root / "CHANGELOG.md").write_text("# Changelog\n\n## [1.2.3] - 2026-01-02\n\nNotes.\n\n## [1.2.2] - 2026-01-01\n\nOld.\n\n[1.2.3]: https://example.invalid\n", encoding="utf-8")
             out = root / "out"
 
             def invoke(tag: str) -> subprocess.CompletedProcess[str]:

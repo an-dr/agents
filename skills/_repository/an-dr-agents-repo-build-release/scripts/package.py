@@ -26,19 +26,20 @@ MANIFEST = "packaging/agent-plugin/plugin.json"
 
 
 def release_notes(root: Path, version: str) -> str:
-    """The body of the '## <version>' section of CHANGELOG.md, up to the next section."""
+    """The body of the '## [<version>] - <date>' release of CHANGELOG.md, without the link definitions."""
     changelog = root / "CHANGELOG.md"
     if not changelog.is_file():
         raise ValueError("No CHANGELOG.md at the repository root.")
     lines = changelog.read_text(encoding="utf-8-sig").splitlines()
-    try:
-        start = lines.index(f"## {version}") + 1
-    except ValueError:
-        raise ValueError(f"CHANGELOG.md has no '## {version}' section.") from None
+    heading = f"## [{version}] - "
+    start = next((index + 1 for index, line in enumerate(lines) if line.startswith(heading)), None)
+    if start is None:
+        raise ValueError(f"CHANGELOG.md has no '{heading}<date>' release.")
     end = next((index for index in range(start, len(lines)) if lines[index].startswith("## ")), len(lines))
-    body = "\n".join(lines[start:end]).strip()
+    # The reference definitions after the last release belong to the file, not to one release.
+    body = "\n".join(line for line in lines[start:end] if not re.match(r"^\[\d+\.\d+\.\d+\]: ", line)).strip()
     if not body:
-        raise ValueError(f"The '## {version}' section of CHANGELOG.md is empty.")
+        raise ValueError(f"The {version} release in CHANGELOG.md is empty.")
     return body + "\n"
 
 
