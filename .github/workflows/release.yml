@@ -27,4 +27,4 @@ jobs:
           prerelease=()
           if [ "$label" != "$version" ]; then prerelease=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" out/agents-"$label".zip out/SHA256SUMS "${prerelease[@]}" \
-            --title "agents $label" --notes-file "docs/releases/$version.md"
+            --title "agents $label" --notes-file out/release-notes.md

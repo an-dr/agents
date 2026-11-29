@@ -187,7 +187,7 @@ Generated skill outputs live under `.tmp-ai-gen/` according to the [artifact lay
 
 ## 📦 Releases
 
-Each release is a version in [VERSION](VERSION), with notes in [docs/releases/](docs/releases/), published on GitHub as `agents-<version>.zip`, an [Agent Plugins](https://agent-plugins.org/) plugin: `plugin.json` with the release's version, the policy, this README, the license, and every skill except those under `skills/_repository`, which only maintain this repository. The repository groups skills by type; the package flattens them to `skills/<name>/`, where plugin clients look, and rewrites the links between them. Releases are tagged `v<version>` on `main`, and pre-releases `v<version>-pre.<n>` on `dev`, published as GitHub pre-releases. Day-to-day amendments land on `dev`; `main` only receives promoted releases and hotfixes. The [release skill](skills/_repository/an-dr-agents-repo-build-release/SKILL.md) owns these branch and tag rules and builds and publishes each release.
+Each release is a version in [VERSION](VERSION), with notes in [CHANGELOG.md](CHANGELOG.md), one section per version, published on GitHub as `agents-<version>.zip`, an [Agent Plugins](https://agent-plugins.org/) plugin: `plugin.json` with the release's version, the policy, this README, the license, and every skill except those under `skills/_repository`, which only maintain this repository. The repository groups skills by type; the package flattens them to `skills/<name>/`, where plugin clients look, and rewrites the links between them. Releases are tagged `v<version>` on `main`, and pre-releases `v<version>-pre.<n>` on `dev`, published as GitHub pre-releases. Day-to-day amendments land on `dev`; `main` only receives promoted releases and hotfixes. The [release skill](skills/_repository/an-dr-agents-repo-build-release/SKILL.md) owns these branch and tag rules and builds and publishes each release.
 
 ## 📚 Documentation
 
@@ -203,7 +203,7 @@ Each release is a version in [VERSION](VERSION), with notes in [docs/releases/](
 | `AGENTS.md`           | Policy entry point                                                                                                                                        |
 | `plugin.json`         | [Agent Plugins](https://agent-plugins.org/) manifest the release package is built from; its version comes from `VERSION`                                  |
 | `VERSION`             | The repository's version, released as `agents-<version>.zip`                                                                                              |
-| `docs/releases/`      | Notes for each release                                                                                                                                    |
+| `CHANGELOG.md`        | Notes for each release, one section per version                                                                                                           |
 | `skills/actions/`     | Procedures the agent performs                                                                                                                             |
 | `skills/concepts/`    | Principles applied when their subject is in play                                                                                                          |
 | `skills/conventions/` | Artifact formats and their mechanical checks                                                                                                              |

@@ -11,7 +11,7 @@ metadata:
 
 # Build a release
 
-Owns: `VERSION`, `docs/releases/<version>.md`, `scripts/package.py`, `scripts/promote.py`, and `.github/workflows/release.yml`. Amendments reach `dev` first; `main` moves only here.
+Owns: `VERSION`, `CHANGELOG.md`, `scripts/package.py`, `scripts/promote.py`, and `.github/workflows/release.yml`. Amendments reach `dev` first; `main` moves only here.
 
 ## Branches and tags
 
@@ -31,7 +31,7 @@ python <skill>/scripts/check-main-staleness.py [--root <clone>] [--max-days 14] 
 ```
 
 - The staleness check prints days since `main` moved and the `dev` commits not on `main`; it exits 1 when `dev` is ahead and either limit is passed, and 2 when a branch is missing.
-- Prints the zip's path. `-Tag` refuses a tag other than `v<VERSION>` or `v<VERSION>-pre.<n>` and a missing `docs/releases/<version>.md`, the checks CI runs.
+- Prints the zip's path. `-Tag` refuses a tag other than `v<VERSION>` or `v<VERSION>-pre.<n>` and a `CHANGELOG.md` without a non-empty `## <version>` section, the checks CI runs; with `-Tag` it also writes that section to `release-notes.md` beside the zip, which `release.yml` publishes as the release notes.
 
 ## Release
 
@@ -39,7 +39,7 @@ Only on the user's request, and after the release is confirmed as an `an-dr-ai-u
 
 1. Keep the version a pre-release already set in `VERSION`; otherwise pick it by semantic versioning against the last release tag: a removed or renamed skill, a changed script parameter, or a policy rule a user must follow differently is major; a new skill, flow, or capability is minor; anything else is patch.
 2. Raise `version` in each skill whose behaviour changed since the last release tag, by the same semantic rule; a skill a pre-release of this cycle already raised keeps that version.
-3. Write or complete `VERSION` and `docs/releases/<version>.md`, covering the whole cycle rather than the last pre-release: one opening sentence on what the release gives, then one bullet per user-visible change, in the user's terms.
+3. Write or complete `VERSION` and the `## <version>` section at the top of `CHANGELOG.md`, covering the whole cycle rather than the last pre-release: one opening sentence on what the release gives, then one bullet per user-visible change, in the user's terms.
 4. Run `python <skill>/scripts/package.py --tag v<version>` and the repository checks, then commit them with the raised skill versions through `an-dr-git-modify-history` as `chore: release <version>` on `dev`, and push `dev`.
 5. Promote the release commit with `python <skill>/scripts/promote.py`: from a clean `dev` whose tip descends from `main`, it runs `tests/run-all.py --all` on that commit, fast-forwards `main`, and pushes `main` and `dev`; it never force-pushes. Then tag `main` and push the tag: `git tag v<version>` and `git push origin v<version>`. `release.yml` reruns every check, packages, and publishes the GitHub release with the notes, the zip, and `SHA256SUMS`.
 6. Report the release URL, or the failing step of the release run.
@@ -48,6 +48,6 @@ Only on the user's request, and after the release is confirmed as an `an-dr-ai-u
 
 Only on the user's request, confirmed as an `an-dr-ai-use-user-interface` confirmation naming the tag. No promotion: `main` stays where it is.
 
-1. If `VERSION` still equals the last release, pick the next version as in Release step 1 and commit `VERSION` with `docs/releases/<version>.md` on `dev`; otherwise add the changes since the previous pre-release to those notes. A breaking change in a minor cycle moves `VERSION` to the next major. In both cases raise skill versions as in Release step 2.
+1. If `VERSION` still equals the last release, pick the next version as in Release step 1 and commit `VERSION` with a new `## <version>` section at the top of `CHANGELOG.md` on `dev`; otherwise add the changes since the previous pre-release to that section. A breaking change in a minor cycle moves `VERSION` to the next major. In both cases raise skill versions as in Release step 2.
 2. Take the next `<n>` from the existing `v<version>-pre.*` tags, run `python <skill>/scripts/package.py --tag v<version>-pre.<n>` and the repository checks, push `dev`, then `git tag v<version>-pre.<n>` on the `dev` tip and `git push origin v<version>-pre.<n>`.
 3. Report the pre-release URL, or the failing step of the release run.

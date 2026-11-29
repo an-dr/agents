@@ -23,6 +23,23 @@ SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 CATEGORY = r"(?:actions|concepts|conventions)"
 
 
+def release_notes(root: Path, version: str) -> str:
+    """The body of the '## <version>' section of CHANGELOG.md, up to the next section."""
+    changelog = root / "CHANGELOG.md"
+    if not changelog.is_file():
+        raise ValueError("No CHANGELOG.md at the repository root.")
+    lines = changelog.read_text(encoding="utf-8-sig").splitlines()
+    try:
+        start = lines.index(f"## {version}") + 1
+    except ValueError:
+        raise ValueError(f"CHANGELOG.md has no '## {version}' section.") from None
+    end = next((index for index in range(start, len(lines)) if lines[index].startswith("## ")), len(lines))
+    body = "\n".join(lines[start:end]).strip()
+    if not body:
+        raise ValueError(f"The '## {version}' section of CHANGELOG.md is empty.")
+    return body + "\n"
+
+
 def packaged_path(relative: str) -> str:
     """skills/<category>/<name>/... becomes skills/<name>/...; other paths stay."""
     parts = relative.split("/")
@@ -55,10 +72,9 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
         if not match:
             raise ValueError(f"Tag '{tag}' does not match VERSION {version}; expected v{version} or v{version}-pre.<n>.")
         label = tag[1:]
-        if not (root / "docs" / "releases" / f"{version}.md").is_file():
-            raise ValueError(f"No release notes at docs/releases/{version}.md.")
+        notes = release_notes(root, version)
     name = f"agents-{label}"
-    required = [root / path for path in ("plugin.json", "AGENTS.md", "README.md", "VERSION", "LICENSE", "skills/README.md")]
+    required = [root / path for path in ("plugin.json", "AGENTS.md", "README.md", "CHANGELOG.md", "VERSION", "LICENSE", "skills/README.md")]
     for path in required:
         if not path.is_file():
             raise ValueError(f"Required package file is missing: {path}")
@@ -94,6 +110,9 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
         if os.path.exists(temporary):
             os.unlink(temporary)
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    if tag:
+        # The release workflow publishes this file as the GitHub release notes.
+        (out / "release-notes.md").write_text(notes, encoding="utf-8")
     (out / "SHA256SUMS").write_text(f"{digest}  {target.name}", encoding="utf-8")
     return target
 

@@ -19,7 +19,7 @@ class PackageTests(unittest.TestCase):
     def test_public_content_and_tag(self) -> None:
         with tempfile.TemporaryDirectory(prefix="pkg-test-") as temporary:
             root = Path(temporary)
-            for relative in ("AGENTS.md", "README.md", "LICENSE", "skills/README.md", "skills/actions/an-dr-x/SKILL.md", "skills/_repository/an-dr-agents-repo-y/SKILL.md", "docs/releases/1.2.3.md"):
+            for relative in ("AGENTS.md", "README.md", "LICENSE", "skills/README.md", "skills/actions/an-dr-x/SKILL.md", "skills/_repository/an-dr-agents-repo-y/SKILL.md"):
                 file = root / relative
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(relative, encoding="utf-8")
@@ -27,6 +27,7 @@ class PackageTests(unittest.TestCase):
             (root / "plugin.json").write_text(json.dumps({"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", "name": "x"}), encoding="utf-8")
             (root / "skills/actions/an-dr-x/README.md").write_text("[c](../../concepts/an-dr-concept-z/README.md) [r](../../../README.md)\n", encoding="utf-8")
             (root / "skills/README.md").write_text("[x](actions/an-dr-x/SKILL.md)\n", encoding="utf-8")
+            (root / "CHANGELOG.md").write_text("# Changelog\n\n## 1.2.3\n\nNotes.\n\n## 1.2.2\n\nOld.\n", encoding="utf-8")
             out = root / "out"
 
             def invoke(tag: str) -> subprocess.CompletedProcess[str]:
@@ -46,6 +47,7 @@ class PackageTests(unittest.TestCase):
                 self.assertEqual(json.loads(archive.read("agents-1.2.3/plugin.json"))["version"], "1.2.3")
                 self.assertEqual(archive.read("agents-1.2.3/skills/an-dr-x/README.md").decode(), "[c](../an-dr-concept-z/README.md) [r](../../README.md)\n")
                 self.assertEqual(archive.read("agents-1.2.3/skills/README.md").decode(), "[x](an-dr-x/SKILL.md)\n")
+            self.assertEqual((out / "release-notes.md").read_text(encoding="utf-8"), "Notes.\n")
             self.assertRegex((out / "SHA256SUMS").read_text(encoding="utf-8"), r"^[0-9a-f]{64}  agents-1\.2\.3\.zip$")
             pre = invoke("v1.2.3-pre.2")
             self.assertEqual(pre.returncode, 0, pre.stderr)
