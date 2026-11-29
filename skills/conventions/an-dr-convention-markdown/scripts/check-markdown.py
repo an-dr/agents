@@ -28,6 +28,8 @@ HEADING_PUNCTUATION = re.compile(r"[.,;:!]\s*$")
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s")
 FOREIGN_BULLET = re.compile(r"^\s*[*+]\s")
+# A link reference definition is not prose, so consecutive definitions are not a wrapped paragraph.
+DEFINITION = re.compile(r"^\[[^\]]+\]:\s+\S")
 
 
 def read_file(path: Path) -> str:
@@ -156,6 +158,11 @@ def violations(path: Path) -> list[tuple[str, str, int, str]]:
                 rows = lines[index:table_end]
                 if "\n".join(format_markdown_table(rows)) != "\n".join(rows):
                     add("table.align", number, "The table columns are not aligned; run format-markdown.py.")
+            paragraph_start = -1
+            paragraph_lines = 0
+            continue
+
+        if DEFINITION.match(line):
             paragraph_start = -1
             paragraph_lines = 0
             continue

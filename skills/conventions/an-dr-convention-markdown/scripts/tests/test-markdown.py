@@ -22,6 +22,7 @@ CASES = (
     ("wrap-before-comment", "Visible prose\ncontinued here.\n<!-- hidden -->", 1),
     ("wrap-after-comment", "<!-- hidden -->\nVisible prose\ncontinued here.", 1),
     ("visible-suffix", "<!-- hidden\n--> Visible prose\ncontinued here.", 1),
+    ("link-definitions", "\n".join(["[1.0.1]: https://example.invalid/a", "[1.0.0]: https://example.invalid/b"]), 0),
     ("comment-in-code", "\n".join(["```html", "<!--", "```", "", "Visible prose", "continued here."]), 1),
 )
 
