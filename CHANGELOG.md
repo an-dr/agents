@@ -25,6 +25,8 @@
 - Add `an-dr-convention-common-changelog` with a changelog checker ([`22715f4`](https://github.com/an-dr/agents/commit/22715f4))
 - Add `an-dr-concept-clean-components` with the cohesion, stability, and abstraction principles of components ([`d3041fa`](https://github.com/an-dr/agents/commit/d3041fa))
 - Add `set-branch` to the workflow controller to reassign the work branch or the base ([`5eb5e3e`](https://github.com/an-dr/agents/commit/5eb5e3e))
+- Add `an-dr-dev-write-changelog` to keep the Unreleased section current as work lands ([`63a6a4d`](https://github.com/an-dr/agents/commit/63a6a4d))
+- Add `an-dr-concept-coding-principles` with SOLID, DRY, KISS, and YAGNI, used by design, implementation, and review, and require every concept to depend on no other skill ([`6802d0d`](https://github.com/an-dr/agents/commit/6802d0d))
 
 ### Fixed
 
