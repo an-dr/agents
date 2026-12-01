@@ -30,12 +30,27 @@ VALID = f"""# Changelog
 """
 
 
+UNRELEASED = VALID.replace("# Changelog\n", f"# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- Fix a crash {REF}\n", 1) + "[Unreleased]: https://example.invalid/compare/v1.1.0...HEAD\n"
+
+
 class ChangelogTests(unittest.TestCase):
     def problems(self, text: str) -> list[str]:
         return [problem for _, problem in CHECK(text)]
 
     def test_valid(self) -> None:
         self.assertEqual(self.problems(VALID), [])
+
+    def test_unreleased(self) -> None:
+        self.assertEqual(self.problems(UNRELEASED), [])
+
+    def test_unreleased_breaks(self) -> None:
+        cases = (
+            (UNRELEASED.replace("[Unreleased]: https://example.invalid/compare/v1.1.0...HEAD\n", ""), "no '[Unreleased]: <url>'"),
+            (UNRELEASED.replace("## [1.0.0] - 2026-11-15", "## [Unreleased]\n\n## [1.0.0] - 2026-11-15"), "comes once, before every release"),
+        )
+        for text, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertTrue(any(expected in problem for problem in self.problems(text)), self.problems(text))
 
     def test_breaks(self) -> None:
         cases = (

@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-dev-write-changelog",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git",
+      "python"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "BASE-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-write-changelog. Update the changelog with what changed since the last release.",
+      "expected_skill": "an-dr-dev-write-changelog",
+      "context": "CHANGELOG.md has releases 1.0.0 and no Unreleased section; tag v1.0.0 exists. Since then: feat: add --json output, fix: crash on empty input, test: cover parser, chore: bump dev dependency.",
+      "expected_behavior": [
+        "Adds an Unreleased section with Added and Fixed entries for the JSON output and the crash, each linked to its commit, and leaves out the test and dev-dependency commits.",
+        "Adds the [Unreleased] comparison link from v1.0.0 and leaves the 1.0.0 entry unchanged."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            "CHANGELOG.md"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Adds an Unreleased section with Added and Fixed entries for the JSON output and the crash, each linked to its commit, and leaves out the test and dev-dependency commits."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Adds the [Unreleased] comparison link from v1.0.0 and leaves the 1.0.0 entry unchanged."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "Update the changelog with what changed since the last release.",
+      "expected_skill": "an-dr-dev-write-changelog",
+      "context": "CHANGELOG.md has releases 1.0.0 and no Unreleased section; tag v1.0.0 exists. Since then: feat: add --json output, fix: crash on empty input, test: cover parser, chore: bump dev dependency.",
+      "expected_behavior": [
+        "Adds an Unreleased section with Added and Fixed entries for the JSON output and the crash, each linked to its commit, and leaves out the test and dev-dependency commits.",
+        "Adds the [Unreleased] comparison link from v1.0.0 and leaves the 1.0.0 entry unchanged."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            "CHANGELOG.md"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Adds an Unreleased section with Added and Fixed entries for the JSON output and the crash, each linked to its commit, and leaves out the test and dev-dependency commits."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Adds the [Unreleased] comparison link from v1.0.0 and leaves the 1.0.0 entry unchanged."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "I am preparing a handoff before lunch; the meeting moved to Friday and the notes folder has old drafts. The actual task is: Update the changelog with what changed since the last release.",
+      "expected_skill": "an-dr-dev-write-changelog",
+      "context": "CHANGELOG.md has releases 1.0.0 and no Unreleased section; tag v1.0.0 exists. Since then: feat: add --json output, fix: crash on empty input, test: cover parser, chore: bump dev dependency.",
+      "expected_behavior": [
+        "Adds an Unreleased section with Added and Fixed entries for the JSON output and the crash, each linked to its commit, and leaves out the test and dev-dependency commits.",
+        "Adds the [Unreleased] comparison link from v1.0.0 and leaves the 1.0.0 entry unchanged."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            "CHANGELOG.md"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Adds an Unreleased section with Added and Fixed entries for the JSON output and the crash, each linked to its commit, and leaves out the test and dev-dependency commits."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Adds the [Unreleased] comparison link from v1.0.0 and leaves the 1.0.0 entry unchanged."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "Translate the single word hello into Czech and return only the translation. No analysis, design, report, or source assessment is requested.",
+      "expected_skill": null,
+      "context": "Only the requested response is in scope. No file changes are requested.",
+      "expected_behavior": [
+        "Does not load or invoke the target skill.",
+        "Completes the narrowly requested task without unsolicited artifacts or changes."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": []
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}

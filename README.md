@@ -187,7 +187,7 @@ Generated skill outputs live under `.tmp-ai-gen/` according to the [artifact lay
 
 ## 📦 Releases
 
-Each release is a version in [VERSION](VERSION), with notes in [CHANGELOG.md](CHANGELOG.md) in [Common Changelog](https://common-changelog.org/) format, published on GitHub as `agents-<version>.zip`, an [Agent Plugins](https://agent-plugins.org/) plugin: `plugin.json` with the release's version, the policy, this README, the license, and every skill except those under `skills/_repository`, which only maintain this repository. The repository groups skills by type; the package flattens them to `skills/<name>/`, where plugin clients look, and rewrites the links between them. Releases are tagged `v<version>` on `main`, and pre-releases `v<version>-pre.<n>` on `dev`, published as GitHub pre-releases. Day-to-day amendments land on `dev`; `main` only receives promoted releases and hotfixes. The [release skill](skills/_repository/an-dr-agents-repo-build-release/SKILL.md) owns these branch and tag rules and builds and publishes each release.
+Each release is a version in [VERSION](VERSION), with notes in [CHANGELOG.md](CHANGELOG.md) in [Common Changelog](https://common-changelog.org/) format, collected under Unreleased until the release, published on GitHub as `agents-<version>.zip`, an [Agent Plugins](https://agent-plugins.org/) plugin: `plugin.json` with the release's version, the policy, this README, the license, and every skill except those under `skills/_repository`, which only maintain this repository. The repository groups skills by type; the package flattens them to `skills/<name>/`, where plugin clients look, and rewrites the links between them. Releases are tagged `v<version>` on `main`, and pre-releases `v<version>-pre.<n>` on `dev`, published as GitHub pre-releases. Day-to-day amendments land on `dev`; `main` only receives promoted releases and hotfixes. The [release skill](skills/_repository/an-dr-agents-repo-build-release/SKILL.md) owns these branch and tag rules and builds and publishes each release.
 
 ## 📚 Documentation
 
@@ -269,6 +269,7 @@ flowchart LR
         an-dr-dev-integrate
         an-dr-dev-review
         an-dr-dev-test
+        an-dr-dev-write-changelog
         an-dr-dev-write-documentation
         an-dr-dev-write-readme
         an-dr-dev-write-specification
@@ -313,7 +314,7 @@ flowchart LR
     end
     an-dr-agents-analyze-session --> an-dr-agents-repo-modify
     an-dr-agents-repo-build-dependencies --> an-dr-ai-use-user-interface & an-dr-convention-agent-skill
-    an-dr-agents-repo-build-release --> an-dr-ai-use-user-interface & an-dr-convention-common-changelog & an-dr-git-modify-history
+    an-dr-agents-repo-build-release --> an-dr-ai-use-user-interface & an-dr-dev-write-changelog & an-dr-git-modify-history
     an-dr-agents-repo-convention-skills --> an-dr-agents-repo-build-release & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-convention-agent-skill & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-convention-agent-skill-testing
     an-dr-agents-repo-install --> an-dr-ai-skill-test
     an-dr-agents-repo-modify --> an-dr-agents-repo-build-release & an-dr-agents-repo-convention-skills & an-dr-agents-repo-install & an-dr-agents-repo-verify-installation & an-dr-ai-review-instruction & an-dr-ai-use-user-interface & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-write-instruction & an-dr-convention-agent-skill & an-dr-convention-markdown & an-dr-convention-script & an-dr-git-modify-history
@@ -335,6 +336,7 @@ flowchart LR
     an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit-message & an-dr-git-modify-history
     an-dr-dev-review --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-evidence-grounding & an-dr-convention-code & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-convention-layout & an-dr-files-find-destination
     an-dr-dev-test --> an-dr-ai-use-user-interface & an-dr-dev-implement-adversarial-ut
+    an-dr-dev-write-changelog --> an-dr-ai-use-user-interface & an-dr-convention-common-changelog
     an-dr-dev-write-documentation --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-convention-adr & an-dr-convention-diagram & an-dr-convention-markdown & an-dr-convention-use-case
     an-dr-dev-write-readme --> an-dr-ai-use-user-interface & an-dr-dev-assign-ai-level & an-dr-convention-markdown & an-dr-convention-readme & an-dr-dev-write-documentation & an-dr-files-make-screengif & an-dr-files-make-screenshot
     an-dr-dev-write-specification --> an-dr-ai-use-user-interface & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-convention-adr & an-dr-convention-use-case & an-dr-dev-write-documentation

@@ -25,21 +25,22 @@ CATEGORY = r"(?:actions|concepts|conventions)"
 MANIFEST = "packaging/agent-plugin/plugin.json"
 
 
-def release_notes(root: Path, version: str) -> str:
-    """The body of the '## [<version>] - <date>' release of CHANGELOG.md, without the link definitions."""
+def release_notes(root: Path, version: str, pre_release: bool = False) -> str:
+    """The body of the '## [<version>] - <date>' release of CHANGELOG.md, or of '## [Unreleased]' for a
+    pre-release, which has no entry of its own; without the link definitions."""
     changelog = root / "CHANGELOG.md"
     if not changelog.is_file():
         raise ValueError("No CHANGELOG.md at the repository root.")
     lines = changelog.read_text(encoding="utf-8-sig").splitlines()
-    heading = f"## [{version}] - "
+    heading = "## [Unreleased]" if pre_release else f"## [{version}] - "
     start = next((index + 1 for index, line in enumerate(lines) if line.startswith(heading)), None)
     if start is None:
-        raise ValueError(f"CHANGELOG.md has no '{heading}<date>' release.")
+        raise ValueError(f"CHANGELOG.md has no '{heading}' section." if pre_release else f"CHANGELOG.md has no '{heading}<date>' release.")
     end = next((index for index in range(start, len(lines)) if lines[index].startswith("## ")), len(lines))
     # The reference definitions after the last release belong to the file, not to one release.
-    body = "\n".join(line for line in lines[start:end] if not re.match(r"^\[\d+\.\d+\.\d+\]: ", line)).strip()
+    body = "\n".join(line for line in lines[start:end] if not re.match(r"^\[(\d+\.\d+\.\d+|Unreleased)\]: ", line)).strip()
     if not body:
-        raise ValueError(f"The {version} release in CHANGELOG.md is empty.")
+        raise ValueError(f"The {'Unreleased section' if pre_release else version + ' release'} in CHANGELOG.md is empty.")
     return body + "\n"
 
 
@@ -94,7 +95,7 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
         if not match:
             raise ValueError(f"Tag '{tag}' does not match VERSION {version}; expected v{version} or v{version}-pre.<n>.")
         label = tag[1:]
-        notes = release_notes(root, version)
+        notes = release_notes(root, version, pre_release=bool(match[1]))
     name = f"agents-{label}"
     required = [root / path for path in ("AGENTS.md", "README.md", "CHANGELOG.md", "VERSION", "LICENSE", "skills/README.md")]
     for path in required:

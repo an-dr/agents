@@ -1,6 +1,6 @@
 ---
 name: an-dr-convention-common-changelog
-description: The changelog format — Common Changelog in a root CHANGELOG.md, one dated release per version, changes grouped as Changed, Added, Removed, Fixed, one imperative line per change with linked commit references. Use when writing, reviewing, or extracting release notes; check-changelog.py in this skill enforces it.
+description: The changelog format — Common Changelog in a root CHANGELOG.md, an optional Unreleased section, one dated release per version, changes grouped as Changed, Added, Removed, Fixed, one imperative line per change with linked commit references. Use when writing, reviewing, or extracting release notes; check-changelog.py in this skill enforces it.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -16,13 +16,14 @@ Base: [Common Changelog](https://common-changelog.org/); anything not narrowed h
 ## File
 
 - `CHANGELOG.md` at the repository root, starting with `# Changelog`.
-- Releases follow, latest version first by semantic versioning, and nothing else: no Unreleased section, no introduction.
-- Each version heading links through a reference definition after the last release: `[1.0.1]: https://github.com/owner/name/releases/tag/v1.0.1`.
+- An optional `## [Unreleased]` section comes next, as in [Keep a Changelog](https://keepachangelog.com/): the changes since the latest release tag, with the change groups and entries of a release, no date, no notice.
+- Releases follow, latest version first by semantic versioning, and nothing else: no introduction.
+- Each version heading links through a reference definition after the last release: `[1.0.1]: https://github.com/owner/name/releases/tag/v1.0.1`; Unreleased links to the comparison from the latest release tag: `[Unreleased]: https://github.com/owner/name/compare/v1.0.1...HEAD`.
 
 ## Release
 
 - Heading `## [VERSION] - YYYY-MM-DD`: VERSION is semantic, without `v`, and matches the release tag; the date is the release day.
-- A pre-release has no entry of its own: its changes belong to the entry of the version it leads to, written as if pre-releases did not exist, and that entry's date is the day of its latest pre-release until the release.
+- A release turns Unreleased into its entry, merged with nothing else; a pre-release has no entry of its own and leaves its changes in Unreleased, so the release entry reads as if pre-releases did not exist.
 - Content is change groups, optionally preceded by one notice: a single emphasized sentence such as `*First release.*`.
 
 ## Change groups

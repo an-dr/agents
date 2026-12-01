@@ -28,7 +28,7 @@ class PackageTests(unittest.TestCase):
             (root / "packaging/agent-plugin/plugin.json").write_text(json.dumps({"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", "name": "x", "repository": "https://example.invalid/r"}), encoding="utf-8")
             (root / "skills/actions/an-dr-x/README.md").write_text("[c](../../concepts/an-dr-concept-z/README.md) [r](../../../README.md) [t](../../../tests/README.md#run) [w](https://example.invalid/w)\n", encoding="utf-8")
             (root / "skills/README.md").write_text("[x](actions/an-dr-x/SKILL.md)\n", encoding="utf-8")
-            (root / "CHANGELOG.md").write_text("# Changelog\n\n## [1.2.3] - 2026-01-02\n\nNotes.\n\n## [1.2.2] - 2026-01-01\n\nOld.\n\n[1.2.3]: https://example.invalid\n", encoding="utf-8")
+            (root / "CHANGELOG.md").write_text("# Changelog\n\n## [Unreleased]\n\nNext.\n\n## [1.2.3] - 2026-01-02\n\nNotes.\n\n## [1.2.2] - 2026-01-01\n\nOld.\n\n[1.2.3]: https://example.invalid\n", encoding="utf-8")
             out = root / "out"
 
             def invoke(tag: str) -> subprocess.CompletedProcess[str]:
@@ -53,6 +53,7 @@ class PackageTests(unittest.TestCase):
             pre = invoke("v1.2.3-pre.2")
             self.assertEqual(pre.returncode, 0, pre.stderr)
             self.assertEqual(Path(pre.stdout.strip()).name, "agents-1.2.3-pre.2.zip")
+            self.assertEqual((out / "release-notes.md").read_text(encoding="utf-8"), "Next.\n")
             for bad in ("v1.2.3-pre.0", "v1.2.3-pre2", "v1.2.3-rc.1"):
                 self.assertNotEqual(invoke(bad).returncode, 0, bad)
             wrong = invoke("v9.9.9")

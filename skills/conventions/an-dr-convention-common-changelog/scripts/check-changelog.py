@@ -13,7 +13,8 @@ from pathlib import Path
 
 GROUPS = ("Changed", "Added", "Removed", "Fixed")
 RELEASE = re.compile(r"^## \[(?P<version>\d+\.\d+\.\d+)\] - (?P<date>\d{4}-\d{2}-\d{2})$")
-DEFINITION = re.compile(r"^\[(?P<version>\d+\.\d+\.\d+)\]: \S+$")
+UNRELEASED = "## [Unreleased]"
+DEFINITION = re.compile(r"^\[(?P<version>\d+\.\d+\.\d+|Unreleased)\]: \S+$")
 REFERENCE = re.compile(r"\(\[`?[0-9a-f]{7,40}`?\]\([^)]+\)|\(\[#\d+\]\([^)]+\)")
 NOTICE = re.compile(r"^([_*])[^_*].*[^_*]\1$")
 
@@ -32,23 +33,30 @@ def check(text: str) -> list[tuple[int, str]]:
     group_index = -1
     in_release = False
     seen_group = False
+    unreleased = False
     for number, line in enumerate(lines, start=1):
         if number == 1 or not line.strip():
             continue
         if match := DEFINITION.match(line):
             defined.add(match["version"])
             continue
+        if line == UNRELEASED:
+            if versions or unreleased:
+                problems.append((number, "an Unreleased section comes once, before every release"))
+            unreleased = True
+            in_release, seen_group, group_index = True, False, -1
+            continue
         if line.startswith("## "):
             match = RELEASE.match(line)
             if not match:
-                problems.append((number, "a release heading is '## [VERSION] - YYYY-MM-DD'"))
+                problems.append((number, "a release heading is '## [VERSION] - YYYY-MM-DD' or '## [Unreleased]'"))
                 in_release = False
                 continue
             versions.append(match["version"])
             in_release, seen_group, group_index = True, False, -1
             continue
         if not in_release:
-            problems.append((number, "only releases may follow '# Changelog'; no introduction or Unreleased section"))
+            problems.append((number, "only an Unreleased section and releases may follow '# Changelog'; no introduction"))
             continue
         if line.startswith("### "):
             name = line[4:].strip()
@@ -73,6 +81,8 @@ def check(text: str) -> list[tuple[int, str]]:
         problems.append((0, "releases must be ordered latest version first"))
     if len(versions) != len(set(versions)):
         problems.append((0, "a version appears in more than one release"))
+    if unreleased and "Unreleased" not in defined:
+        problems.append((0, "the Unreleased section has no '[Unreleased]: <url>' reference definition"))
     for version in versions:
         if version not in defined:
             problems.append((0, f"release {version} has no '[{version}]: <url>' reference definition"))
