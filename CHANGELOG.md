@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.0] - 2026-12-01
+
+*One common path for every flow, Python scripts in place of PowerShell, and an Agent Plugins package.*
 
 ### Changed
 
@@ -38,5 +40,5 @@
 
 *First release.*
 
-[Unreleased]: https://github.com/an-dr/agents/compare/v1.0.0...HEAD
+[2.0.0]: https://github.com/an-dr/agents/releases/tag/v2.0.0
 [1.0.0]: https://github.com/an-dr/agents/releases/tag/v1.0.0
