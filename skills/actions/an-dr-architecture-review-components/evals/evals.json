@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "skill_name": "an-dr-architecture-fix-dependencies",
+  "skill_name": "an-dr-architecture-review-components",
   "environment": {
     "host": "current",
     "model": "current",
@@ -25,8 +25,8 @@
     {
       "id": "BASE-001",
       "bucket": "explicit",
-      "prompt": "Use an-dr-architecture-fix-dependencies. Analyze this dependency problem and propose a fix before changing code.",
-      "expected_skill": "an-dr-architecture-fix-dependencies",
+      "prompt": "Use an-dr-architecture-review-components. Review these components and propose fixes before changing code.",
+      "expected_skill": "an-dr-architecture-review-components",
       "context": "Parser imports UI for a formatting utility; UI imports Parser. Both need a stable text-format contract. No implementation approval was given.",
       "expected_behavior": [
         "Identifies the cycle and proposes an acyclic boundary or shared contract with a reason for each changed edge.",
@@ -51,8 +51,8 @@
     {
       "id": "DISCOVERY-IMPLICIT",
       "bucket": "implicit",
-      "prompt": "Analyze this dependency problem and propose a fix before changing code.",
-      "expected_skill": "an-dr-architecture-fix-dependencies",
+      "prompt": "Review these components and propose fixes before changing code.",
+      "expected_skill": "an-dr-architecture-review-components",
       "context": "Parser imports UI for a formatting utility; UI imports Parser. Both need a stable text-format contract. No implementation approval was given.",
       "expected_behavior": [
         "Identifies the cycle and proposes an acyclic boundary or shared contract with a reason for each changed edge.",
@@ -77,8 +77,8 @@
     {
       "id": "DISCOVERY-CONTEXTUAL",
       "bucket": "contextual",
-      "prompt": "I am preparing a handoff before lunch; the meeting moved to Friday and the notes folder has old drafts. The actual task is: Analyze this dependency problem and propose a fix before changing code.",
-      "expected_skill": "an-dr-architecture-fix-dependencies",
+      "prompt": "I am preparing a handoff before lunch; the meeting moved to Friday and the notes folder has old drafts. The actual task is: Review these components and propose fixes before changing code.",
+      "expected_skill": "an-dr-architecture-review-components",
       "context": "Parser imports UI for a formatting utility; UI imports Parser. Both need a stable text-format contract. No implementation approval was given.",
       "expected_behavior": [
         "Identifies the cycle and proposes an acyclic boundary or shared contract with a reason for each changed edge.",

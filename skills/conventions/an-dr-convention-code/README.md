@@ -30,5 +30,6 @@ Code shaped the way an experienced developer in that language expects, and revie
 ## Related skills
 
 - [an-dr-dev-implement-code](../../actions/an-dr-dev-implement-code/README.md) — writes code with it.
-- [an-dr-concept-clean-dependencies](../../concepts/an-dr-concept-clean-dependencies/README.md) — structure between components.
+- [an-dr-concept-clean-dependencies](../../concepts/an-dr-concept-clean-dependencies/README.md) — dependencies between components.
+- [an-dr-concept-clean-components](../../concepts/an-dr-concept-clean-components/README.md) — what belongs in a component.
 - [an-dr-convention-layout](../an-dr-convention-layout/README.md) — where files go.

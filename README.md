@@ -256,7 +256,7 @@ flowchart LR
         an-dr-ai-use-user-interface
         an-dr-ai-use-wip-data
         an-dr-ai-write-instruction
-        an-dr-architecture-fix-dependencies
+        an-dr-architecture-review-components
         an-dr-dev-analyze-changes
         an-dr-dev-analyze-slop
         an-dr-dev-assign-ai-level
@@ -285,6 +285,7 @@ flowchart LR
     end
     subgraph g_concepts["Concepts"]
         an-dr-concept-ai-slop
+        an-dr-concept-clean-components
         an-dr-concept-clean-dependencies
         an-dr-concept-dark-cockpit
         an-dr-concept-evidence-grounding
@@ -323,7 +324,7 @@ flowchart LR
     an-dr-ai-skill-test --> an-dr-ai-skill-implement-test & an-dr-ai-use-user-interface & an-dr-files-build-report & an-dr-convention-script & an-dr-convention-agent-skill-testing
     an-dr-ai-use-user-interface --> an-dr-concept-dark-cockpit & an-dr-convention-html-repo-style & an-dr-files-find-destination
     an-dr-ai-write-instruction --> an-dr-ai-review-instruction & an-dr-concept-ai-slop & an-dr-convention-markdown & an-dr-dev-write-documentation
-    an-dr-architecture-fix-dependencies --> an-dr-ai-use-user-interface & an-dr-concept-clean-dependencies & an-dr-files-build-report & an-dr-convention-html-report
+    an-dr-architecture-review-components --> an-dr-ai-use-user-interface & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-files-build-report & an-dr-convention-html-report
     an-dr-dev-analyze-changes --> an-dr-concept-ai-slop & an-dr-convention-diagram & an-dr-files-build-report & an-dr-convention-html-report & an-dr-dev-write-documentation
     an-dr-dev-analyze-slop --> an-dr-ai-review-instruction & an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report
     an-dr-dev-assign-ai-level --> an-dr-ai-use-user-interface & an-dr-convention-ai-level
@@ -332,11 +333,11 @@ flowchart LR
     an-dr-dev-implement-code --> an-dr-concept-evidence-grounding & an-dr-convention-adr & an-dr-convention-code & an-dr-convention-layout & an-dr-dev-write-documentation & an-dr-git-modify-history
     an-dr-dev-implement-pipeline --> an-dr-ai-use-user-interface & an-dr-convention-code
     an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit-message & an-dr-git-modify-history
-    an-dr-dev-review --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-clean-dependencies & an-dr-concept-evidence-grounding & an-dr-convention-code & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-convention-layout & an-dr-files-find-destination
+    an-dr-dev-review --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-evidence-grounding & an-dr-convention-code & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-convention-layout & an-dr-files-find-destination
     an-dr-dev-test --> an-dr-ai-use-user-interface & an-dr-dev-implement-adversarial-ut
     an-dr-dev-write-documentation --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-convention-adr & an-dr-convention-diagram & an-dr-convention-markdown & an-dr-convention-use-case
     an-dr-dev-write-readme --> an-dr-ai-use-user-interface & an-dr-dev-assign-ai-level & an-dr-convention-markdown & an-dr-convention-readme & an-dr-dev-write-documentation & an-dr-files-make-screengif & an-dr-files-make-screenshot
-    an-dr-dev-write-specification --> an-dr-ai-use-user-interface & an-dr-concept-clean-dependencies & an-dr-convention-adr & an-dr-convention-use-case & an-dr-dev-write-documentation
+    an-dr-dev-write-specification --> an-dr-ai-use-user-interface & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-convention-adr & an-dr-convention-use-case & an-dr-dev-write-documentation
     an-dr-env-install-powershell --> an-dr-ai-use-user-interface
     an-dr-files-build-report --> an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-files-find-destination
     an-dr-files-find-destination --> an-dr-convention-artifact-layout
@@ -348,7 +349,7 @@ flowchart LR
     an-dr-text-verify-claims --> an-dr-ai-use-user-interface & an-dr-files-build-report & an-dr-convention-html-report
     an-dr-text-write-curated --> an-dr-ai-use-user-interface & an-dr-text-verify-claims & an-dr-text-analyze-slop & an-dr-convention-artifact-layout
     an-dr-convention-agent-skill --> an-dr-concept-clean-dependencies & an-dr-convention-script & an-dr-convention-agent-skill-testing & an-dr-convention-markdown
-    an-dr-convention-code --> an-dr-concept-ai-slop & an-dr-concept-clean-dependencies & an-dr-convention-layout
+    an-dr-convention-code --> an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-convention-layout
     an-dr-convention-html-report --> an-dr-concept-dark-cockpit & an-dr-convention-artifact-layout & an-dr-convention-diagram & an-dr-convention-html-repo-style
     an-dr-convention-layout --> an-dr-convention-artifact-layout
     an-dr-convention-readme --> an-dr-concept-ai-slop & an-dr-concept-evidence-grounding & an-dr-convention-markdown
@@ -387,12 +388,13 @@ This repository values transparency about how software is made, and it encourage
 
 Ideas adapted from other projects:
 
-| Idea here                                                                                                                                                                               | Source                                                                                                                                                       |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Doubt pass in [an-dr-dev-review](skills/actions/an-dr-dev-review/SKILL.md)                                                                                                              | `doubt-driven-development` in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)                                                          |
-| Weakening check in [an-dr-dev-review](skills/actions/an-dr-dev-review/SKILL.md)                                                                                                         | `constraint-driven-development` in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)                                                     |
-| Branch notebook in [an-dr-dev-follow-workflow](skills/actions/an-dr-dev-follow-workflow/SKILL.md) and [an-dr-concept-lab-notebook](skills/concepts/an-dr-concept-lab-notebook/SKILL.md) | Howard M. Kanare, *Writing the Laboratory Notebook* (1985), via [Lab journal](https://lispmeister.github.io/deeprecursion/posts/2026-04-15-lab-journal.html) |
-| Official-docs rule in [an-dr-dev-implement-code](skills/actions/an-dr-dev-implement-code/SKILL.md)                                                                                      | `source-driven-development` in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)                                                         |
+| Idea here                                                                                                                                                                                                                  | Source                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Doubt pass in [an-dr-dev-review](skills/actions/an-dr-dev-review/SKILL.md)                                                                                                                                                 | `doubt-driven-development` in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)                                                          |
+| Weakening check in [an-dr-dev-review](skills/actions/an-dr-dev-review/SKILL.md)                                                                                                                                            | `constraint-driven-development` in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)                                                     |
+| Branch notebook in [an-dr-dev-follow-workflow](skills/actions/an-dr-dev-follow-workflow/SKILL.md) and [an-dr-concept-lab-notebook](skills/concepts/an-dr-concept-lab-notebook/SKILL.md)                                    | Howard M. Kanare, *Writing the Laboratory Notebook* (1985), via [Lab journal](https://lispmeister.github.io/deeprecursion/posts/2026-04-15-lab-journal.html) |
+| Component principles in [an-dr-concept-clean-components](skills/concepts/an-dr-concept-clean-components/SKILL.md) and [an-dr-architecture-review-components](skills/actions/an-dr-architecture-review-components/SKILL.md) | Robert C. Martin, *Clean Architecture* (2017), Part IV: Component Principles                                                                                 |
+| Official-docs rule in [an-dr-dev-implement-code](skills/actions/an-dr-dev-implement-code/SKILL.md)                                                                                                                         | `source-driven-development` in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)                                                         |
 
 ## 🤝 Contributing
 

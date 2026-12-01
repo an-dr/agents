@@ -27,4 +27,4 @@ A current skill graph in `README.md`, plus counts of skills and arrows and a lis
 ## Related skills
 
 - [an-dr-convention-agent-skill](../../conventions/an-dr-convention-agent-skill/README.md) — the declaration format.
-- [an-dr-architecture-fix-dependencies](../../actions/an-dr-architecture-fix-dependencies/README.md) — fixes what the graph shows.
+- [an-dr-architecture-review-components](../../actions/an-dr-architecture-review-components/README.md) — fixes what the graph shows.

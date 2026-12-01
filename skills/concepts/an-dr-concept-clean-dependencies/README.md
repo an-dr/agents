@@ -19,15 +19,14 @@ flowchart LR
 ```
 
 - **No cycles.** A cycle is broken by extracting the shared part, or by inverting one arrow behind an interface that the lower component owns.
-- **Toward stability.** Depend only on what changes less often than you do; the more stable a component, the more abstract it is.
 - **Through contracts.** One layer down, through its public interface, never into another component's files.
-- **Coherent inside.** What changes together, and what is used together, sits together. A component serves one actor.
 
 ## What you get
 
-A common standard for structural findings: a cycle, a stable component depending on a volatile one, a skipped layer, a reach into internals, a shared component that special-cases its consumers.
+A common standard for structural findings: a cycle, a detail named by policy, a skipped layer, a reach into internals, a shared component that special-cases its consumers.
 
 ## Related skills
 
-- [an-dr-architecture-fix-dependencies](../../actions/an-dr-architecture-fix-dependencies/README.md) — finds and fixes violations.
+- [an-dr-concept-clean-components](../an-dr-concept-clean-components/README.md) — what goes inside a component, stability, and abstraction.
+- [an-dr-architecture-review-components](../../actions/an-dr-architecture-review-components/README.md) — finds and fixes violations.
 - [an-dr-convention-agent-skill](../../conventions/an-dr-convention-agent-skill/README.md) — applies it to skill dependencies.

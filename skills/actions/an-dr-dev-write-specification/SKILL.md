@@ -6,7 +6,7 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.1.1"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-clean-dependencies an-dr-convention-adr an-dr-convention-use-case an-dr-dev-write-documentation
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-convention-adr an-dr-convention-use-case an-dr-dev-write-documentation
 ---
 
 # Specification
@@ -42,12 +42,12 @@ flowchart LR
 
 Derive it from the use cases: each use case traces through it, each part serves at least one. State:
 
-| Part                      | Content                                                                                            |
-| ------------------------- | -------------------------------------------------------------------------------------------------- |
-| Context                   | system boundary, actors, external systems relied on                                                |
-| Components                | each major part and its one responsibility; dependencies follow `an-dr-concept-clean-dependencies` |
-| Boundaries and guarantees | what crosses between parts, in concept; promises such as durability, offline use, security limits  |
-| Decisions                 | choices expensive to reverse, with alternatives; each lasting one becomes an ADR                   |
+| Part                      | Content                                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context                   | system boundary, actors, external systems relied on                                                                                             |
+| Components                | each major part and its one responsibility; boundaries follow `an-dr-concept-clean-components`, dependencies `an-dr-concept-clean-dependencies` |
+| Boundaries and guarantees | what crosses between parts, in concept; promises such as durability, offline use, security limits                                               |
+| Decisions                 | choices expensive to reverse, with alternatives; each lasting one becomes an ADR                                                                |
 
 - Draw a diagram when one short list does not make the structure obvious.
 - Leave out function signatures, schemas, file formats, algorithms, and the task plan.
