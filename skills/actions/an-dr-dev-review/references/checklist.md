@@ -20,11 +20,14 @@ A finding only when it costs the next reader or change:
 
 ## Architecture and reviewability
 
-Judged against `an-dr-concept-clean-dependencies`, `an-dr-concept-clean-components`, and the Architecture, Names and structure, and Reviewable changes sections of `an-dr-convention-code`. Findings:
+Judged against `an-dr-concept-clean-dependencies`, `an-dr-concept-clean-components`, `an-dr-concept-coding-principles`, and the Architecture, Names and structure, and Reviewable changes sections of `an-dr-convention-code`. Findings:
 
 - dependencies pointing outward;
 - a lifecycle held as scattered flags;
 - a unit that gained a second responsibility;
+- an implementation that breaks its interface's contract, or is forced to stub members it does not use;
+- one piece of knowledge implemented twice where the copies must change together, or unrelated code merged because it looked alike;
+- an abstraction, extension point, or option with no present need behind it;
 - coupling to another component's private internals;
 - a boundary format built outside the shared codec;
 - optional members every implementation provides;

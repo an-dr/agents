@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.1.1"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-convention-layout
+  an-dr.dependencies: an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-convention-layout
 ---
 
 # Convention: code
 
-Defers: the cut test to `an-dr-concept-ai-slop`; component boundaries to `an-dr-concept-clean-components`; dependencies to `an-dr-concept-clean-dependencies`; file placement to `an-dr-convention-layout`. The host repository's instructions and the edited file's conventions override these defaults; review judges defects and reader cost, not preference compliance.
+Defers: the cut test to `an-dr-concept-ai-slop`; component boundaries to `an-dr-concept-clean-components`; dependencies to `an-dr-concept-clean-dependencies`; SOLID, DRY, KISS, YAGNI and their tensions to `an-dr-concept-coding-principles`; file placement to `an-dr-convention-layout`. The host repository's instructions and the edited file's conventions override these defaults; review judges defects and reader cost, not preference compliance.
 
 ## Code quality
 

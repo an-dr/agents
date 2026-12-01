@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.3.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-convention-adr an-dr-convention-use-case an-dr-dev-write-documentation
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-coding-principles an-dr-convention-adr an-dr-convention-use-case an-dr-dev-write-documentation
 ---
 
 # Design
 
-Defers: ADR format to `an-dr-convention-adr`, use cases to `an-dr-convention-use-case`, writing to `an-dr-dev-write-documentation`.
+Defers: design principles to `an-dr-concept-coding-principles`, ADR format to `an-dr-convention-adr`, use cases to `an-dr-convention-use-case`, writing to `an-dr-dev-write-documentation`.
 
 ## Process
 
@@ -28,7 +28,7 @@ Defers: ADR format to `an-dr-convention-adr`, use cases to `an-dr-convention-use
 | Option | Complexity | Reversibility | Blast radius | Effort | Main risk |
 | ------ | ---------- | ------------- | ------------ | ------ | --------- |
 
-Reversibility and blast radius weigh most: a cheap reversible choice needs little analysis, an expensive one-way door the full treatment.
+Reversibility and blast radius weigh most: a cheap reversible choice needs little analysis, an expensive one-way door the full treatment. The Main risk column names any principle an option breaks, by its cost to the next change, and an option that adds abstraction for a need not yet present scores higher Complexity.
 
 ## Design docs
 

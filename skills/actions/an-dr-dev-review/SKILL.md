@@ -6,14 +6,14 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.0.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-files-find-destination
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-files-find-destination
   an-dr.artifact.kind: code-review
   an-dr.artifact.pin-latest: true
 ---
 
 # Code review
 
-Defers: structure and dependencies to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
+Defers: structure and dependencies to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, design principles to `an-dr-concept-coding-principles`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
 
 ## Select the diff
 

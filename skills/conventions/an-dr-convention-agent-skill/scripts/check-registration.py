@@ -5,7 +5,8 @@ conventions, or a folder whose name starts with an underscore for skills of the
 repository itself), is registered in skills/README.md, has a name matching its
 folder and, for a concept or convention, containing its type, declares its
 an-dr.type and an-dr.dependencies, agrees with its folder on its type, names
-only the skills it declares (PROHIBITED forbids any, none allows none today),
+only the skills it declares (PROHIBITED forbids any, none allows none today;
+a concept must declare PROHIBITED),
 and never depends on a skill of the repository's own folder unless it lives
 there. Dependency cycles are listed with their path, and concept skills hold
 SKILL.md and evals only, without production scripts.
@@ -161,6 +162,8 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
         if raw is None:
             problem(where, "has no metadata an-dr.dependencies; declare the skills it names, or none, or PROHIBITED")
             continue
+        if kind == "concept" and raw != "PROHIBITED":
+            problem(where, "is a concept, so its an-dr.dependencies must be PROHIBITED; a concept depends on no other skill")
         declared = [] if raw in ("PROHIBITED", "none") else [part for part in re.split(r"\s+", raw) if part]
         for dependency in declared:
             if dependency not in folders:

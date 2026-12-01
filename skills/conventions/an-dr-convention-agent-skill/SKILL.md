@@ -22,7 +22,7 @@ Defers: scripts to `an-dr-convention-script`, test packaging to `an-dr-conventio
 | Convention | The format rules for an artifact: what a correct one looks like                    | reading it when writing or reviewing that artifact | `SKILL.md`, `README.md`, references, tests, and check scripts |
 
 - Concepts and conventions only describe: declarative statements, no steps, no instructions to the agent, no commands to run; when to apply one, what to run, and what to tell the user belong to the action that uses it.
-- A concept has no production scripts and names no action; its tests assess application of the principle; presentation details such as colours and glyphs belong to an implementor.
+- A concept has no production scripts, depends on no other skill (`an-dr.dependencies: PROHIBITED`), and names none; its tests assess application of the principle; presentation details such as colours and glyphs belong to an implementor.
 - A convention may ship scripts that check whether an artifact follows the convention, or that generate the artifact; its text says what each script verifies, an action runs them through a passed folder, and the scripts call no action.
 
 ## Reference files of this convention

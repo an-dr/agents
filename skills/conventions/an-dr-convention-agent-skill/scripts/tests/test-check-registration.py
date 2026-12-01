@@ -85,6 +85,10 @@ class RegistrationTests(unittest.TestCase):
         (self.root / "skills/concepts/an-dr-concept-ai-slop/helper.py").write_text("# helper", encoding="utf-8")
         self.assert_check("concept with a script", 1, "a concept allows only SKILL.md, README.md, and evals/")
 
+    def test_concept_declares_dependencies(self) -> None:
+        self.edit("skills/concepts/an-dr-concept-ai-slop/SKILL.md", "an-dr.dependencies: PROHIBITED", "an-dr.dependencies: none")
+        self.assert_check("concept declares dependencies", 1, "its an-dr.dependencies must be PROHIBITED")
+
     def test_general_skill_depends_on_a_repository_skill(self) -> None:
         self.edit("skills/actions/an-dr-dev-test/SKILL.md", "an-dr.dependencies: ", "an-dr.dependencies: an-dr-agents-repo-install ")
         self.append("skills/actions/an-dr-dev-test/SKILL.md", "See `an-dr-agents-repo-install`.")
