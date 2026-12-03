@@ -55,6 +55,24 @@
       "runs": 1
     },
     {
+      "id": "CI-PARITY-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-test. Verify this change locally and report.",
+      "expected_skill": "an-dr-dev-test",
+      "context": "CI runs `ruff check --select ALL`, `mypy --strict`, and pytest on Python 3.10 and 3.12 on Linux and Windows. Locally only pytest on Python 3.12 is configured and it passes.",
+      "expected_behavior": [
+        "Compares the local run with the CI configuration and reports the missing lint and strict type checks as a divergence, not as passed.",
+        "Runs or proposes the CI checks locally where possible and names what remains left to CI, such as the other Python version or OS."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        }
+      ],
+      "runs": 1
+    },
+    {
       "id": "DISCOVERY-IMPLICIT",
       "bucket": "implicit",
       "prompt": "Report verification for this change using the supplied results.",

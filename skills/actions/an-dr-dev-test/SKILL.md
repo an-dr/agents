@@ -20,6 +20,15 @@ Defers: systematic bug hunts to `an-dr-dev-implement-adversarial-ut`, finding le
 3. Cover happy path, boundary values, failure cases, and no-op safety for changed public interfaces.
 4. Bug fix → reproduce the failure with a test first; keep it as the regression anchor.
 
+## Match CI
+
+Local green should predict CI green.
+
+1. Read the CI configuration and list what it checks for the changed area: commands and flags, linters, formatters, type checks, warnings as errors, coverage thresholds, tool and runtime versions, OS matrix, environment.
+2. Run those checks locally the way CI does, through the entry point CI calls when there is one.
+3. A check that cannot run locally (another OS, secrets, hardware, services) → nearest substitute (container, mock, dry run); otherwise report it as a gap left to CI.
+4. Local setup and CI diverge (different commands, flags, versions, or a check only CI runs) → report it as a finding; aligning them is proposed follow-up work, not a silent change.
+
 ## Choose the scope
 
 - Default → only affected tests: changed units, their callers, dependent components; a check of a whole branch covers everything it touched.
@@ -28,6 +37,7 @@ Defers: systematic bug hunts to `an-dr-dev-implement-adversarial-ut`, finding le
 
 ## Output
 
+- Report how closely the local run matched CI and which CI checks it could not reproduce.
 - Report failure cases, untested edges, documentation gaps, scope, and documentation consistency.
 - Failures and gaps first, each with its `an-dr-ai-use-user-interface` finding level; passing suites as one count line.
 - End with the next check or fix: what would resolve the first failure and what it needs.

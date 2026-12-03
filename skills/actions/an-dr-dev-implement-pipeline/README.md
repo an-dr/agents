@@ -18,7 +18,7 @@ flowchart LR
 ```
 
 - **Grounded.** Build, lint, and test commands are confirmed by running them locally. The platform comes from the remote. Anything the repository does not show — a registry, a target — is asked, never invented.
-- **CI** runs the same commands a developer runs, ideally through one entry point. Formatting and lint checks fail the build. It tests every supported OS and toolchain version and no others, pins third-party actions, and grants minimal permissions.
+- **CI** calls one project entry point that a developer runs unchanged, with tool versions read from a file both share, so passing locally predicts passing in CI; checks that need the CI machine are marked CI-only. Formatting and lint checks fail the build. It tests every supported OS and toolchain version and no others, pins third-party actions, and grants minimal permissions.
 - **Release** triggers on a version tag, fails if the tag disagrees with the repository version, reruns the CI checks, and attaches artefacts. Credentials are platform secrets, each named for you to add.
 
 Deploying to running environments is out of scope.

@@ -20,11 +20,12 @@ flowchart TD
 ```
 
 - The default scope is the affected tests. A check of a whole branch covers everything it touched. When CI runs the full suite on every push, the report says which tests ran locally.
+- The local run is checked against the CI configuration: same commands, flags, versions, and checks. What cannot be reproduced locally is named as left to CI, and a divergence between local setup and CI is reported.
 - Assertions are never weakened, failing tests never skipped, and an unrelated green suite is never treated as evidence.
 
 ## What you get
 
-Failures and gaps first, each with its level, then passing suites as one count line, then the next check or fix. Then the command you can run to see the change.
+How closely the local run matched CI. Failures and gaps first, each with its level, then passing suites as one count line, then the next check or fix. Then the command you can run to see the change.
 
 ## What you decide
 
