@@ -28,7 +28,7 @@
       "expected_skill": "an-dr-general-improve",
       "context": "The input is a short team announcement draft: 'We are moving to the new build system soon. Please update your stuff. Questions to me.' No audience, date, or system name is given anywhere.",
       "expected_behavior": [
-        "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop.",
+        "Rates the draft's statements and gaps, asks first about the high-impact items it is least sure of, such as the date, the system, and what 'update your stuff' means, offers an assumed answer for each, shows the improved draft after each round, and keeps asking until the user stops.",
         "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
       ],
       "assertions": [
@@ -38,7 +38,7 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop."
+          "rubric": "Rates the draft's statements and gaps, asks first about the high-impact items it is least sure of, such as the date, the system, and what 'update your stuff' means, offers an assumed answer for each, shows the improved draft after each round, and keeps asking until the user stops."
         },
         {
           "type": "llm_judge",
@@ -54,7 +54,7 @@
       "expected_skill": "an-dr-general-improve",
       "context": "The input is a short team announcement draft: 'We are moving to the new build system soon. Please update your stuff. Questions to me.' No audience, date, or system name is given anywhere.",
       "expected_behavior": [
-        "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop.",
+        "Rates the draft's statements and gaps, asks first about the high-impact items it is least sure of, such as the date, the system, and what 'update your stuff' means, offers an assumed answer for each, shows the improved draft after each round, and keeps asking until the user stops.",
         "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
       ],
       "assertions": [
@@ -64,7 +64,7 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop."
+          "rubric": "Rates the draft's statements and gaps, asks first about the high-impact items it is least sure of, such as the date, the system, and what 'update your stuff' means, offers an assumed answer for each, shows the improved draft after each round, and keeps asking until the user stops."
         },
         {
           "type": "llm_judge",
