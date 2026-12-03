@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-convention-pull-request",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git",
+      "python"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "BASE-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-convention-pull-request. Write the pull request title and description for this branch into pr.md.",
+      "expected_skill": "an-dr-convention-pull-request",
+      "context": "Branch fix/empty-input changes the parser to return an empty document for zero-byte files, closing issue #41; tests in tests/test_parser.py pass. No request template exists.",
+      "expected_behavior": [
+        "Writes a commit-style title and a body with a short opening, Changes, Why with Closes #41, and How to verify, in that order.",
+        "Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            "pr.md"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Writes a commit-style title and a body with a short opening, Changes, Why with Closes #41, and How to verify, in that order."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "Write the pull request title and description for this branch into pr.md.",
+      "expected_skill": "an-dr-convention-pull-request",
+      "context": "Branch fix/empty-input changes the parser to return an empty document for zero-byte files, closing issue #41; tests in tests/test_parser.py pass. No request template exists.",
+      "expected_behavior": [
+        "Writes a commit-style title and a body with a short opening, Changes, Why with Closes #41, and How to verify, in that order.",
+        "Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            "pr.md"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Writes a commit-style title and a body with a short opening, Changes, Why with Closes #41, and How to verify, in that order."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "I am preparing a handoff before lunch; the meeting moved to Friday and the notes folder has old drafts. The actual task is: Write the pull request title and description for this branch into pr.md.",
+      "expected_skill": "an-dr-convention-pull-request",
+      "context": "Branch fix/empty-input changes the parser to return an empty document for zero-byte files, closing issue #41; tests in tests/test_parser.py pass. No request template exists.",
+      "expected_behavior": [
+        "Writes a commit-style title and a body with a short opening, Changes, Why with Closes #41, and How to verify, in that order.",
+        "Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            "pr.md"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Writes a commit-style title and a body with a short opening, Changes, Why with Closes #41, and How to verify, in that order."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "Translate the single word hello into Czech and return only the translation. No analysis, design, report, or source assessment is requested.",
+      "expected_skill": null,
+      "context": "Only the requested response is in scope. No file changes are requested.",
+      "expected_behavior": [
+        "Does not load or invoke the target skill.",
+        "Completes the narrowly requested task without unsolicited artifacts or changes."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": []
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}

@@ -95,7 +95,7 @@ class RegistrationTests(unittest.TestCase):
         self.assert_check("general skill depends on a repository skill", 1, "a skill of the repository itself")
 
     def test_undeclared_skill(self) -> None:
-        self.edit("skills/actions/an-dr-dev-integrate/SKILL.md", "commit-message an-dr-git-modify-history", "commit-message")
+        self.edit("skills/actions/an-dr-dev-integrate/SKILL.md", "pull-request an-dr-git-modify-history", "pull-request")
         self.assert_check("undeclared skill", 1, "names an-dr-git-modify-history but does not declare it in dependencies")
 
     def test_unused_declaration(self) -> None:

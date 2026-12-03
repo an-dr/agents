@@ -311,6 +311,7 @@ flowchart LR
         an-dr-convention-html-report
         an-dr-convention-layout
         an-dr-convention-markdown
+        an-dr-convention-pull-request
         an-dr-convention-readme
         an-dr-convention-script
         an-dr-convention-use-case
@@ -335,7 +336,7 @@ flowchart LR
     an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history
     an-dr-dev-implement-code --> an-dr-concept-evidence-grounding & an-dr-convention-adr & an-dr-convention-code & an-dr-convention-layout & an-dr-dev-write-documentation & an-dr-git-modify-history
     an-dr-dev-implement-pipeline --> an-dr-ai-use-user-interface & an-dr-convention-code
-    an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit-message & an-dr-git-modify-history
+    an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit-message & an-dr-convention-pull-request & an-dr-git-modify-history
     an-dr-dev-review --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-coding-principles & an-dr-concept-evidence-grounding & an-dr-convention-code & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-convention-layout & an-dr-files-find-destination
     an-dr-dev-test --> an-dr-ai-use-user-interface & an-dr-dev-implement-adversarial-ut
     an-dr-dev-write-changelog --> an-dr-ai-use-user-interface & an-dr-convention-common-changelog

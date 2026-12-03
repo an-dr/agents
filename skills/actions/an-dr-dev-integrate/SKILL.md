@@ -7,7 +7,7 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "5.0.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-ai-use-wip-data an-dr-convention-commit-message an-dr-git-modify-history
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-ai-use-wip-data an-dr-convention-commit-message an-dr-convention-pull-request an-dr-git-modify-history
 ---
 
 # Integrate
@@ -24,7 +24,7 @@ Defers: questions to `an-dr-ai-use-user-interface`; the state to `an-dr-ai-use-w
 
 ## Through the request
 
-A branch with a pull or merge request integrates through it whenever the platform allows. Read [references/pull-request.md](references/pull-request.md) when opening one, when the user says to address the comments, and at integration.
+A branch with a pull or merge request integrates through it whenever the platform allows. Its title and description follow `an-dr-convention-pull-request`. Read [references/pull-request.md](references/pull-request.md) when opening one, when the user says to address the comments, and at integration.
 
 ## Ask the local mode
 
