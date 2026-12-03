@@ -39,3 +39,4 @@ flowchart TD
 ## Related skills
 
 - [an-dr-git-modify-history](../an-dr-git-modify-history/README.md) — regrouping and commit messages.
+- [an-dr-convention-pull-request](../../conventions/an-dr-convention-pull-request/README.md) — the format of the requests it opens.

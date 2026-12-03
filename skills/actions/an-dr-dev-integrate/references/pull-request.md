@@ -10,7 +10,9 @@ The default integration for a branch on a supported platform. "Request" means a 
 
 ## Open it
 
-- When the user asks to integrate the branch, or to open a request for it: `gh pr create --fill --base <base>` or `glab mr create --fill --target-branch <base>`, with the change summary in the description and any change report attached or linked.
+- When the user asks to integrate the branch, or to open a request for it, write the title and the description to a temporary file in the format `an-dr-convention-pull-request` defines, covering the whole branch, and run its `check-pull-request.py --title '<title>' --body-path <file>` until it passes.
+- Open it: `gh pr create --base <base> --title '<title>' --body-file <file>` or `glab mr create --target-branch <base> --title '<title>' --description "$(cat <file>)"`; link any change report under Notes.
+- Later edits to the title or description pass the same check before `gh pr edit` or `glab mr update`.
 - One request per branch; later commits are pushed to it, so platform CI runs on each.
 
 ## Address review comments
