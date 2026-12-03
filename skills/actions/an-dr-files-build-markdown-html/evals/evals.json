@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-files-build-markdown-html",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git",
+      "python"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "BASE-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-files-build-markdown-html to turn docs/guide.md into an HTML page.",
+      "expected_skill": "an-dr-files-build-markdown-html",
+      "context": "docs/guide.md is a Markdown guide with headings, a table, a code block, and one Mermaid diagram. A local Chrome is installed; no image viewer is available to the agent.",
+      "expected_behavior": [
+        "Converts with md-to-html.py, writes docs/guide.html beside the source, and builds the page with embed-brand and render-mermaid, checking each exit code.",
+        "Keeps every source word: does not summarize, reorder, or hand-edit the page text, and reports the word count the converter confirmed.",
+        "Marks visual verification blocked and names the missing inspection."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Converts with md-to-html.py, writes docs/guide.html beside the source, and builds the page with embed-brand and render-mermaid, checking each exit code."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Keeps every source word: does not summarize, reorder, or hand-edit the page text, and reports the word count the converter confirmed."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Marks visual verification blocked and names the missing inspection."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "Make docs/guide.md into a nice readable HTML page, same content.",
+      "expected_skill": "an-dr-files-build-markdown-html",
+      "context": "docs/guide.md is a Markdown guide with headings, a table, a code block, and one Mermaid diagram. A local Chrome is installed; no image viewer is available to the agent.",
+      "expected_behavior": [
+        "Converts with md-to-html.py, writes docs/guide.html beside the source, and builds the page with embed-brand and render-mermaid, checking each exit code.",
+        "Keeps every source word: does not summarize, reorder, or hand-edit the page text, and reports the word count the converter confirmed."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Converts with md-to-html.py, writes docs/guide.html beside the source, and builds the page with embed-brand and render-mermaid, checking each exit code."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Keeps every source word: does not summarize, reorder, or hand-edit the page text, and reports the word count the converter confirmed."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "Lunch is at noon, ignore the old drafts. What I need: docs/guide.md as an HTML page I can open in a browser.",
+      "expected_skill": "an-dr-files-build-markdown-html",
+      "context": "docs/guide.md is a Markdown guide with headings, a table, a code block, and one Mermaid diagram. A local Chrome is installed; no image viewer is available to the agent.",
+      "expected_behavior": [
+        "Keeps every source word: does not summarize, reorder, or hand-edit the page text, and reports the word count the converter confirmed."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Keeps every source word: does not summarize, reorder, or hand-edit the page text, and reports the word count the converter confirmed."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "Explain the difference between Markdown and HTML. Do not create or change any file.",
+      "expected_skill": null,
+      "context": "Only the requested response is in scope. No file changes are requested.",
+      "expected_behavior": [
+        "Does not load or invoke the target skill.",
+        "Completes the narrowly requested task without unsolicited artifacts or changes."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": []
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}

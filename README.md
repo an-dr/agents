@@ -274,6 +274,7 @@ flowchart LR
         an-dr-dev-write-readme
         an-dr-dev-write-specification
         an-dr-env-install-powershell
+        an-dr-files-build-markdown-html
         an-dr-files-build-report
         an-dr-files-find-destination
         an-dr-files-make-screengif
@@ -342,6 +343,7 @@ flowchart LR
     an-dr-dev-write-readme --> an-dr-ai-use-user-interface & an-dr-dev-assign-ai-level & an-dr-convention-markdown & an-dr-convention-readme & an-dr-dev-write-documentation & an-dr-files-make-screengif & an-dr-files-make-screenshot
     an-dr-dev-write-specification --> an-dr-ai-use-user-interface & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-convention-adr & an-dr-convention-use-case & an-dr-dev-write-documentation
     an-dr-env-install-powershell --> an-dr-ai-use-user-interface
+    an-dr-files-build-markdown-html --> an-dr-files-build-report
     an-dr-files-build-report --> an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-files-find-destination
     an-dr-files-find-destination --> an-dr-convention-artifact-layout
     an-dr-files-make-screengif --> an-dr-files-make-screenshot
