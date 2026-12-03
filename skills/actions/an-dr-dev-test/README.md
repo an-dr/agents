@@ -16,11 +16,12 @@ flowchart TD
   A --> B[Happy path, boundaries, failures, no-op safety]
   B --> F{Bug fix?}
   F -- yes --> R[Reproducing test first, kept as regression anchor]
-  X[Release, shared build or deps change, or your request] --> S[Full suite]
+  X[Your explicit request] --> S[Full suite]
+  Y[Release or shared build or deps change] --> O[Full run advised and offered]
 ```
 
-- The default scope is the affected tests. A check of a whole branch covers everything it touched. When CI runs the full suite on every push, the report says which tests ran locally.
-- The local run is checked against the CI configuration: same commands, flags, versions, and checks. What cannot be reproduced locally is named as left to CI, and a divergence between local setup and CI is reported.
+- Local runs cover only the affected tests; the full suite runs locally only when you ask for it. Before a release or after a shared build or dependency change, the agent advises a full run and asks. A check of a whole branch covers everything it touched, and the report says which tests ran locally and which are left to CI.
+- The local run is checked against the CI configuration: same commands, flags, versions, and checks, narrowed to the affected tests. What cannot be reproduced locally is named as left to CI, and a divergence between local setup and CI is reported.
 - Assertions are never weakened, failing tests never skipped, and an unrelated green suite is never treated as evidence.
 
 ## What you get

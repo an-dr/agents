@@ -25,15 +25,16 @@ Defers: systematic bug hunts to `an-dr-dev-implement-adversarial-ut`, finding le
 Local green should predict CI green.
 
 1. Read the CI configuration and list what it checks for the changed area: commands and flags, linters, formatters, type checks, warnings as errors, coverage thresholds, tool and runtime versions, OS matrix, environment.
-2. Run those checks locally the way CI does, through the entry point CI calls when there is one.
+2. Run those checks locally with CI's commands, flags, and versions, through the entry point CI calls when there is one, narrowed to the scope below; report what the narrowing left to CI.
 3. A check that cannot run locally (another OS, secrets, hardware, services) → nearest substitute (container, mock, dry run); otherwise report it as a gap left to CI.
 4. Local setup and CI diverge (different commands, flags, versions, or a check only CI runs) → report it as a finding; aligning them is proposed follow-up work, not a silent change.
 
 ## Choose the scope
 
-- Default → only affected tests: changed units, their callers, dependent components; a check of a whole branch covers everything it touched.
-- Before a release, a change to something everything depends on (build configuration, dependency versions, shared test setup), or user request → full suite.
-- CI runs the full suite on every push → that is the periodic full run; say which tests ran locally and leave the rest to CI.
+- Local runs → only affected tests: changed units, their callers, dependent components; a check of a whole branch covers everything it touched.
+- Full suite locally → only when the user asks for it in their own words.
+- Before a release, or a change to something everything depends on (build configuration, dependency versions, shared test setup) → still affected tests only; advise a full run and offer it as one `an-dr-ai-use-user-interface` confirmation.
+- Say which tests ran locally and which are left to CI.
 
 ## Output
 
