@@ -25,7 +25,11 @@ Defers: questions to `an-dr-ai-use-user-interface`; formatter and linter setup t
 
 ## Build the CI
 
-1. Run the commands a developer runs locally, ideally one existing entry point; add a project script when steps would otherwise exist only in the pipeline.
+1. Make CI easy to reproduce locally:
+   - CI calls one project entry point (script, make target, task) that a developer runs unchanged; the pipeline file only sets up the machine and calls it;
+   - tool and runtime versions come from a file both read (toolchain file, lockfile, version file), not from the pipeline alone;
+   - environment variables and flags CI sets are named in the entry point or documented next to it;
+   - a check that needs the CI machine (another OS, secrets, services) is marked as CI-only, with the nearest local substitute when one exists.
 2. Formatting check and linter fail the build; when absent, configure them first, omitting them only when the user excludes them.
 3. Trigger on pushes and pull requests.
 4. Test every stated supported OS and toolchain version, and no others.
@@ -49,7 +53,7 @@ Only when the project ships something and the user wants it.
 
 ## Output
 
-- Pipeline files, any project script they call, and a short README note on how CI and releases work.
+- Pipeline files, any project script they call, and a short README note on how CI and releases work and the one command that runs the CI checks locally.
 - Secrets to add, the first run to watch, how to cut a release.
 
 ## Rules
