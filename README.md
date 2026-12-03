@@ -249,7 +249,6 @@ flowchart LR
         an-dr-agents-repo-verify-installation
     end
     subgraph g_actions["Actions"]
-        an-dr-general-collect-input
         an-dr-ai-review-instruction
         an-dr-ai-skill-implement-test
         an-dr-ai-skill-test
@@ -279,6 +278,8 @@ flowchart LR
         an-dr-files-find-destination
         an-dr-files-make-screengif
         an-dr-files-make-screenshot
+        an-dr-general-collect-input
+        an-dr-general-improve
         an-dr-git-modify-history
         an-dr-project-write-overview
         an-dr-text-analyze-slop
@@ -321,7 +322,6 @@ flowchart LR
     an-dr-agents-repo-install --> an-dr-ai-skill-test
     an-dr-agents-repo-modify --> an-dr-agents-repo-build-release & an-dr-agents-repo-convention-skills & an-dr-agents-repo-install & an-dr-agents-repo-verify-installation & an-dr-ai-review-instruction & an-dr-ai-use-user-interface & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-write-instruction & an-dr-convention-agent-skill & an-dr-convention-markdown & an-dr-convention-script & an-dr-git-modify-history
     an-dr-agents-repo-verify-installation --> an-dr-agents-repo-build-release & an-dr-agents-repo-install & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-use-wip-data & an-dr-convention-commit-message
-    an-dr-general-collect-input --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
     an-dr-ai-review-instruction --> an-dr-ai-use-user-interface
     an-dr-ai-skill-implement-test --> an-dr-ai-write-instruction & an-dr-convention-agent-skill & an-dr-convention-script & an-dr-convention-agent-skill-testing
     an-dr-ai-skill-test --> an-dr-ai-skill-implement-test & an-dr-ai-use-user-interface & an-dr-files-build-report & an-dr-convention-script & an-dr-convention-agent-skill-testing
@@ -348,6 +348,8 @@ flowchart LR
     an-dr-files-find-destination --> an-dr-convention-artifact-layout
     an-dr-files-make-screengif --> an-dr-files-make-screenshot
     an-dr-files-make-screenshot --> an-dr-files-build-report
+    an-dr-general-collect-input --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
+    an-dr-general-improve --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
     an-dr-git-modify-history --> an-dr-convention-commit-message
     an-dr-project-write-overview --> an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report & an-dr-dev-write-documentation
     an-dr-text-analyze-slop --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report

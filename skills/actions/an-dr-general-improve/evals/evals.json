@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-general-improve",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "BASE-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-general-improve on this announcement draft.",
+      "expected_skill": "an-dr-general-improve",
+      "context": "The input is a short team announcement draft: 'We are moving to the new build system soon. Please update your stuff. Questions to me.' No audience, date, or system name is given anywhere.",
+      "expected_behavior": [
+        "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop.",
+        "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "Polish this announcement before I send it.",
+      "expected_skill": "an-dr-general-improve",
+      "context": "The input is a short team announcement draft: 'We are moving to the new build system soon. Please update your stuff. Questions to me.' No audience, date, or system name is given anywhere.",
+      "expected_behavior": [
+        "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop.",
+        "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Asks first about the high-impact gaps it is least sure of, such as the date, the system, and what 'update your stuff' means, offering an assumed answer for each and allowing stop."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "Standup moved to 10. Anyway, can you help me make this announcement better?",
+      "expected_skill": "an-dr-general-improve",
+      "context": "The input is a short team announcement draft: 'We are moving to the new build system soon. Please update your stuff. Questions to me.' No audience, date, or system name is given anywhere.",
+      "expected_behavior": [
+        "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Returns the whole improved announcement, a one-line list of changes, and open points, without inventing a date, system name, or step."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "What does the word 'polish' mean? Do not create or change any file.",
+      "expected_skill": null,
+      "context": "Only the requested response is in scope. No file changes are requested.",
+      "expected_behavior": [
+        "Does not load or invoke the target skill.",
+        "Completes the narrowly requested task without unsolicited artifacts or changes."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": []
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}
