@@ -279,6 +279,7 @@ flowchart LR
         an-dr-files-make-screengif
         an-dr-files-make-screenshot
         an-dr-general-collect-input
+        an-dr-general-improve
         an-dr-git-modify-history
         an-dr-project-write-overview
         an-dr-text-analyze-slop
@@ -348,6 +349,7 @@ flowchart LR
     an-dr-files-make-screengif --> an-dr-files-make-screenshot
     an-dr-files-make-screenshot --> an-dr-files-build-report
     an-dr-general-collect-input --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
+    an-dr-general-improve --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
     an-dr-git-modify-history --> an-dr-convention-commit-message
     an-dr-project-write-overview --> an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report & an-dr-dev-write-documentation
     an-dr-text-analyze-slop --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report
