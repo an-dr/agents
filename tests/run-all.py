@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -84,13 +85,18 @@ def run_suite(suite: Suite) -> tuple[int, str]:
         return 1, f"Missing conventional runner: {suite.runner}"
     command = [sys.executable, str(suite.runner)]
     try:
-        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        # Child suites print UTF-8 too, so a Windows console code page cannot crash them.
+        environment = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", env=environment, check=False)
     except OSError as error:
         return 1, str(error)
     return result.returncode, result.stdout + result.stderr
 
 
 def main() -> int:
+    # Suite output holds characters a legacy console code page such as cp1252 cannot encode.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", "-All", action="store_true", help="Run every skill suite.")
     parser.add_argument("--base", "-Base", help="Include changes since this Git ref.")
