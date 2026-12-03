@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 NAMESPACE = "an-dr-"
-GROUPS = ("ai-skill", "ai", "dev", "architecture", "project", "text", "git", "files", "env")
+GROUPS = ("ai-skill", "ai", "general", "dev", "architecture", "project", "text", "git", "files", "env")
 
 
 def allowed_verbs() -> set[str]:

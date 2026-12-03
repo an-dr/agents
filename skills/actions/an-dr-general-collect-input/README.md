@@ -1,4 +1,4 @@
-# an-dr-ai-collect-input
+# an-dr-general-collect-input
 
 An optional interview that gathers the information needed for a useful, grounded result before the agent carries out a task.
 
