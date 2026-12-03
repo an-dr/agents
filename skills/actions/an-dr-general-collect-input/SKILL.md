@@ -1,5 +1,5 @@
 ---
-name: an-dr-ai-collect-input
+name: an-dr-general-collect-input
 description: Interview the user about any task after drafting from known information and identifying consequential gaps, with estimated coverage on every question and an option to stop. Use when the user asks for an interview or to collect input before completing a task.
 license: MIT
 metadata:

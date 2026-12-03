@@ -27,7 +27,7 @@ Defers: format, types, text, dependencies, and registration to `an-dr-convention
 | Action on the agents' work       | `agents-<verb>[-<noun>]`                                      | `an-dr-agents-analyze-plan`                 |
 | Repository concept or convention | `agents-repo-concept-<name>`, `agents-repo-convention-<name>` | `an-dr-agents-repo-convention-layout`       |
 
-Groups: `ai` agent instructions and the conversation with the user; `ai-skill` implementing and executing skill behavior tests; `dev` developing software; `architecture` structure of components; `project` understanding a whole project; `text` texts the user brings in; `git` repository history; `files` media and other files; `env` the machine.
+Groups: `general` work on any input or task, tied to no domain; `ai` agent instructions and the conversation with the user; `ai-skill` implementing and executing skill behavior tests; `dev` developing software; `architecture` structure of components; `project` understanding a whole project; `text` texts the user brings in; `git` repository history; `files` media and other files; `env` the machine.
 
 - The longest registered group matches before the verb is read.
 - Verb: one lowercase word from the Verbs table.
@@ -51,6 +51,7 @@ A verb is added here before use, with a meaning distinct from the others; `check
 | `fix`       | correct a defect that is known                                            |
 | `follow`    | run a controller or process and keep to its rules                         |
 | `implement` | build working code or tests from a design                                 |
+| `improve`   | raise the quality of an input with the user and return the better version |
 | `install`   | put something on a machine                                                |
 | `integrate` | land a branch in the default branch                                       |
 | `make`      | create a media file or other artifact                                     |
