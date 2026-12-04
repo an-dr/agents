@@ -65,6 +65,8 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("message.attribution", rules_of(trailer))
         prose_credit = "feat: add the export\n\n- generated with an AI assistant"
         self.assertIn("message.attribution", rules_of(prose_credit))
+        antigravity_credit = "feat: add the export\n\n- generated with Antigravity"
+        self.assertIn("message.attribution", rules_of(antigravity_credit))
         tool_as_subject = "feat(install): link the skills into the Copilot directory\n\n- keep one source"
         self.assertNotIn("message.attribution", rules_of(tool_as_subject))
 

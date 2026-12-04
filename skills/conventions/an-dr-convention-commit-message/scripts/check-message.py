@@ -60,7 +60,7 @@ ATTRIBUTION_TEXT_PATTERN = re.compile(
     r"noreply@anthropic\.com|🤖|"  # the robot emoji marks generated footers
     r"(generated|written|authored|created|produced|assisted)\s+(with|by)\s+(an?\s+|the\s+)?"
     r"(ai\b|a\.i\.|llm\b|agent\b|assistant\b|model\b|bot\b|"
-    r"claude|anthropic|copilot|chatgpt|gpt-|openai|gemini|cursor|codex|aider)",
+    r"antigravity|claude|anthropic|copilot|chatgpt|gpt-|openai|gemini|cursor|codex|aider)",
     re.IGNORECASE,
 )
 
