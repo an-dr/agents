@@ -14,19 +14,6 @@
   --ck-critical-bg: #fdecec;
   --ck-on-critical: #ffffff;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --ck-lift: var(--brand-lift, #2b2b2b);
-    --ck-ok: var(--brand-ok, #6e6e6e);
-    --ck-info: var(--brand-info, #a0a0a0);
-    --ck-notice: var(--brand-notice, #e8e8e8);
-    --ck-high: #f0a350;
-    --ck-high-bg: #2a2015;
-    --ck-critical: #ff5a4f;
-    --ck-critical-bg: #3a1513;
-    --ck-on-critical: #1a0302;
-  }
-}
 :root[data-theme="dark"] {
   --ck-lift: var(--brand-lift, #2b2b2b);
   --ck-ok: var(--brand-ok, #6e6e6e);

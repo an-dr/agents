@@ -12,30 +12,30 @@ BRAND_BEGIN = "<!-- an-dr-convention-html-repo-style:brand begin -->"
 BRAND_END = "<!-- an-dr-convention-html-repo-style:brand end -->"
 THEME_BEGIN = "<!-- an-dr-convention-html-repo-style:theme begin -->"
 THEME_END = "<!-- an-dr-convention-html-repo-style:theme end -->"
-THEME = '''<button type="button" class="brand-theme" id="brand-theme" title="Switch between automatic, light, and dark themes">Theme: auto</button>
+THEME = '''<button type="button" class="brand-theme" id="brand-theme" title="Switch between light, dark, and print themes">Theme: light</button>
 <script>
 (function () {
   var root = document.documentElement, key = 'docs-html-report-theme';
-  var modes = ['auto', 'light', 'dark'];
+  var modes = ['light', 'dark', 'print'];
   var button = document.getElementById('brand-theme');
-  function current() { return root.getAttribute('data-theme') || 'auto'; }
+  function current() { return root.getAttribute('data-theme') || 'light'; }
   function apply(mode) {
-    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
-    button.textContent = 'Theme: ' + current();
+    root.setAttribute('data-theme', mode);
+    button.textContent = 'Theme: ' + mode;
   }
   var saved = null;
   try { saved = localStorage.getItem(key); } catch (e) {}
-  apply(modes.indexOf(saved) >= 0 ? saved : current());
+  apply(modes.indexOf(saved) >= 0 ? saved : 'light');
   button.addEventListener('click', function () {
     var next = modes[(modes.indexOf(current()) + 1) % modes.length];
     apply(next);
     try { localStorage.setItem(key, next); } catch (e) {}
   });
-  // Paper is always light, and nothing on it may stay folded away.
+  // Paper always uses the print theme, and nothing on it may stay folded away.
   var before = null, opened = [];
   window.addEventListener('beforeprint', function () {
     before = current();
-    if (before !== 'light') root.setAttribute('data-theme', 'light');
+    root.setAttribute('data-theme', 'print');
     opened = Array.prototype.slice.call(document.querySelectorAll('details:not([open])'));
     opened.forEach(function (d) { d.open = true; });
   });
