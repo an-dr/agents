@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -195,7 +196,7 @@ class InstallTests(unittest.TestCase):
         unknown = self.install("--tools", "unknown-tool")
         self.assertEqual(unknown.returncode, 1)
         self.assertIn("Unknown tool id(s): unknown-tool", unknown.stderr)
-        self.assertIn("Known ids: claude, codex, copilot, deepseek, gemini, opencode", unknown.stderr)
+        self.assertIn("Known ids: antigravity, claude, codex, copilot, deepseek, gemini, opencode", unknown.stderr)
 
         missing = self.sandbox.run(INSTALL, "--agents-root", str(self.sandbox.root / "absent"))
         self.assertEqual(missing.returncode, 1)
@@ -216,6 +217,98 @@ class InstallTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("No supported tool found", result.stderr)
+
+    def test_antigravity_detected_via_app_or_cli_dir_without_matching_gemini_only(self) -> None:
+        gemini_only = self.sandbox.root / "gemini-only"
+        (gemini_only / ".gemini").mkdir(parents=True)
+        env = {**os.environ, "HOME": str(gemini_only), "USERPROFILE": str(gemini_only)}
+        only_gemini = subprocess.run(
+            [sys.executable, str(INSTALL), "--agents-root", str(self.sandbox.clone)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False,
+        )
+        self.assertEqual(only_gemini.returncode, 0, only_gemini.stderr)
+        self.assertIn("Tools: Gemini CLI", only_gemini.stdout)
+        self.assertFalse((gemini_only / ".gemini" / "config").exists())
+
+        for marker in (".gemini/antigravity", ".gemini/antigravity-cli"):
+            with self.subTest(marker=marker):
+                agy_home = self.sandbox.root / marker.replace("/", "-")
+                (agy_home / marker).mkdir(parents=True)
+                agy_env = {**os.environ, "HOME": str(agy_home), "USERPROFILE": str(agy_home)}
+                installed = subprocess.run(
+                    [sys.executable, str(INSTALL), "--agents-root", str(self.sandbox.clone)],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace", env=agy_env, check=False,
+                )
+                self.assertEqual(installed.returncode, 0, installed.stderr)
+                self.assertIn("Tools: Antigravity, Gemini CLI", installed.stdout)
+                self.assertTrue((agy_home / ".gemini" / "config" / "AGENTS.md").is_file())
+                config_path = agy_home / ".gemini" / "config" / "skills.json"
+                self.assertTrue(config_path.is_file())
+                config = json.loads(config_path.read_text(encoding="utf-8"))
+                paths = [entry["path"] for entry in config["entries"]]
+                self.assertEqual(
+                    paths,
+                    [
+                        (self.sandbox.clone / "skills" / "actions").as_posix(),
+                        (self.sandbox.clone / "skills" / "conventions").as_posix(),
+                    ],
+                )
+
+    def test_antigravity_skills_json_preserves_user_entries_and_uninstalls_cleanly(self) -> None:
+        agy_home = self.sandbox.root / "agy-preserve"
+        config_dir = agy_home / ".gemini" / "config"
+        config_dir.mkdir(parents=True)
+        config_path = config_dir / "skills.json"
+        config_path.write_text(
+            json.dumps({"entries": [{"path": "~/personal-skills"}]}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        env = {**os.environ, "HOME": str(agy_home), "USERPROFILE": str(agy_home)}
+        run = lambda *args: subprocess.run(
+            [sys.executable, str(INSTALL), "--agents-root", str(self.sandbox.clone), "--tools", "antigravity", *args],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False,
+        )
+        first = run()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("skills        updated", first.stdout)
+        entries = json.loads(config_path.read_text(encoding="utf-8"))["entries"]
+        self.assertEqual(entries[0], {"path": "~/personal-skills"})
+        self.assertEqual(len(entries), 3)
+
+        second = run()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("skills        current", second.stdout)
+
+        removed = run("--uninstall")
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertEqual(json.loads(config_path.read_text(encoding="utf-8")), {"entries": [{"path": "~/personal-skills"}]})
+
+    def test_antigravity_skills_json_replaces_old_clone_roots_on_move(self) -> None:
+        agy_home = self.sandbox.root / "agy-move"
+        (agy_home / ".gemini" / "config").mkdir(parents=True)
+        env = {**os.environ, "HOME": str(agy_home), "USERPROFILE": str(agy_home)}
+        moved_clone = self.sandbox.root / "clone-moved"
+        shutil.copytree(self.sandbox.clone, moved_clone)
+
+        first = subprocess.run(
+            [sys.executable, str(INSTALL), "--agents-root", str(self.sandbox.clone), "--tools", "antigravity"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False,
+        )
+        self.assertEqual(first.returncode, 0, first.stderr)
+
+        second = subprocess.run(
+            [sys.executable, str(INSTALL), "--agents-root", str(moved_clone), "--tools", "antigravity"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False,
+        )
+        self.assertEqual(second.returncode, 0, second.stderr)
+        paths = [entry["path"] for entry in json.loads((agy_home / ".gemini" / "config" / "skills.json").read_text(encoding="utf-8"))["entries"]]
+        self.assertEqual(
+            paths,
+            [
+                (moved_clone / "skills" / "actions").as_posix(),
+                (moved_clone / "skills" / "conventions").as_posix(),
+            ],
+        )
 
 
 if __name__ == "__main__":

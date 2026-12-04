@@ -159,7 +159,7 @@ def repository_layer(results: Results, repo: Path) -> tuple[Path, bool, bool, li
     elif has_claude_md and not has_agents_md:
         results.add(
             "repo", "per-tool", "warn",
-            "CLAUDE.md only; Codex, Copilot, opencode, and DeepSeek Harness read AGENTS.md and will not see it from the repository",
+            "CLAUDE.md only; Antigravity, Codex, Copilot, opencode, and DeepSeek Harness read AGENTS.md and will not see it from the repository",
         )
     elif has_agents_md and has_claude_md:
         results.add("repo", "per-tool", "pass", "AGENTS.md and CLAUDE.md both present")

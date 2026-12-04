@@ -18,7 +18,7 @@ Defers: severity levels to `an-dr-concept-dark-cockpit`, the look of its browser
 
 ## Choose the channel
 
-- Session has a question tool (Claude Code `AskUserQuestion`, Codex `request_user_input`, or equivalent) → every question, choice, and confirmation goes through it. Check this session's tools; do not infer them from the host's name.
+- Session has a question tool (Antigravity `ask_question`, Claude Code `AskUserQuestion`, Codex `request_user_input`, or equivalent) → every question, choice, and confirmation goes through it. Check this session's tools; do not infer them from the host's name.
 - No such tool, it fails, or the session is non-interactive → use the text form.
 - The user asks for the browser form ("use the form", "ask me in the browser") → Ask in a form. Never choose it, offer it, or mention it otherwise: it is experimental and off by default.
 - Never repeat in chat a question already shown in a widget.

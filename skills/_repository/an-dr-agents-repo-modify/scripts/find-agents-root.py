@@ -43,6 +43,7 @@ def repository_root(path: Path) -> Path | None:
 def global_instructions() -> list[tuple[str, Path]]:
     home = Path.home()
     locations = (
+        ("antigravity", home / ".gemini/config/AGENTS.md"),
         ("claude", home / ".claude/CLAUDE.md"),
         ("codex", home / ".codex/AGENTS.md"),
         ("copilot", home / ".copilot/copilot-instructions.md"),

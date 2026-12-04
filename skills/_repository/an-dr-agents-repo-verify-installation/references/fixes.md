@@ -4,7 +4,7 @@
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Install rows fail                                                    | Re-run `an-dr-agents-repo-install`'s `install-agents.py`; its SKILL.md owns conflicts, `unsupported` rows, and unknown tools                    |
 | No root `AGENTS.md`/`CLAUDE.md`, or it does not reference the policy | Add a root instruction file referencing `agents/AGENTS.md`, only if the repository should be governed; the `verdict` row reports this as `info` |
-| `AGENTS.md` without `CLAUDE.md`, or the reverse                      | Add the missing one; Claude Code reads `CLAUDE.md`; Codex, Copilot, opencode, and DeepSeek Harness read `AGENTS.md`                             |
+| `AGENTS.md` without `CLAUDE.md`, or the reverse                      | Add the missing one; Claude Code reads `CLAUDE.md`; Antigravity, Codex, Copilot, opencode, and DeepSeek Harness read `AGENTS.md`                |
 | `agents/` present but empty                                          | `git submodule update --init --recursive`                                                                                                       |
 | No `## Commit scopes` section                                        | Add one to the root `AGENTS.md`; `an-dr-convention-commit-message`'s checker rejects every scoped subject without it                            |
 | Everything wired, policy not in context                              | Tool-side loading: oversized instruction file, unexpanded `@` import, cached session; restart, then reduce what the block loads                 |

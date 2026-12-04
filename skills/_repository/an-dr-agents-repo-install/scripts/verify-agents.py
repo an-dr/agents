@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from agents_install import (
     resolve_agents_root,
     same_path,
     skill_directories,
+    skill_parent_directories,
     tool_targets,
     ToolTarget,
     use_utf8_output,
@@ -78,6 +80,44 @@ def verify(root: Path, targets: Sequence[ToolTarget]) -> list[tuple[str, str, st
             else:
                 results.append((scope, "instructions", "pass", str(tool.instructions)))
 
+        if tool.skills_config is not None:
+            if not tool.skills_config.is_file():
+                results.append((scope, "skills", "fail", f"missing {tool.skills_config}; not installed"))
+                continue
+            try:
+                config = json.loads(read_text(tool.skills_config))
+                entries = config.get("entries", []) if isinstance(config, dict) else None
+            except ValueError as error:
+                results.append((scope, "skills", "fail", f"{tool.skills_config} is not valid JSON: {error}"))
+                continue
+            if not isinstance(entries, list):
+                results.append((scope, "skills", "fail", f"{tool.skills_config}: 'entries' must be a list"))
+                continue
+            configured_paths = [
+                entry["path"] for entry in entries if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+            ]
+            expected_parents = skill_parent_directories(root)
+            missing_roots = [
+                parent.as_posix()
+                for parent in expected_parents
+                if not any(same_path(configured, parent) for configured in configured_paths)
+            ]
+            if missing_roots:
+                rest = f" (+{len(missing_roots) - 3} more)" if len(missing_roots) > 3 else ""
+                results.append(
+                    (
+                        scope,
+                        "skills",
+                        "fail",
+                        f"{len(expected_parents) - len(missing_roots)}/{len(expected_parents)} roots in {tool.skills_config}; missing {', '.join(missing_roots[:3])}{rest}",
+                    )
+                )
+            else:
+                results.append(
+                    (scope, "skills", "pass", f"{len(skills)}/{len(skills)} configured in {tool.skills_config}")
+                )
+            continue
+
         if tool.skills_dir is None:
             results.append((scope, "skills", "warn", "no user-level skills directory for this tool"))
             continue
@@ -135,7 +175,7 @@ def main() -> int:
     use_utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--agents-root", "-AgentsRoot", help="Clone to verify. Defaults to the clone holding this script.")
-    parser.add_argument("--tools", "-Tools", nargs="+", metavar="ID", help="Limit to claude, codex, copilot, deepseek, gemini, opencode. Space- or comma-separated.")
+    parser.add_argument("--tools", "-Tools", nargs="+", metavar="ID", help="Limit to antigravity, claude, codex, copilot, deepseek, gemini, opencode. Space- or comma-separated.")
     args = parser.parse_args()
     tools = [name for value in (args.tools or []) for name in value.split(",") if name]
     try:
