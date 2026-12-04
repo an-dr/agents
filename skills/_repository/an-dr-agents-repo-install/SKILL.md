@@ -1,6 +1,6 @@
 ---
 name: an-dr-agents-repo-install
-description: Install this agents clone globally for local AI tools (Claude Code, Codex, Copilot CLI, DeepSeek Harness, Gemini CLI, opencode) so every repository gets its policy and skills. Use when the user wants the workflow machine-wide, or to move, update, or verify a global install.
+description: Install this agents clone globally for local AI tools (Antigravity, Claude Code, Codex, Copilot CLI, DeepSeek Harness, Gemini CLI, opencode) so every repository gets its policy and skills. Use when the user wants the workflow machine-wide, or to move, update, or verify a global install.
 license: MIT
 allowed-tools: Python Read Grep Glob
 metadata:
@@ -20,13 +20,13 @@ Defers: behavioral verification to `an-dr-ai-skill-test`.
 python <skill>/scripts/install-agents.py
 ```
 
-| Parameter              | Effect                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `--agents-root <path>` | Clone to install from. Defaults to the clone holding this script.                                                         |
-| `--tools <ids>`        | Limit to `claude`, `codex`, `copilot`, `deepseek`, `gemini`, `opencode`. Default: every tool whose home directory exists. |
-| `--skip-skills`        | Write instruction blocks only, no junctions.                                                                              |
-| `--force`              | Replace a real directory occupying a skill link path.                                                                     |
-| `--uninstall`          | Remove the managed blocks and the junctions.                                                                              |
+| Parameter              | Effect                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `--agents-root <path>` | Clone to install from. Defaults to the clone holding this script.                                                                        |
+| `--tools <ids>`        | Limit to `antigravity`, `claude`, `codex`, `copilot`, `deepseek`, `gemini`, `opencode`. Default: every tool whose home directory exists. |
+| `--skip-skills`        | Write instruction blocks only, no junctions.                                                                                             |
+| `--force`              | Replace a real directory occupying a skill link path.                                                                                    |
+| `--uninstall`          | Remove the managed blocks and the junctions.                                                                                             |
 
 Every parameter also accepts its former PowerShell spelling, such as `-AgentsRoot` or `-Tools`, and `--tools` still takes comma-separated ids.
 

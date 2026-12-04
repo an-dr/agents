@@ -1,6 +1,6 @@
 # an-dr-agents-repo-install
 
-Installs this clone globally for local AI tools — Claude Code, Codex, Copilot CLI, DeepSeek Harness, Gemini CLI, and opencode — so every repository can use its policy and skills.
+Installs this clone globally for local AI tools — Antigravity, Claude Code, Codex, Copilot CLI, DeepSeek Harness, Gemini CLI, and opencode — so every repository can use its policy and skills.
 
 ## When it runs
 

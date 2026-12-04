@@ -157,7 +157,7 @@ class InstallTests(unittest.TestCase):
         unknown = self.install("--tools", "unknown-tool")
         self.assertEqual(unknown.returncode, 1)
         self.assertIn("Unknown tool id(s): unknown-tool", unknown.stderr)
-        self.assertIn("Known ids: claude, codex, copilot, deepseek, gemini, opencode", unknown.stderr)
+        self.assertIn("Known ids: antigravity, claude, codex, copilot, deepseek, gemini, opencode", unknown.stderr)
 
         missing = self.sandbox.run(INSTALL, "--agents-root", str(self.sandbox.root / "absent"))
         self.assertEqual(missing.returncode, 1)
@@ -178,6 +178,38 @@ class InstallTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("No supported tool found", result.stderr)
+
+    def test_antigravity_detected_via_app_or_cli_dir_without_matching_gemini_only(self) -> None:
+        gemini_only = self.sandbox.root / "gemini-only"
+        (gemini_only / ".gemini").mkdir(parents=True)
+        env = {**os.environ, "HOME": str(gemini_only), "USERPROFILE": str(gemini_only)}
+        only_gemini = subprocess.run(
+            [sys.executable, str(INSTALL), "--agents-root", str(self.sandbox.clone)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False,
+        )
+        self.assertEqual(only_gemini.returncode, 0, only_gemini.stderr)
+        self.assertIn("Tools: Gemini CLI", only_gemini.stdout)
+        self.assertFalse((gemini_only / ".gemini" / "config").exists())
+
+        for marker in (".gemini/antigravity", ".gemini/antigravity-cli"):
+            with self.subTest(marker=marker):
+                agy_home = self.sandbox.root / marker.replace("/", "-")
+                (agy_home / marker).mkdir(parents=True)
+                agy_env = {**os.environ, "HOME": str(agy_home), "USERPROFILE": str(agy_home)}
+                installed = subprocess.run(
+                    [sys.executable, str(INSTALL), "--agents-root", str(self.sandbox.clone)],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace", env=agy_env, check=False,
+                )
+                self.assertEqual(installed.returncode, 0, installed.stderr)
+                self.assertIn("Tools: Antigravity, Gemini CLI", installed.stdout)
+                self.assertTrue((agy_home / ".gemini" / "config" / "AGENTS.md").is_file())
+                for skill in ("demo-one", "demo-two"):
+                    link = agy_home / ".gemini" / "config" / "skills" / skill
+                    self.assertTrue((link / "SKILL.md").is_file())
+                    if os.path.isjunction(link):
+                        os.rmdir(link)
+                    elif link.is_symlink():
+                        os.unlink(link)
 
 
 if __name__ == "__main__":

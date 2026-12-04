@@ -22,7 +22,7 @@ class Sandbox:
     def __init__(self) -> None:
         self.root = Path(tempfile.mkdtemp(prefix="agents-verify-"))
         self.home = self.root / "home"
-        for name in (".claude", ".codex", ".gemini"):
+        for name in (".claude", ".codex", ".gemini", ".gemini/antigravity"):
             (self.home / name).mkdir(parents=True)
         self.clone = self.root / "clone"
         for skill in ("actions/demo-one", "conventions/demo-two"):
@@ -50,7 +50,7 @@ class Sandbox:
 
     def close(self) -> None:
         # Removing a file tree follows a junction, so the links go first.
-        for tool in (".claude", ".codex", ".gemini"):
+        for tool in (".claude", ".codex", ".gemini", ".gemini/config"):
             skills = self.home / tool / "skills"
             if not skills.is_dir():
                 continue
@@ -76,6 +76,8 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(lines[1], "| --- | --- | --- | --- |")
         self.assertIn(f"| clone | root | pass | {self.sandbox.clone} |", result.stdout)
         self.assertIn("| clone | skills | pass | 2 skills with SKILL.md |", result.stdout)
+        self.assertIn("| antigravity | instructions | pass |", result.stdout)
+        self.assertIn("| antigravity | skills | pass | 2/2 linked in", result.stdout)
         self.assertIn("| claude | instructions | pass |", result.stdout)
         self.assertIn("| codex | skills | pass | 2/2 linked in", result.stdout)
         self.assertIn("| gemini | skills | ◆ warn | no user-level skills directory for this tool |", result.stdout)

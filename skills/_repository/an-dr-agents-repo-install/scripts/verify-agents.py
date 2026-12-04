@@ -34,6 +34,12 @@ class ToolTarget:
     instructions: Path
     skills_dir: Path | None
     supports_import: bool
+    detect_paths: tuple[Path, ...] = ()
+
+    def is_present(self) -> bool:
+        """Whether this tool has an existing configuration or data directory."""
+        paths = self.detect_paths or (self.home,)
+        return any(path.exists() for path in paths)
 
 
 def default_agents_root() -> Path:
@@ -57,6 +63,19 @@ def tool_targets(only: Sequence[str] | None = None) -> list[ToolTarget]:
     """Describe the supported tools: those in `only`, else those whose home directory exists."""
     home = Path.home()
     all_targets = [
+        ToolTarget(
+            "antigravity",
+            "Antigravity",
+            home / ".gemini" / "config",
+            home / ".gemini" / "config" / "AGENTS.md",
+            home / ".gemini" / "config" / "skills",
+            False,
+            detect_paths=(
+                home / ".gemini" / "config",
+                home / ".gemini" / "antigravity",
+                home / ".gemini" / "antigravity-cli",
+            ),
+        ),
         ToolTarget("claude", "Claude Code", home / ".claude", home / ".claude" / "CLAUDE.md", home / ".claude" / "skills", True),
         ToolTarget("codex", "Codex", home / ".codex", home / ".codex" / "AGENTS.md", home / ".codex" / "skills", False),
         ToolTarget("copilot", "GitHub Copilot CLI", home / ".copilot", home / ".copilot" / "copilot-instructions.md", home / ".copilot" / "skills", False),
@@ -70,7 +89,7 @@ def tool_targets(only: Sequence[str] | None = None) -> list[ToolTarget]:
         if unknown:
             raise ValueError(f"Unknown tool id(s): {', '.join(unknown)}. Known ids: {', '.join(target.id for target in all_targets)}.")
         return [target for target in all_targets if target.id in only]
-    return [target for target in all_targets if target.home.exists()]
+    return [target for target in all_targets if target.is_present()]
 
 
 def skill_directories(agents_root: Path) -> list[Path]:
@@ -360,7 +379,7 @@ def main() -> int:
     use_utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--agents-root", "-AgentsRoot", help="Clone to verify. Defaults to the clone holding this script.")
-    parser.add_argument("--tools", "-Tools", nargs="+", metavar="ID", help="Limit to claude, codex, copilot, deepseek, gemini, opencode. Space- or comma-separated.")
+    parser.add_argument("--tools", "-Tools", nargs="+", metavar="ID", help="Limit to antigravity, claude, codex, copilot, deepseek, gemini, opencode. Space- or comma-separated.")
     args = parser.parse_args()
     tools = [name for value in (args.tools or []) for name in value.split(",") if name]
     try:

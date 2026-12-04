@@ -10,7 +10,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1]
 INSTALL = SCRIPTS / "install-agents.py"
 VERIFY = SCRIPTS / "verify-agents.py"
-ALL_IDS = ("claude", "codex", "copilot", "deepseek", "gemini", "opencode")
+ALL_IDS = ("antigravity", "claude", "codex", "copilot", "deepseek", "gemini", "opencode")
 
 
 def load(path: Path) -> dict:
@@ -21,16 +21,34 @@ class ToolTargetTests(unittest.TestCase):
     def setUp(self) -> None:
         self.module = load(INSTALL)
 
-    def test_six_unique_targets_under_their_home(self) -> None:
+    def test_seven_unique_targets_under_their_home(self) -> None:
         targets = self.module["tool_targets"](list(ALL_IDS))
-        self.assertEqual(len(targets), 6)
-        self.assertEqual(len({target.id for target in targets}), 6)
+        self.assertEqual(len(targets), 7)
+        self.assertEqual(len({target.id for target in targets}), 7)
         for target in targets:
             with self.subTest(tool=target.id):
                 self.assertTrue(target.id and target.name)
                 self.assertTrue(target.instructions.is_relative_to(target.home))
                 if target.skills_dir is not None:
                     self.assertTrue(target.skills_dir.is_relative_to(target.home))
+
+    def test_antigravity_target_and_its_block(self) -> None:
+        tool = self.module["tool_targets"](["antigravity"])[0]
+        home = Path.home()
+        self.assertEqual(tool.name, "Antigravity")
+        self.assertEqual(tool.home, home / ".gemini" / "config")
+        self.assertEqual(tool.instructions, home / ".gemini" / "config" / "AGENTS.md")
+        self.assertEqual(tool.skills_dir, home / ".gemini" / "config" / "skills")
+        self.assertFalse(tool.supports_import)
+        self.assertEqual(
+            tool.detect_paths,
+            (home / ".gemini" / "config", home / ".gemini" / "antigravity", home / ".gemini" / "antigravity-cli"),
+        )
+        root = self.module["resolve_agents_root"](None)
+        policy = root.as_posix() + "/AGENTS.md"
+        block = self.module["build_block"](root, tool.supports_import)
+        self.assertIn(policy, block)
+        self.assertNotIn("@" + policy, block)
 
     def test_deepseek_target_and_its_block(self) -> None:
         targets = [target for target in self.module["tool_targets"](list(ALL_IDS)) if target.id == "deepseek"]

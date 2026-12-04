@@ -44,6 +44,7 @@ class PullRequestTests(unittest.TestCase):
             (TITLE, BODY.replace("## Changes", "## Summary"), "'Summary' is not one of"),
             (TITLE, BODY.replace("## Why\n\nCloses #41.\n\n", "") + "\n## Why\n\nLater.\n", "in the order"),
             (TITLE, BODY + "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n", "no AI attribution"),
+            (TITLE, BODY + "\nGenerated with Antigravity.\n", "no AI attribution"),
             (TITLE, BODY + "\nCo-Authored-By: Someone <noreply@anthropic.com>\n", "no AI attribution"),
             (TITLE, BODY + "\nThis was written by an AI assistant.\n", "no AI attribution"),
         )

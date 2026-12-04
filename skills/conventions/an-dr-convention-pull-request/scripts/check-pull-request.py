@@ -22,7 +22,7 @@ ATTRIBUTION = re.compile(
     r"^\s*(co-authored-by|co-developed-by|assisted-by|authored-by|generated-by|created-by)\s*:|"
     r"(generated|written|authored|created|produced|assisted)\s+(with|by)\s+(an?\s+|the\s+)?"
     r"(ai\b|a\.i\.|llm\b|agent\b|assistant\b|model\b|bot\b|"
-    r"claude|anthropic|copilot|chatgpt|gpt-|openai|gemini|cursor|codex|aider)",
+    r"antigravity|claude|anthropic|copilot|chatgpt|gpt-|openai|gemini|cursor|codex|aider)",
     re.IGNORECASE | re.MULTILINE,
 )
 
