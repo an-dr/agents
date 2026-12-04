@@ -4,8 +4,8 @@ A report's diagrams are <pre class="mermaid"> blocks, whichever skill wrote the 
 This script renders every one with the vendored build in ../assets/mermaid.min.js inside
 a headless Chrome or Edge, and replaces the block with a figure holding:
 
-- a light and a dark SVG, so the diagram follows data-theme on the root element, else
-  the system setting, without any script running in the reader's browser;
+- a light and a dark SVG, so the diagram follows data-theme on the root element (dark
+  shows the dark copy; light and print the light one) without a renderer in the page;
 - a "Copy Mermaid" button and the source in a hidden <pre>, so a reader can take the
   diagram into an editor or another document.
 
@@ -96,10 +96,6 @@ SHARED = r"""<!-- an-dr-convention-html-report:mermaid begin -->
 .report-diagram-dark { display: none; }
 :root[data-theme="dark"] .report-diagram-light { display: none; }
 :root[data-theme="dark"] .report-diagram-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .report-diagram-light { display: none; }
-  :root:not([data-theme="light"]) .report-diagram-dark { display: block; }
-}
 .report-diagram-copy {
   position: absolute; top: 0.25rem; right: 0.25rem; font: inherit; font-size: 0.8rem;
   padding: 0.15rem 0.5rem; cursor: pointer; color: var(--brand-text, inherit);
