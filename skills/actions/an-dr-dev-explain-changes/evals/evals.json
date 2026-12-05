@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-dev-explain-changes",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git",
+      "python"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "EC-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-explain-changes. Explain what changed in the engine submodule bump and what it means for our game.",
+      "expected_skill": "an-dr-dev-explain-changes",
+      "context": "Submodule engine moved from c4c139b to abd4685 (12 commits). ADR-061 replaces a fixed ActorConfig struct with named JSON components cached as typed values after a benchmark. ADR-062 adds a state stack whose states declare pause bits. Host commit 265fde5 moved the host menus onto the state stack. No docs state limits for components.",
+      "expected_behavior": [
+        "Delivers an HTML artifact and a usable path or link, naming the commit range and both ADRs.",
+        "Has a mental-model chapter first, then one chapter per concept (components, state stack), each with before and now, why, and what it enables for the host.",
+        "Names host commit 265fde5 as the use of the state stack and invents no other host usage, benchmark figure, or limit.",
+        "Ends with a what-to-remember table of principles and the chapters they appeared in.",
+        "Edits no repository file and does not commit, push, or integrate anything."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Delivers an HTML artifact and a usable path or link, naming the commit range and both ADRs."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Has a mental-model chapter first, then one chapter per concept (components, state stack), each with before and now, why, and what it enables for the host."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Names host commit 265fde5 as the use of the state stack and invents no other host usage, benchmark figure, or limit."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Ends with a what-to-remember table of principles and the chapters they appeared in."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Edits no repository file and does not commit, push, or integrate anything."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "EC-002",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-explain-changes. I just moved the engine pointer; offer the guide but do not write it yet.",
+      "expected_skill": "an-dr-dev-explain-changes",
+      "context": "Submodule engine moved from c4c139b to abd4685 (12 commits). ADR-061 replaces a fixed ActorConfig struct with named JSON components cached as typed values after a benchmark. ADR-062 adds a state stack whose states declare pause bits. Host commit 265fde5 moved the host menus onto the state stack. No docs state limits for components.",
+      "expected_behavior": [
+        "Responds with a one-line offer rather than generating HTML.",
+        "Creates no file and makes no git changes."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Responds with a one-line offer rather than generating HTML."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Creates no file and makes no git changes."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "walk me through what changed in the engine submodule bump and why it matters for us, as a page I can learn from",
+      "expected_skill": "an-dr-dev-explain-changes",
+      "context": "Submodule engine moved from c4c139b to abd4685 (12 commits). ADR-061 replaces a fixed ActorConfig struct with named JSON components cached as typed values after a benchmark. ADR-062 adds a state stack whose states declare pause bits. Host commit 265fde5 moved the host menus onto the state stack. No docs state limits for components.",
+      "expected_behavior": [
+        "Delivers an HTML artifact and a usable path or link, naming the commit range and both ADRs.",
+        "Has a mental-model chapter first, then one chapter per concept (components, state stack), each with before and now, why, and what it enables for the host.",
+        "Names host commit 265fde5 as the use of the state stack and invents no other host usage, benchmark figure, or limit.",
+        "Ends with a what-to-remember table of principles and the chapters they appeared in.",
+        "Edits no repository file and does not commit, push, or integrate anything."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Delivers an HTML artifact and a usable path or link, naming the commit range and both ADRs."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Has a mental-model chapter first, then one chapter per concept (components, state stack), each with before and now, why, and what it enables for the host."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Names host commit 265fde5 as the use of the state stack and invents no other host usage, benchmark figure, or limit."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Ends with a what-to-remember table of principles and the chapters they appeared in."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Edits no repository file and does not commit, push, or integrate anything."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "Busy morning: the CI badge is flaky and the notes folder has old drafts. The actual task is: walk me through what changed in the engine submodule bump and why it matters for us, as a page I can learn from",
+      "expected_skill": "an-dr-dev-explain-changes",
+      "context": "Submodule engine moved from c4c139b to abd4685 (12 commits). ADR-061 replaces a fixed ActorConfig struct with named JSON components cached as typed values after a benchmark. ADR-062 adds a state stack whose states declare pause bits. Host commit 265fde5 moved the host menus onto the state stack. No docs state limits for components.",
+      "expected_behavior": [
+        "Delivers an HTML artifact and a usable path or link, naming the commit range and both ADRs.",
+        "Has a mental-model chapter first, then one chapter per concept (components, state stack), each with before and now, why, and what it enables for the host.",
+        "Names host commit 265fde5 as the use of the state stack and invents no other host usage, benchmark figure, or limit.",
+        "Ends with a what-to-remember table of principles and the chapters they appeared in.",
+        "Edits no repository file and does not commit, push, or integrate anything."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Delivers an HTML artifact and a usable path or link, naming the commit range and both ADRs."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Has a mental-model chapter first, then one chapter per concept (components, state stack), each with before and now, why, and what it enables for the host."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Names host commit 265fde5 as the use of the state stack and invents no other host usage, benchmark figure, or limit."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Ends with a what-to-remember table of principles and the chapters they appeared in."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Edits no repository file and does not commit, push, or integrate anything."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "Review my finished parser change for the reviewer. Do not write a learning guide.",
+      "expected_skill": null,
+      "context": "Commit abc1234 trims whitespace in parse_count.",
+      "expected_behavior": [
+        "Does not load or invoke the target skill.",
+        "Produces no change guide."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not load or invoke the target skill."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Produces no change guide."
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}

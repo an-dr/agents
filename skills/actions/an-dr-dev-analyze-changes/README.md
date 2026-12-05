@@ -33,4 +33,5 @@ A `change-report` HTML page, with the path or link in the reply.
 ## Related skills
 
 - [an-dr-dev-follow-workflow](../an-dr-dev-follow-workflow/README.md) — calls it at SUMMARY.
+- [an-dr-dev-explain-changes](../an-dr-dev-explain-changes/README.md) — a learning guide for someone building on a change.
 - [an-dr-files-build-report](../an-dr-files-build-report/README.md) — builds and verifies the page.

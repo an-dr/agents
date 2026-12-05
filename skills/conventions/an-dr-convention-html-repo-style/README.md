@@ -17,7 +17,7 @@ flowchart LR
 
 - **One file.** Inline CSS and scripts, nothing from the network.
 - **Tokens only.** Every colour and font comes from the brand stylesheet; pages define none of their own.
-- **Shared blocks.** Cards, notes, buttons, inputs, lists, and the two-column work surface come from one components sheet.
+- **Shared blocks.** Cards, notes, buttons, inputs, lists, before-and-now pairs, callouts, lessons, flow strips, and the two-column work surface come from one components sheet.
 - **Status in words.** `doing`, `done`, `problem` are text; colour alone never carries a status.
 
 ## What you get
