@@ -47,6 +47,7 @@ A verb is added here before use, with a meaning distinct from the others; `check
 | `collect`   | gather information from a source for a task                               |
 | `debug`     | find the cause of a concrete failure                                      |
 | `design`    | explore a decision and its options before it is made                      |
+| `explain`   | teach a subject to a reader who will build on it                          |
 | `find`      | settle where something goes or where it is                                |
 | `fix`       | correct a defect that is known                                            |
 | `follow`    | run a controller or process and keep to its rules                         |

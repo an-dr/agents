@@ -14,5 +14,13 @@
 .brand-input { width: 100%; box-sizing: border-box; padding: .45rem .6rem; border: 1px solid var(--brand-rule); border-radius: 6px; background: var(--brand-lift); color: var(--brand-ink); font: inherit; }
 .brand-list { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
 .brand-list li { padding: .25rem 0; border-bottom: 1px solid var(--brand-rule); }
+.brand-ba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin: 1rem 0; }
+.brand-ba > .brand-card { margin: 0; }
+@media (max-width: 800px) { .brand-ba { grid-template-columns: 1fr; } }
+.brand-callout { border-left: 4px solid var(--brand-heading); background: var(--brand-paper); padding: .6rem 1rem; border-radius: 0 6px 6px 0; margin: 1rem 0; }
+.brand-lesson { border: 1px dashed var(--brand-rule); border-radius: 6px; padding: .6rem 1rem; margin: 1rem 0; color: var(--brand-muted); }
+.brand-flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .8rem 0; font-size: .9rem; }
+.brand-flow > span { border: 1px solid var(--brand-rule); border-radius: 6px; background: var(--brand-paper); padding: .2rem .6rem; }
+.brand-flow > i { color: var(--brand-muted); font-style: normal; }
 :focus-visible { outline: 2px solid var(--brand-heading); outline-offset: 2px; }
 @media print { .brand-sticky { position: static; max-height: none; } .brand-button { display: none; } }
