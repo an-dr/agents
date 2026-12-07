@@ -1,6 +1,6 @@
 ---
 name: an-dr-convention-commit-message
-description: The commit message format when the host repository has no clear style of its own — Conventional Commits narrowed to a typed subject, a one-line-per-entry bullet body, footers, no Markdown, and no AI attribution. Use when composing, reviewing, or rewriting any commit message; check-message.py in this skill enforces it.
+description: The commit message format when the host repository has no clear style of its own — Conventional Commits narrowed to a typed subject, an optional body of Problem, Changes, and Trade-offs sections, footers, no Markdown, and no AI attribution. Use when composing, reviewing, or rewriting any commit message; check-message.py in this skill enforces it.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -24,8 +24,15 @@ Base: [Conventional Commits](https://www.conventionalcommits.org/en/about/); any
 ```text
 type(scope)!: imperative summary
 
-- first point
-- second point
+Problem:
+The reason the subject does not give away.
+
+Changes:
+- area: first part
+- area: second part
+
+Trade-offs:
+- what is given up, or now harder, slower, or riskier
 
 BREAKING CHANGE: what breaks
 ```
@@ -42,23 +49,32 @@ BREAKING CHANGE: what breaks
 
 ## Body
 
-- Omitted when it would only restate the subject; otherwise one to five `- ` entries.
-- One line per entry, never wrapped, near 72 characters.
-- Each entry starts with a letter, preferably the verb; a leading `-`, `--`, `.`, `*`, `#`, or digit and period reads as Markdown, so it is rephrased, not escaped: `cargo took only env_logger from --features`, not `--features took only …`.
-- Lowercase, no trailing period.
-- No blank lines between entries; the single blank line means footers follow, which is how the spec and `git interpret-trailers` find them.
-- Cause or motivation; the diff shows what changed.
-- Only what the commit does or was observed to do; untested behaviour is described as added: `adds CI that builds three platforms`, not `built in CI for three platforms` before CI ran.
+The subject alone is the default: a removed duplication or a feature whose use is plain from its name needs no body. A section appears only when it tells the reader something the subject does not, in this order, each label alone on its line, a blank line between sections:
+
+| Section       | When                                                  | Holds                                                                                                  |
+| ------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Problem:`    | the reason cannot be guessed from the subject         | The cause or the effect of what went wrong, in plain words a newcomer understands; jargon only defined |
+| `Changes:`    | the commit has two or more parts worth naming         | Two to five `- area: what changed` entries, with a reason only when nothing above explains it          |
+| `Trade-offs:` | a reasonable option was given up, or the change costs | One to five `- ` entries, one cost each, with why it is acceptable when that is not obvious            |
+
+- A Problem that negates the subject is left out: "There was no delete button" under `feat(reviews): add a delete button`.
+- Problem is prose in full sentences, one line per paragraph: viewers wrap long lines, and an unwrapped paragraph edits without reflowing.
+- Trade-offs name what can no longer be done, or is now harder, slower, or riskier, and do not restate the design; when the alternative was simply worse, the change is a win and the section is omitted.
+- Entries take one line each, never wrapped, near 72 characters under Changes; lowercase, no trailing period.
+- An entry starts with a letter; a leading `-`, `--`, `.`, `*`, `#`, or digit and period reads as Markdown, so it is rephrased, not escaped: `cargo: take every name from --features`, not `--features took only …`.
+- Labels are plain text, never `#` headings: git deletes lines starting with `#` as comments.
+- Only what the commit does or was observed to do; untested behaviour is described as added: `ci: add builds for three platforms`, not `ci: built for three platforms` before CI ran.
+- The format is a house rule on top of Conventional Commits, which leaves the body free; the order follows the problem, solution, trade-off order the Linux kernel and git ask of their commit messages.
 
 ## Markdown
 
 - None: `git log` and GitHub show messages preformatted, so backticks, bold, headers, and links appear literally and spend length.
 - Identifiers go bare.
-- The `- ` marker is the one exception.
+- The `- ` marker under Changes and Trade-offs is the one exception.
 
 ## Footers
 
-- Separated from the body by the message's only blank line.
+- The last paragraph, after a blank line, as git trailers are found.
 - `BREAKING CHANGE: <consequence>` whenever the subject carries `!`.
 
 ## Attribution
@@ -69,7 +85,7 @@ The person who ran the commit is its author; a trailer records accountability, a
 - no "generated with", "written by", or "created by" line naming a model, agent, or assistant, and no robot emoji marker;
 - no tool address such as `noreply@anthropic.com`.
 
-The checker rejects these on every line, whether from `-Footer`, a body entry, or `-Amend`. A tool as the subject of the work is allowed: `feat(install): link the skills into the Claude Code directory`.
+The checker rejects these on every line, whether from `-Footer`, the body, or `-Amend`. A tool as the subject of the work is allowed: `feat(install): link the skills into the Claude Code directory`.
 
 ## Check
 
@@ -78,31 +94,37 @@ The checker rejects these on every line, whether from `-Footer`, a body entry, o
 ## Examples
 
 ```text
-fix(ci): comma-separate cargo install --features on win-arm64
-
-- cargo took only env_logger from --features, making structopt a package
-- shell:true joins argv with unquoted spaces, splitting the value in two
-- a comma-separated list stays one token
+refactor(servers): remove the duplicated config parser
 ```
 
 ```text
-fix(webview): raise the minimum window width to 1200
+fix(ci): pass cargo features as one comma-separated value
+
+Problem:
+The win-arm64 release shipped without its command-line tool, because the shell split the feature list at its spaces.
+```
+
+```text
+feat(install): ask each AI tool to report its progress
+
+Changes:
+- install: add the line to the file each tool always loads
+- uninstall: take the line out again
 ```
 
 ```text
 feat(git)!: return typed errors from remoteOperation
 
-- replace the boolean result with Result<(), RemoteError>
-- map git exit codes to auth, network, and conflict variants
-- branch on the variant instead of parsing stderr in callers
+Problem:
+Callers could not tell a wrong password from a dropped connection, so each one parsed git's error text and broke when git reworded it.
+
+Changes:
+- git: map exit codes to auth, network, and conflict errors
+- sync: branch on the error type instead of reading stderr
+
+Trade-offs:
+- every caller has to change at once
+- an unknown git exit code is reported as a network error
 
 BREAKING CHANGE: remoteOperation returns Result instead of bool
-```
-
-```text
-refactor: store the version marker through the shared persistence module
-
-- drop the hand-rolled marker file written beside the executable
-- reuse the module's atomic write, so a crash cannot truncate the marker
-- keep the marker's on-disk name and location unchanged
 ```

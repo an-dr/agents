@@ -30,7 +30,7 @@ flowchart LR
 
 ## What you get
 
-Commits with a typed subject and one bullet per change in the body, grouped so each can be understood and reverted on its own.
+Commits with a typed subject, and a body only where it adds something, grouped so each can be understood and reverted on its own.
 
 ## What you decide
 

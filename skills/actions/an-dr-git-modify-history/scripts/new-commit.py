@@ -25,6 +25,22 @@ def check_message_script(commit_message_skill: Path) -> Path:
     raise GitError(f"--commit-message-skill must be the commit-message folder; '{expected}' is missing.")
 
 
+def paragraphs(text: str) -> list[str]:
+    """Joins each paragraph onto one line, keeping the paragraphs the caller separated."""
+    lines: list[str] = []
+    for paragraph in re.split(r"\n\s*\n", text.strip()):
+        if lines:
+            lines.append("")
+        lines.append(" ".join(paragraph.split()))
+    return lines
+
+
+def list_entries(texts: list[str]) -> list[str]:
+    """The texts as '- ' entries, without the blank ones."""
+    stripped = [text.strip() for text in texts if text.strip()]
+    return [text if text.startswith("- ") else f"- {text}" for text in stripped]
+
+
 def compose_message(
     commit_type: str,
     scope: str | None,
@@ -32,8 +48,10 @@ def compose_message(
     footer: str | None,
     breaking: bool,
     entries: list[str],
+    problem: str | None = None,
+    trade_offs: list[str] | None = None,
 ) -> str:
-    """Assembles the subject, body entries, and footers the format expects."""
+    """Assembles the subject, the Problem, Changes, and Trade-offs sections, and footers."""
     subject = commit_type
     if scope:
         subject += f"({scope})"
@@ -42,15 +60,18 @@ def compose_message(
     subject += f": {summary}"
 
     parts = [subject]
-    body = []
-    for entry in entries:
-        if not entry.strip():
-            continue
-        text = entry.strip()
-        body.append(text if re.match(r"^- ", text) else f"- {text}")
-    if body:
+    changes = list_entries(entries)
+    costs = list_entries(trade_offs or [])
+    sections = []
+    if problem and problem.strip():
+        sections.append(["Problem:", *paragraphs(problem)])
+    if changes:
+        sections.append(["Changes:", *changes])
+    if costs:
+        sections.append(["Trade-offs:", *costs])
+    for section in sections:
         parts.append("")
-        parts.extend(body)
+        parts.extend(section)
 
     footers = []
     for line in (footer or "").replace("\r\n", "\n").split("\n"):
@@ -70,20 +91,24 @@ def main() -> int:
     parser.add_argument("--type", "-Type", required=True)
     parser.add_argument("--scope", "-Scope")
     parser.add_argument("--summary", "-Summary", required=True)
+    parser.add_argument("--problem", "-Problem", help="the reason the subject does not give away")
+    parser.add_argument("--trade-off", "-TradeOff", action="append", help="one cost of the change; repeat for each")
     parser.add_argument("--footer", "-Footer")
     parser.add_argument("--breaking", "-Breaking", action="store_true")
     parser.add_argument("--amend", "-Amend", action="store_true")
     parser.add_argument("--dry-run", "-DryRun", action="store_true")
     # commit-message's folder; its checker validates the assembled message.
     parser.add_argument("--commit-message-skill", "-CommitMessageSkill", required=True, type=Path)
-    # Body entries follow the named parameters, one argument each, written without the
+    # Changes entries follow the named parameters, one argument each, written without the
     # '- ' marker so the shell cannot read them as flags.
     parser.add_argument("entry", nargs="*")
     args = parser.parse_args()
 
     try:
         checker = check_message_script(args.commit_message_skill)
-        message = compose_message(args.type, args.scope, args.summary, args.footer, args.breaking, args.entry)
+        message = compose_message(
+            args.type, args.scope, args.summary, args.footer, args.breaking, args.entry, args.problem, args.trade_off
+        )
     except (OSError, GitError) as error:
         print(error, file=sys.stderr)
         return 1

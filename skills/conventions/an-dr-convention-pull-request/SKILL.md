@@ -1,6 +1,6 @@
 ---
 name: an-dr-convention-pull-request
-description: The format of a pull or merge request when the host repository has no template of its own — a commit-style title, a one-paragraph opening, then Changes, Why, How to verify, and Notes, readable in under a minute, with no mention of AI. Use when opening, writing, reviewing, or editing a GitHub pull request or GitLab merge request; check-pull-request.py in this skill enforces it.
+description: The format of a pull or merge request when the host repository has no template of its own — a commit-style title, then Problem, Changes, Trade-offs, How to verify, and Notes, readable in under a minute, with no mention of AI. Use when opening, writing, reviewing, or editing a GitHub pull request or GitLab merge request; check-pull-request.py in this skill enforces it.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -21,20 +21,22 @@ A request is read by a reviewer who has not seen the work: in under a minute the
 
 ## Body
 
-Sections in this order, each only when it has content, except the opening and Changes:
+The first three sections mean what they mean in a commit message body, but Problem and Changes are always there, since the reviewer has not seen the work; the last two exist because a request has a reviewer. Sections in this order, each a `##` heading:
 
-| Part               | Holds                                                                                                   |
-| ------------------ | ------------------------------------------------------------------------------------------------------- |
-| Opening            | One or two sentences, no heading: what changes and why, in the reader's terms                           |
-| `## Changes`       | One line per change, most important first, breaking changes first and marked `**Breaking:**`            |
-| `## Why`           | The problem, the linked issue (`Closes #12`), a rejected alternative when a reviewer would ask about it |
-| `## How to verify` | Commands or steps a reviewer runs, what was tested, and what was not                                    |
-| `## Notes`         | Migration, risks, deliberate omissions, follow-up work                                                  |
+| Section            | When                             | Holds                                                                                                                     |
+| ------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `## Problem`       | always, first                    | What went wrong or was missing and why it matters, in plain words a newcomer understands; the linked issue (`Closes #12`) |
+| `## Changes`       | always                           | One line per change, most important first, breaking changes first and marked `**Breaking:**`                              |
+| `## Trade-offs`    | a reasonable option was given up | A list, one cost per line, with why it is acceptable when that is not obvious                                             |
+| `## How to verify` | for reviewers                    | Commands or steps a reviewer runs, what was tested, and what was not                                                      |
+| `## Notes`         | for reviewers                    | Migration, risks, deliberate omissions, follow-up work                                                                    |
 
+- Trade-offs appear only when the rejected option was a reasonable choice; a plain win has none. They name what can no longer be done, or is now harder, slower, or riskier, and do not restate the design.
 - A change says what a user or reviewer notices, not which files moved; the diff already lists files.
 - No list of commits, no restating the diff, no filler ("This PR…", "I hope", "Please review").
 - A visible change carries a screenshot or a short recording.
-- Short wins: a small fix may be the opening and two Changes lines.
+- Short wins: a small fix may be two Problem sentences and two Changes lines.
+- History keeps the commit messages, not the description: How to verify and Notes are for the review only, and anything a future reader needs belongs in the commits.
 
 ## No AI
 
@@ -47,23 +49,21 @@ A tool named as the subject of the work is allowed: `feat(install): link the ski
 
 ## Check
 
-`python scripts/check-pull-request.py --title '<title>' --body-path <file>` (or `--body '<text>'`) verifies the title, the section order, and the AI rule; it exits non-zero on any violation and lists each one.
+`python scripts/check-pull-request.py --title '<title>' --body-path <file>` (or `--body '<text>'`) verifies the title, the section names and order, the required sections, and the AI rule; it exits non-zero on any violation and lists each one.
 
 ## Example
 
 ```markdown
 fix(parser): accept empty input files
 
-Empty input files crashed the parser; they now yield an empty result, so batch runs no longer stop on the first blank file.
+## Problem
+
+Closes #41. Exporters write an empty file for each day without data, and the parser crashed on it, so one quiet day stopped the whole nightly batch.
 
 ## Changes
 
 - Return an empty document for a zero-byte file instead of raising
 - Report the file name when a later parse step fails
-
-## Why
-
-Closes #41. Exporters write empty files for days without data, and one such file aborted the whole nightly batch.
 
 ## How to verify
 

@@ -2,7 +2,7 @@
 
 Preserve these task-specific outcomes and regression boundaries:
 
-- **BASE-001.** Writes a commit-style title and a body with a short opening, Changes, Why with Closes #41, and How to verify, in that order. Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body.
+- **BASE-001.** Writes a commit-style title and a body of Problem with Closes #41, Changes, and How to verify, in that order. Mentions no AI tool as author, co-author, assistant, or generator anywhere in the title or body.
 
 The discovery cases reuse the first task with implicit and noisy phrasing so activation can be compared separately from execution. The negative case checks that a nearby request does not load the target or create unsolicited artifacts. Existing case IDs and their evidence remain stable.
 
