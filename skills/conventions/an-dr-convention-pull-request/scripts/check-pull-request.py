@@ -14,8 +14,8 @@ from pathlib import Path
 TYPES = ("feat", "fix", "docs", "refactor", "test", "style", "chore", "build", "ci", "perf", "revert")
 TITLE_MAX_LENGTH = 72
 TITLE_PATTERN = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[a-z0-9][a-z0-9-]*)\))?!?: (?P<summary>\S.*)$")
-SECTIONS = ("Changes", "Why", "How to verify", "Notes")
-REQUIRED = ("Changes",)
+SECTIONS = ("Problem", "Changes", "Trade-off", "How to verify", "Notes")
+REQUIRED = ("Problem", "Changes")
 # Prose or trailers that name a tool as author; a tool as the subject of the work passes.
 ATTRIBUTION = re.compile(
     r"noreply@anthropic\.com|🤖|"
@@ -43,8 +43,8 @@ def check(title: str, body: str) -> list[str]:
         problems.append(f"the title is {len(title)} characters; the limit is {TITLE_MAX_LENGTH}")
     lines = body.strip().splitlines()
     headings = [line[3:].strip() for line in lines if line.startswith("## ")]
-    if not lines or lines[0].startswith("#"):
-        problems.append("the body opens with one or two sentences before any heading")
+    if not lines or lines[0].strip() != "## Problem":
+        problems.append("the body opens with '## Problem'")
     for heading in headings:
         if heading not in SECTIONS:
             problems.append(f"section '{heading}' is not one of {', '.join(SECTIONS)}")

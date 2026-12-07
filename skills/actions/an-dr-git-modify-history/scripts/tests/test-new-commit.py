@@ -19,13 +19,21 @@ class ComposeMessageTests(unittest.TestCase):
         self.assertEqual(message, "fix(ci)!: cap cargo features\n\nBREAKING CHANGE: the flag is gone\n")
         self.assertEqual(compose("docs", "", "say less", None, False, []), "docs: say less\n")
 
-    def test_entries_become_body_bullets(self) -> None:
-        message = compose("fix", None, "split the value", None, False, ["  one line  ", "", "- already marked"])
-        self.assertEqual(message, "fix: split the value\n\n- one line\n- already marked\n")
+    def test_entries_become_changes_under_the_problem(self) -> None:
+        message = compose(
+            "fix", None, "split the value", None, False, ["  one line  ", "", "- already marked"], "It broke."
+        )
+        expected = "fix: split the value\n\nProblem:\nIt broke.\n\nChanges:\n- one line\n- already marked\n"
+        self.assertEqual(message, expected)
 
-    def test_footers_follow_one_blank_line(self) -> None:
-        message = compose("feat", "api", "add a route", "Refs: #12\r\n\r\n\r\nReviewed-by: me", False, ["a change"])
-        self.assertEqual(message, "feat(api): add a route\n\n- a change\n\nRefs: #12\nReviewed-by: me\n")
+    def test_prose_paragraphs_become_single_lines(self) -> None:
+        message = compose("fix", None, "join it", None, False, [], "one\ntwo  three", "Slower.\n\nRarely matters.")
+        expected = "fix: join it\n\nProblem:\none two three\n\nTrade-off:\nSlower.\n\nRarely matters.\n"
+        self.assertEqual(message, expected)
+
+    def test_footers_follow_the_sections(self) -> None:
+        message = compose("feat", "api", "add a route", "Refs: #12\r\n\r\n\r\nReviewed-by: me", False, [], "No route.")
+        self.assertEqual(message, "feat(api): add a route\n\nProblem:\nNo route.\n\nRefs: #12\nReviewed-by: me\n")
 
     def test_breaking_change_requires_its_footer(self) -> None:
         with self.assertRaises(GIT_ERROR):

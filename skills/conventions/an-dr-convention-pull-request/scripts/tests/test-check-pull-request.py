@@ -12,15 +12,17 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[1] / "check-pull-request.py"
 CHECK = runpy.run_path(str(SCRIPT))["check"]
 TITLE = "fix(parser): accept empty input files"
-BODY = """Empty input files crashed the parser; they now yield an empty result.
+BODY = """## Problem
+
+Closes #41. Empty input files crashed the parser and stopped the batch.
 
 ## Changes
 
 - Return an empty document for a zero-byte file
 
-## Why
+## Trade-off
 
-Closes #41.
+Empty files no longer warn.
 
 ## How to verify
 
@@ -40,9 +42,11 @@ class PullRequestTests(unittest.TestCase):
             ("fix(parser): accept empty files.", BODY, "period"),
             ("fix(parser): " + "x" * 70, BODY, "limit is 72"),
             ("oops: accept empty files", BODY, "not one of"),
-            (TITLE, "## Changes\n\n- x\n", "opens with one or two sentences"),
+            (TITLE, "Opening sentence.\n\n" + BODY, "opens with '## Problem'"),
+            (TITLE, BODY.replace("## Problem", "## Why"), "'Why' is not one of"),
             (TITLE, BODY.replace("## Changes", "## Summary"), "'Summary' is not one of"),
-            (TITLE, BODY.replace("## Why\n\nCloses #41.\n\n", "") + "\n## Why\n\nLater.\n", "in the order"),
+            (TITLE, BODY.replace("## Changes", "## Summary"), "needs a '## Changes' section"),
+            (TITLE, BODY.replace("## Trade-off\n\nEmpty files no longer warn.\n\n", "") + "\n## Trade-off\n\nLater.\n", "in the order"),
             (TITLE, BODY + "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n", "no AI attribution"),
             (TITLE, BODY + "\nGenerated with Antigravity.\n", "no AI attribution"),
             (TITLE, BODY + "\nCo-Authored-By: Someone <noreply@anthropic.com>\n", "no AI attribution"),

@@ -30,7 +30,7 @@ Unpushed commits are `git log --oneline @{u}..HEAD`; without an upstream, the me
 - Fold a fix, a follow-up, or a "WIP" into the commit it corrects.
 - Fold every `DO-NOT-MERGE:` commit into one at the tip, holding only what must not land; work never shares a commit with it.
 - Drop add-then-remove pairs: a change and its revert, or a line added and later deleted, leave no trace in history.
-- Merge small commits in the same area into one commit that names each change as a body entry.
+- Merge small commits in the same area into one commit that names each change as a Changes entry.
 - Keep unrelated concerns apart; a formatting-only change and a mechanical rename stay their own commits.
 - A commit is too small when it cannot be understood or reverted on its own.
 - Never rewrite a commit pushed to any other branch. Each regrouped commit's message goes through Commit's checker.
@@ -51,8 +51,8 @@ python <skill>/scripts/new-commit.py \
     'shell:true joins argv with unquoted spaces, splitting the value in two'
 ```
 
-- Trailing arguments are body entries, one quoted string each, without the `- ` marker.
-- The script assembles the subject, prefixes entries, appends `--footer` lines after the single blank line, and commits only when the checker passes; otherwise it prints violations and commits nothing.
+- `--problem` and the optional `--trade-off` are prose; the script puts each paragraph on one line. Trailing arguments are Changes entries, one quoted string each, without the `- ` marker.
+- The script assembles the subject and the labelled sections, appends `--footer` lines after a blank line, and commits only when the checker passes; otherwise it prints violations and commits nothing.
 - On a work branch, push after every commit (`git push -u origin HEAD` the first time); never push the base branch from here.
 - `--breaking` adds `!` and requires a `BREAKING CHANGE:` footer; `--dry-run` prints the message; `--amend` rewrites the tip.
 

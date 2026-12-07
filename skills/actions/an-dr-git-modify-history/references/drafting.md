@@ -9,10 +9,10 @@
 It cannot see the conversation, so pass:
 
 - the staged diff, or the instruction to run `git diff --staged` itself;
-- one sentence of why the change was made, the only body input a diff cannot supply;
+- what went wrong or was missing and why it matters, the Problem a diff cannot supply;
 - the scope list from the host's root `AGENTS.md`, and the convention `an-dr-convention-commit-message`.
 
 ## Return
 
-- Type, scope, summary, and body entries as text.
+- Type, scope, summary, Problem, Changes entries, and Trade-off as text, each only when the convention calls for it.
 - It commits nothing; the session runs `new-commit.py`, so the history write stays where the user watches.

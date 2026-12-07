@@ -44,6 +44,10 @@ COMMIT_TYPES = (
 SUBJECT_MAX_LENGTH = 72
 ENTRY_TARGET_LENGTH = 72
 ENTRY_MAX_COUNT = 5
+ENTRY_MIN_COUNT = 2
+# Body sections in their only order; each label stands alone on its line.
+SECTIONS = ("Problem", "Changes", "Trade-off")
+PROSE_SECTIONS = ("Problem", "Trade-off")
 FOOTER_PATTERN = re.compile(r"^(BREAKING CHANGE|[A-Za-z][A-Za-z-]*): \S|^[A-Za-z][A-Za-z-]* #\S")
 MARKDOWN_PATTERN = re.compile(r"`|\*\*|\]\(|^#{1,6} ")
 SUBJECT_PATTERN = re.compile(r"^(?P<type>[A-Za-z-]+)(?:\((?P<scope>[^)]*)\))?(?P<break>!)?: (?P<summary>.*)$")
@@ -156,17 +160,10 @@ def subject_violations(subject: str, allowed_scope: tuple[str, ...] | list[str] 
 
 
 def entry_violations(text: str, line: int) -> list[Violation]:
-    """Validate one body line as a list entry."""
+    """Validate one Changes line as a list entry."""
     found = []
-    if not text.strip():
-        found.append(
-            Violation(
-                "error", "body.blank", "The body holds no blank lines; the only blank line separates the footers.", line
-            )
-        )
-        return found
     if not re.match(r"^- ", text):
-        found.append(Violation("error", "body.entry", f"Every body line is a '- ' entry; got '{text}'.", line))
+        found.append(Violation("error", "body.entry", f"Every Changes line is a '- ' entry; got '{text}'.", line))
         return found
     if not re.match(r"^- [A-Za-z]", text):
         found.append(
@@ -190,6 +187,114 @@ def entry_violations(text: str, line: int) -> list[Violation]:
     markdown = markdown_violation(text, "body.markdown", line)
     if markdown:
         found.append(markdown)
+    return found
+
+
+def prose_violations(paragraph: list[str], line: int) -> list[Violation]:
+    """Validate one Problem or Trade-off paragraph: a single line, no Markdown."""
+    found = []
+    if len(paragraph) > 1:
+        found.append(
+            Violation(
+                "error",
+                "body.wrapped",
+                "A prose paragraph is one line; join the lines, the viewer wraps them.",
+                line + 1,
+            )
+        )
+    for offset, text in enumerate(paragraph):
+        markdown = markdown_violation(text, "body.markdown", line + offset)
+        if markdown:
+            found.append(markdown)
+    return found
+
+
+def section_violations(body_lines: list[str], first_line: int) -> list[Violation]:
+    """Validate the body as labelled sections: Problem, then Changes, then Trade-off."""
+    found: list[Violation] = []
+    paragraphs: list[tuple[int, list[str]]] = []
+    current: list[str] = []
+    start = first_line
+    for index, text in enumerate(body_lines):
+        if text.strip():
+            if not current:
+                start = first_line + index
+            current.append(text)
+        elif current:
+            paragraphs.append((start, current))
+            current = []
+    if current:
+        paragraphs.append((start, current))
+
+    seen: list[str] = []
+    section = None
+    entries = 0
+    changes_line = first_line
+    for start, paragraph in paragraphs:
+        label = paragraph[0].strip()
+        content = paragraph[1:]
+        content_start = start + 1
+        if label.endswith(":") and label[:-1] in SECTIONS:
+            section = label[:-1]
+            if section in seen or any(SECTIONS.index(name) > SECTIONS.index(section) for name in seen):
+                found.append(
+                    Violation(
+                        "error",
+                        "body.order",
+                        f"Sections come once each, in the order {', '.join(name + ':' for name in SECTIONS)}.",
+                        start,
+                    )
+                )
+            seen.append(section)
+            if section == "Changes":
+                changes_line = start
+            if not content:
+                found.append(Violation("error", "body.empty", f"'{label}' has no content under it.", start))
+                continue
+        elif section in PROSE_SECTIONS:
+            # A further paragraph continues the prose section above it.
+            content = paragraph
+            content_start = start
+        else:
+            found.append(
+                Violation(
+                    "error",
+                    "body.label",
+                    "The body is labelled sections; open it with 'Problem:' alone on a line, "
+                    "then optional 'Changes:' and 'Trade-off:'.",
+                    start,
+                )
+            )
+            return found
+        if section == "Changes":
+            for offset, text in enumerate(content):
+                entries += 1
+                found.extend(entry_violations(text, content_start + offset))
+        else:
+            found.extend(prose_violations(content, content_start))
+
+    if seen and seen[0] != "Problem":
+        found.append(
+            Violation("error", "body.problem", "A body opens with 'Problem:'; the subject alone covers trivial commits.", first_line)
+        )
+    if "Changes" in seen and entries < ENTRY_MIN_COUNT:
+        found.append(
+            Violation(
+                "error",
+                "body.count",
+                "Changes lists two or more parts; with one part the subject is enough.",
+                changes_line,
+            )
+        )
+    if entries > ENTRY_MAX_COUNT:
+        found.append(
+            Violation(
+                "error",
+                "body.count",
+                f"Changes holds {entries} entries; the limit is {ENTRY_MAX_COUNT}. Split the commit or merge points.",
+                changes_line,
+            )
+        )
     return found
 
 
@@ -244,31 +349,7 @@ def commit_message_violations(
     if not body_lines:
         return found
 
-    # A body with no entry markers at all is prose: report it once, not per line.
-    entry_lines = [line for line in body_lines if re.match(r"^- ", line)]
-    if not entry_lines:
-        found.append(
-            Violation(
-                "error",
-                "body.prose",
-                f"The body is prose; rewrite it as 1 to {ENTRY_MAX_COUNT} '- ' entries.",
-                3,
-            )
-        )
-        return found
-
-    for index, line in enumerate(body_lines):
-        found.extend(entry_violations(line, index + 3))
-    if len(body_lines) > ENTRY_MAX_COUNT:
-        found.append(
-            Violation(
-                "error",
-                "body.count",
-                f"The body holds {len(body_lines)} lines; the limit is {ENTRY_MAX_COUNT} entries. "
-                "Split the commit or merge points.",
-                3,
-            )
-        )
+    found.extend(section_violations(body_lines, 3))
     return found
 
 

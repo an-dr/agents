@@ -11,17 +11,16 @@ A convention is read, never run. Skills load it when opening, writing, reviewing
 ```text
 fix(parser): accept empty input files
 
-Empty input files crashed the parser; they now yield an empty result.
-
+## Problem
 ## Changes
-## Why
+## Trade-off
 ## How to verify
 ## Notes
 ```
 
 - **Title:** a commit subject, so a squash merge lands a valid commit.
-- **Opening:** one or two sentences on what and why, before any heading.
-- **Sections:** Changes always; Why, How to verify, and Notes when they have content, in that order.
+- **Sections:** Problem and Changes always; Trade-off, How to verify, and Notes when they have content, in that order. The first three mean what they mean in a commit message.
+- **History:** How to verify and Notes serve the review only; what a future reader needs goes in the commit messages.
 - **No AI:** no tool is named as author, co-author, assistant, or generator, anywhere.
 
 The host repository's own request template overrides the format, never the AI rule.

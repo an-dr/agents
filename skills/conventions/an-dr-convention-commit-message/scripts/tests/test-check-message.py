@@ -15,7 +15,15 @@ CHECKER = Path(__file__).resolve().parents[1] / "check-message.py"
 RULES = runpy.run_path(str(CHECKER))
 VALID = """fix: comma-separate the install features on win-arm64
 
-- a comma-separated list stays one token
+Problem:
+Cargo read only the first feature, so the arm64 build lost its CLI.
+
+Changes:
+- install: join the features with commas
+- ci: build win-arm64 on every push
+
+Trade-off:
+The feature list is now one long argument.
 """
 
 
@@ -52,22 +60,54 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("subject.do-not-merge", rules_of("DO-NOT-MERGE(workflow): record the state"))
         self.assertIn("subject.type", rules_of("DONT-MERGE: record the state"))
 
-    def test_body_must_be_entry_lines(self) -> None:
+    def test_body_is_labelled_sections(self) -> None:
         prose = "feat: add the export\n\nThis paragraph explains the change at length."
-        self.assertEqual(rules_of(prose), ["body.prose"])
-        not_an_entry = "feat: add the export\n\n- a real entry\n* a star is not an entry"
-        self.assertIn("body.entry", rules_of(not_an_entry))
+        self.assertEqual(rules_of(prose), ["body.label"])
+        bare_bullets = "feat: add the export\n\n- one\n- two"
+        self.assertEqual(rules_of(bare_bullets), ["body.label"])
+        heading = "feat: add the export\n\nProblem\nIt was missing."
+        self.assertIn("body.label", rules_of(heading))
         missing_separator = "feat: add the export\n- the blank line is missing"
         self.assertIn("body.separator", rules_of(missing_separator))
 
+    def test_problem_alone_and_continued_prose_pass(self) -> None:
+        self.assertEqual(rules_of("fix: stop the crash\n\nProblem:\nEmpty files crashed the parser."), [])
+        two_paragraphs = "fix: stop the crash\n\nProblem:\nEmpty files crashed it.\n\nThat stopped the batch."
+        self.assertEqual(rules_of(two_paragraphs), [])
+
+    def test_prose_paragraph_is_one_line(self) -> None:
+        wrapped = "fix: stop the crash\n\nProblem:\nEmpty files crashed\nthe parser."
+        self.assertEqual(rules_of(wrapped), ["body.wrapped"])
+        long_line = "fix: stop the crash\n\nProblem:\n" + "word " * 40
+        self.assertEqual(rules_of(long_line.rstrip()), [])
+
+    def test_section_order_and_problem_first(self) -> None:
+        no_problem = "feat: add the export\n\nChanges:\n- api: add a route\n- cli: add a flag"
+        self.assertIn("body.problem", rules_of(no_problem))
+        swapped = "feat: add it\n\nProblem:\nIt was missing.\n\nTrade-off:\nSlower.\n\nChanges:\n- a: b\n- c: d"
+        self.assertIn("body.order", rules_of(swapped))
+        empty = "feat: add it\n\nProblem:\n\nIt was missing."
+        self.assertIn("body.empty", rules_of(empty))
+
+    def test_changes_entries_follow_the_entry_rules(self) -> None:
+        base = "feat: add it\n\nProblem:\nIt was missing.\n\nChanges:\n"
+        self.assertIn("body.count", rules_of(base + "- api: add a route"))
+        self.assertIn("body.count", rules_of(base + "\n".join(f"- a: part {n}" for n in range(6))))
+        self.assertIn("body.entry", rules_of(base + "- api: add a route\n* a star is not an entry"))
+        self.assertIn("body.period", rules_of(base + "- api: add a route.\n- cli: add a flag"))
+
+    def test_footers_follow_the_sections(self) -> None:
+        message = VALID + "\nBREAKING CHANGE: the flag is gone\n"
+        self.assertEqual(rules_of(message), [])
+
     def test_ai_attribution_is_rejected(self) -> None:
-        trailer = "feat: add the export\n\n- keep one footer\n\nCo-Authored-By: A Tool <tool@example.com>"
+        trailer = "feat: add the export\n\nProblem:\nIt was missing.\n\nCo-Authored-By: A Tool <tool@example.com>"
         self.assertIn("message.attribution", rules_of(trailer))
-        prose_credit = "feat: add the export\n\n- generated with an AI assistant"
+        prose_credit = "feat: add the export\n\nProblem:\nThis was generated with an AI assistant."
         self.assertIn("message.attribution", rules_of(prose_credit))
-        antigravity_credit = "feat: add the export\n\n- generated with Antigravity"
+        antigravity_credit = "feat: add the export\n\nProblem:\nThis was generated with Antigravity."
         self.assertIn("message.attribution", rules_of(antigravity_credit))
-        tool_as_subject = "feat(install): link the skills into the Copilot directory\n\n- keep one source"
+        tool_as_subject = "feat(install): link the skills into the Copilot directory\n\nProblem:\nCopilot found no skills."
         self.assertNotIn("message.attribution", rules_of(tool_as_subject))
 
     def test_declared_scopes_come_from_the_host_agents_md(self) -> None:
