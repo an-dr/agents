@@ -51,13 +51,15 @@ BREAKING CHANGE: what breaks
 
 The subject says what changed and the diff shows how, so the body records the why, which nothing else keeps. Omit it when the subject says everything, as for a typo or a version bump. Otherwise it holds these sections in this order, each label alone on its line, a blank line between sections:
 
-| Section      | When                               | Holds                                                                                                              |
-| ------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `Problem:`   | every body                         | What went wrong or was missing and why it matters, in plain words a newcomer understands; jargon only when defined |
-| `Changes:`   | the commit has two or more parts   | Two to five `- area: what changed` entries, with a reason only when Problem does not explain it                    |
-| `Trade-off:` | something was given up or rejected | What was given up or rejected, and why that is acceptable                                                          |
+| Section      | When                             | Holds                                                                                                              |
+| ------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Problem:`   | every body                       | What went wrong or was missing and why it matters, in plain words a newcomer understands; jargon only when defined |
+| `Changes:`   | the commit has two or more parts | Two to five `- area: what changed` entries, with a reason only when Problem does not explain it                    |
+| `Trade-off:` | a reasonable option was given up | The cost first, concretely, then one reason it is acceptable                                                       |
 
 - Problem and Trade-off are prose in full sentences, one line per paragraph: viewers wrap long lines, and an unwrapped paragraph edits without reflowing. A further paragraph continues the section above it.
+- Trade-off only when the rejected option was a reasonable choice that a sensible reviewer might have preferred; when the alternative was simply worse, the change is a win and the section is omitted.
+- Trade-off names the cost first: what can no longer be done, or is now harder, slower, or riskier. It does not restate the design; Problem and Changes already carry it.
 - Changes entries take one line each, never wrapped, near 72 characters; lowercase, no trailing period.
 - An entry starts with a letter; a leading `-`, `--`, `.`, `*`, `#`, or digit and period reads as Markdown, so it is rephrased, not escaped: `cargo: take every name from --features`, not `--features took only …`.
 - Labels are plain text, never `#` headings: git deletes lines starting with `#` as comments.
