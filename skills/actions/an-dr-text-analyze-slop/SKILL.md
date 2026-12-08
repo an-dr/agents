@@ -25,8 +25,9 @@ Defers: signals and tests to `an-dr-concept-ai-slop`, HTML output to `an-dr-file
 1. Read the whole text before judging any part, so a repeat is seen as a repeat.
 2. Apply the `an-dr-concept-ai-slop` signals for the kind (text, agent instructions, or reports) and its signals across artifacts.
 3. Run the cut, defence, and cost tests on each candidate; keep an item that has a reader, a constraint, or a reason.
-4. Group repeated instances of one cause into one finding with representative locations.
-5. Propose the cut, or the specific replacement sentence. A replacement states a fact the text already supports; otherwise propose the cut or a question for the author.
+4. For a deliverable, list every reference that the text and its repository do not resolve; each is a context leak. When the conversation that produced the text is in your context, offer once, as an `an-dr-ai-use-user-interface` confirmation, a fresh-context subagent given only the text and the repository path, told to list what it cannot resolve; you cannot reliably unsee what you know.
+5. Group repeated instances of one cause into one finding with representative locations.
+6. Propose the cut, or the specific replacement sentence. A replacement states a fact the text already supports; otherwise propose the cut or a question for the author.
 
 ## Findings
 

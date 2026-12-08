@@ -67,6 +67,7 @@ Every table, question, choice, confirmation, and reading of the user's answer fo
 ## Delivery and approval rules
 
 - Every code delivery begins with 3–5 sentences explaining what changed, why this approach was used, and what was deliberately left out.
+- Write every deliverable for a reader who has the repository but not the conversation: state the current state, and never refer to the plan, build iterations, approvals, or earlier versions unless that process is its subject (a commit message, a changelog, a change report).
 - Do not expand scope silently: propose new work as a build iteration, or report it as follow-up work.
 - When the user rejects output, redo the delivery from its explanation rather than layering a patch over the rejected approach.
 - End a big change with the `an-dr-dev-analyze-changes` HTML report: a Spec or Supervised flow, or any delivery that adds a component, adds an ADR, or changes the architecture. End every other code delivery with a one-line offer to produce it.

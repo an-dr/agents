@@ -56,6 +56,7 @@ An item earns its place only if a reader acts, decides, or understands different
 
 - Template residue: placeholders presented as finished, copied examples that do not fit, conventions differing between parts written together.
 - Drift: one fact stated twice, a sentence describing an earlier design, a count written next to the list it counts.
+- Context leak: a reference only the conversation that produced the artifact resolves — "the plan", "step 2", "iteration 3", "as discussed", "Option B", a label coined in chat; or change framing — "now uses", "no longer", "new", "instead of the old" — in an artifact that should state the current state. The reader has the artifact and the repository, never the conversation. Change framing belongs only where the change is the subject: a commit message, a changelog, a change report.
 
 ## Judgement
 
@@ -69,4 +70,4 @@ An item earns its place only if a reader acts, decides, or understands different
 
 ## Violations
 
-A summary restating the section it ends; a comment above `i++`; a configuration option no caller sets; an interface with one implementation and no boundary; a README feature list that inventories instead of selecting; a report whose conclusion no row supports; a documented command the repository lacks; a heading over one sentence; "robust, scalable, seamless" with no behaviour behind them.
+A summary restating the section it ends; a comment above `i++`; a configuration option no caller sets; an interface with one implementation and no boundary; a README feature list that inventories instead of selecting; a report whose conclusion no row supports; a documented command the repository lacks; a heading over one sentence; "robust, scalable, seamless" with no behaviour behind them; a code comment saying "changed per step 2 of the plan".
