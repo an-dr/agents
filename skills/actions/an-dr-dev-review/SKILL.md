@@ -61,7 +61,7 @@ Lists added suppressions, skipped tests, stubs, deleted test files, and files th
 
 ## Judge for slop
 
-- Apply `an-dr-concept-ai-slop` to added lines: comments restating code, options or layers with no consumer, prose padding and decoration, unchecked names, paths, or commands, template residue.
+- Apply `an-dr-concept-ai-slop` to added lines: comments restating code, options or layers with no consumer, prose padding and decoration, unchecked names, paths, or commands, template residue, context leaks in comments and docs.
 - Each confirmed instance → its own `slop` section, never among improvements, with the line and its cost to a reader; priority `high`.
 - Item that also hides a defect or wrong claim → `critical` or `high` finding instead.
 - Deeper coherence analysis is a separate request.
