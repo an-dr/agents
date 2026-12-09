@@ -15,7 +15,8 @@ A request is read by a reviewer who has not seen the work: in under a minute the
 
 ## Title
 
-- Written like a commit subject: `type(scope): summary`, imperative, lowercase first word, no trailing period, at most 72 characters; `!` after the scope for a breaking change.
+- Written like a commit subject: `type(scope): summary`, imperative, lowercase first word, no trailing period; `!` after the scope for a breaking change.
+- At most 72 characters together with the ` (#N)` a squash merge appends, so 64 when the number is not known yet; the `type(scope)!: ` prefix within 20 characters.
 - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `style`, `chore`, `build`, `ci`, `perf`, `revert`.
 - A squash merge lands the title as the commit subject, so it names the whole change, not the last commit.
 
@@ -49,7 +50,7 @@ A tool named as the subject of the work is allowed: `feat(install): link the ski
 
 ## Check
 
-`python scripts/check-pull-request.py --title '<title>' --body-path <file>` (or `--body '<text>'`) verifies the title, the section names and order, the required sections, and the AI rule; it exits non-zero on any violation and lists each one.
+`python scripts/check-pull-request.py --title '<title>' --body-path <file>` (or `--body '<text>'`, and `--number <N>` once the request exists) verifies the title against the limit with its merge suffix, the section names and order, the required sections, and the AI rule; it exits non-zero on any violation and lists each one, and warns without failing about a long prefix.
 
 ## Example
 

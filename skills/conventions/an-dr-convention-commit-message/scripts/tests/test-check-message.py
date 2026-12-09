@@ -55,6 +55,17 @@ class CommitMessageTests(unittest.TestCase):
         violations = RULES["commit_message_violations"]("feature: add the export")
         self.assertIn("Type 'feature' is not one of:", violations[0].detail)
 
+    def test_long_prefix_warns(self) -> None:
+        self.assertEqual(rules_of("fix(core): fit the toolbar"), [])
+        violations = RULES["commit_message_violations"]("feat(core-ui-graph-view): fit the toolbar")
+        prefix = [violation for violation in violations if violation.rule == "subject.prefix"]
+        self.assertEqual([violation.severity for violation in prefix], ["warning"])
+
+    def test_squash_suffix_counts_toward_the_limit(self) -> None:
+        subject = "feat(webview): split commit form, separate fetch/pull, fewer Git locks"
+        self.assertEqual(rules_of(subject), [])
+        self.assertIn("subject.length", rules_of(subject + " (#6)"))
+
     def test_do_not_merge_subject(self) -> None:
         self.assertEqual(rules_of("DO-NOT-MERGE: record the handover state"), [])
         self.assertIn("subject.do-not-merge", rules_of("DO-NOT-MERGE(workflow): record the state"))

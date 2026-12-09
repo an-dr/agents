@@ -42,6 +42,8 @@ COMMIT_TYPES = (
     "revert",
 )
 SUBJECT_MAX_LENGTH = 72
+# 'type(scope)!: ' beyond this leaves the summary too little of the subject.
+PREFIX_MAX_LENGTH = 20
 ENTRY_TARGET_LENGTH = 72
 ENTRY_MAX_COUNT = 5
 ENTRY_MIN_COUNT = 2
@@ -145,6 +147,16 @@ def subject_violations(subject: str, allowed_scope: tuple[str, ...] | list[str] 
                 )
             if summary.endswith("."):
                 found.append(Violation("error", "subject.period", "The subject ends with a period; drop it."))
+        prefix = subject[: len(subject) - len(summary)]
+        if commit_type != DO_NOT_MERGE and len(prefix) > PREFIX_MAX_LENGTH:
+            found.append(
+                Violation(
+                    "warning",
+                    "subject.prefix",
+                    f"The prefix '{prefix.strip()}' takes {len(prefix)} of {SUBJECT_MAX_LENGTH} characters; "
+                    f"keep it within {PREFIX_MAX_LENGTH} with a shorter scope, or omit the scope if cross-cutting.",
+                )
+            )
     if len(subject) > SUBJECT_MAX_LENGTH:
         found.append(
             Violation(

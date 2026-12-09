@@ -33,4 +33,9 @@ Only on the user's explicit request to integrate:
 3. Merge with the repository's own merge method:
    - GitLab: `glab mr merge --remove-source-branch` applies the project's configured method.
    - GitHub has no single default: read `gh repo view --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed`. Exactly one allowed → use it. Several → ask the user which of the allowed methods, as one `an-dr-ai-use-user-interface` question. Then `gh pr merge --<method> --delete-branch`.
-4. Fast-forward the local base to the merged result and delete the local branch.
+4. A squash writes one new commit, and the platform's default message is the title plus the branch's commit messages pasted together. Never accept it:
+   - Compose the message with `an-dr-git-modify-history` for the whole change: the subject is the request title with the ` (#N)` suffix, the body follows `an-dr-convention-commit-message`.
+   - Validate it with that skill's `check-message.py --path <file>` until it passes.
+   - Pass it explicitly: `gh pr merge --squash --subject '<subject> (#N)' --body-file <body> --delete-branch`, or `glab mr merge --squash --squash-commit-message "$(cat <file>)"`.
+   - After the merge, fetch the base and run `check-message.py --commit <merged sha>`; report a failure, never rewrite the base to fix it.
+5. Fast-forward the local base to the merged result and delete the local branch.
