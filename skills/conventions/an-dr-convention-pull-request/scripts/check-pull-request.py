@@ -13,6 +13,10 @@ from pathlib import Path
 
 TYPES = ("feat", "fix", "docs", "refactor", "test", "style", "chore", "build", "ci", "perf", "revert")
 TITLE_MAX_LENGTH = 72
+# A squash merge appends " (#N)" to the title; without N, room for four digits.
+DEFAULT_NUMBER = 9999
+# 'type(scope)!: ' beyond this leaves the summary too little of the title.
+PREFIX_MAX_LENGTH = 20
 TITLE_PATTERN = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[a-z0-9][a-z0-9-]*)\))?!?: (?P<summary>\S.*)$")
 SECTIONS = ("Problem", "Changes", "Trade-off", "How to verify", "Notes")
 REQUIRED = ("Problem", "Changes")
@@ -27,7 +31,26 @@ ATTRIBUTION = re.compile(
 )
 
 
-def check(title: str, body: str) -> list[str]:
+def merge_suffix(number: int | None) -> str:
+    """The suffix a squash merge appends to the title as the commit subject."""
+    return f" (#{DEFAULT_NUMBER if number is None else number})"
+
+
+def warnings(title: str) -> list[str]:
+    """Advice that does not fail the check: a prefix crowding out the summary."""
+    match = TITLE_PATTERN.match(title)
+    if not match:
+        return []
+    prefix = title[: len(title) - len(match["summary"])]
+    if len(prefix) <= PREFIX_MAX_LENGTH:
+        return []
+    return [
+        f"the prefix '{prefix.strip()}' takes {len(prefix)} characters; keep it within "
+        f"{PREFIX_MAX_LENGTH} with a shorter scope, or omit the scope if cross-cutting"
+    ]
+
+
+def check(title: str, body: str, number: int | None = None) -> list[str]:
     problems: list[str] = []
     match = TITLE_PATTERN.match(title)
     if not match:
@@ -39,8 +62,13 @@ def check(title: str, body: str) -> list[str]:
             problems.append("the title summary starts uppercase; write it lowercase")
         if title.endswith("."):
             problems.append("the title ends with a period")
-    if len(title) > TITLE_MAX_LENGTH:
-        problems.append(f"the title is {len(title)} characters; the limit is {TITLE_MAX_LENGTH}")
+    suffix = merge_suffix(number)
+    limit = TITLE_MAX_LENGTH - len(suffix)
+    if len(title) > limit:
+        problems.append(
+            f"the title is {len(title)} characters; the limit is {limit}, leaving room for "
+            f"'{suffix.strip()}' a squash merge appends"
+        )
     lines = body.strip().splitlines()
     headings = [line[3:].strip() for line in lines if line.startswith("## ")]
     if not lines or lines[0].strip() != "## Problem":
@@ -66,12 +94,17 @@ def main() -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--body", "-Body")
     source.add_argument("--body-path", "-BodyPath", type=Path)
+    parser.add_argument(
+        "--number", "-Number", type=int, help="the request number, for the exact squash suffix; default four digits"
+    )
     args = parser.parse_args()
     if args.body_path is not None and not args.body_path.is_file():
         print(f"No body file at {args.body_path}.", file=sys.stderr)
         return 1
     body = args.body if args.body is not None else args.body_path.read_text(encoding="utf-8-sig")
-    problems = check(args.title, body)
+    problems = check(args.title, body, args.number)
+    for warning in warnings(args.title):
+        print(f"Warning: {warning}.")
     if not problems:
         print("Pull request check passed.")
         return 0

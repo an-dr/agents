@@ -44,7 +44,8 @@ BREAKING CHANGE: what breaks
 - `DO-NOT-MERGE: summary`, without scope or `!`, marks a commit that never lands, such as the workflow state; integration drops these commits at the branch tip.
 - Scope required when the change is confined to one component, omitted when genuinely cross-cutting.
 - Only scopes listed under `## Commit scopes` in the host's root `AGENTS.md`; a new scope is added to that list first, never per commit.
-- Imperative mood, lowercase first word, no trailing period, at most 72 characters including type and scope.
+- Imperative mood, lowercase first word, no trailing period, at most 72 characters including type, scope, and the ` (#N)` a squash merge appends: GitHub cuts a longer subject and moves the rest into the body.
+- The `type(scope)!: ` prefix stays within 20 characters so the summary keeps most of the line; a longer one takes a shorter scope, or none when the change is cross-cutting.
 - A `fix` subject may state the symptom when the bug is the point: `fix(webview): dragging a row selects the text under it`.
 
 ## Body

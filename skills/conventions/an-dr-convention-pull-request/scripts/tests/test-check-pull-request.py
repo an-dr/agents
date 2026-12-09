@@ -10,7 +10,9 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "check-pull-request.py"
-CHECK = runpy.run_path(str(SCRIPT))["check"]
+MODULE = runpy.run_path(str(SCRIPT))
+CHECK = MODULE["check"]
+WARNINGS = MODULE["warnings"]
 TITLE = "fix(parser): accept empty input files"
 BODY = """## Problem
 
@@ -40,7 +42,7 @@ class PullRequestTests(unittest.TestCase):
             ("Fix the parser", BODY, "type(scope): summary"),
             ("fix(parser): Accept empty files", BODY, "uppercase"),
             ("fix(parser): accept empty files.", BODY, "period"),
-            ("fix(parser): " + "x" * 70, BODY, "limit is 72"),
+            ("fix(parser): " + "x" * 52, BODY, "limit is 64"),
             ("oops: accept empty files", BODY, "not one of"),
             (TITLE, "Opening sentence.\n\n" + BODY, "opens with '## Problem'"),
             (TITLE, BODY.replace("## Problem", "## Why"), "'Why' is not one of"),
@@ -56,6 +58,17 @@ class PullRequestTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 problems = CHECK(title, body)
                 self.assertTrue(any(expected in problem for problem in problems), problems)
+
+    def test_merge_suffix(self) -> None:
+        title = "fix(parser): " + "x" * 54
+        self.assertTrue(any("limit is 64" in problem for problem in CHECK(title, BODY)))
+        self.assertEqual(CHECK(title, BODY, 6), [])
+        self.assertTrue(any("(#123)" in problem for problem in CHECK(title + "xx", BODY, 123)))
+
+    def test_prefix_warning(self) -> None:
+        self.assertEqual(WARNINGS(TITLE), [])
+        self.assertTrue(WARNINGS("feat(core-ui-graph-view): fit the toolbar"))
+        self.assertEqual(CHECK("feat(core-ui-graph-view): fit the toolbar", BODY), [])
 
     def test_cli(self) -> None:
         ok = subprocess.run([sys.executable, str(SCRIPT), "--title", TITLE, "--body", BODY], capture_output=True, text=True, check=False)
