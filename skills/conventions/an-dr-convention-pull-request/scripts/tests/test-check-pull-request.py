@@ -22,9 +22,9 @@ Closes #41. Empty input files crashed the parser and stopped the batch.
 
 - Return an empty document for a zero-byte file
 
-## Trade-off
+## Trade-offs
 
-Empty files no longer warn.
+- empty files no longer warn
 
 ## How to verify
 
@@ -48,7 +48,7 @@ class PullRequestTests(unittest.TestCase):
             (TITLE, BODY.replace("## Problem", "## Why"), "'Why' is not one of"),
             (TITLE, BODY.replace("## Changes", "## Summary"), "'Summary' is not one of"),
             (TITLE, BODY.replace("## Changes", "## Summary"), "needs a '## Changes' section"),
-            (TITLE, BODY.replace("## Trade-off\n\nEmpty files no longer warn.\n\n", "") + "\n## Trade-off\n\nLater.\n", "in the order"),
+            (TITLE, BODY.replace("## Trade-offs\n\n- empty files no longer warn\n\n", "") + "\n## Trade-offs\n\nLater.\n", "in the order"),
             (TITLE, BODY + "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n", "no AI attribution"),
             (TITLE, BODY + "\nGenerated with Antigravity.\n", "no AI attribution"),
             (TITLE, BODY + "\nCo-Authored-By: Someone <noreply@anthropic.com>\n", "no AI attribution"),

@@ -48,8 +48,8 @@ ENTRY_TARGET_LENGTH = 72
 ENTRY_MAX_COUNT = 5
 ENTRY_MIN_COUNT = 2
 # Body sections in their only order; each label stands alone on its line.
-SECTIONS = ("Problem", "Changes", "Trade-off")
-PROSE_SECTIONS = ("Problem", "Trade-off")
+SECTIONS = ("Problem", "Changes", "Trade-offs")
+LIST_SECTIONS = ("Changes", "Trade-offs")
 FOOTER_PATTERN = re.compile(r"^(BREAKING CHANGE|[A-Za-z][A-Za-z-]*): \S|^[A-Za-z][A-Za-z-]* #\S")
 MARKDOWN_PATTERN = re.compile(r"`|\*\*|\]\(|^#{1,6} ")
 SUBJECT_PATTERN = re.compile(r"^(?P<type>[A-Za-z-]+)(?:\((?P<scope>[^)]*)\))?(?P<break>!)?: (?P<summary>.*)$")
@@ -171,11 +171,11 @@ def subject_violations(subject: str, allowed_scope: tuple[str, ...] | list[str] 
     return found
 
 
-def entry_violations(text: str, line: int) -> list[Violation]:
-    """Validate one Changes line as a list entry."""
+def entry_violations(text: str, line: int, section: str) -> list[Violation]:
+    """Validate one line of a list section as an entry."""
     found = []
     if not re.match(r"^- ", text):
-        found.append(Violation("error", "body.entry", f"Every Changes line is a '- ' entry; got '{text}'.", line))
+        found.append(Violation("error", "body.entry", f"Every {section} line is a '- ' entry; got '{text}'.", line))
         return found
     if not re.match(r"^- [A-Za-z]", text):
         found.append(
@@ -187,7 +187,7 @@ def entry_violations(text: str, line: int) -> list[Violation]:
         found.append(
             Violation("warning", "body.case", "Entries read lowercase unless they lead with an identifier.", line)
         )
-    if len(text) > ENTRY_TARGET_LENGTH:
+    if section == "Changes" and len(text) > ENTRY_TARGET_LENGTH:
         found.append(
             Violation(
                 "warning",
@@ -203,7 +203,7 @@ def entry_violations(text: str, line: int) -> list[Violation]:
 
 
 def prose_violations(paragraph: list[str], line: int) -> list[Violation]:
-    """Validate one Problem or Trade-off paragraph: a single line, no Markdown."""
+    """Validate one Problem paragraph: a single line, no Markdown."""
     found = []
     if len(paragraph) > 1:
         found.append(
@@ -222,7 +222,7 @@ def prose_violations(paragraph: list[str], line: int) -> list[Violation]:
 
 
 def section_violations(body_lines: list[str], first_line: int) -> list[Violation]:
-    """Validate the body as labelled sections: Problem, then Changes, then Trade-off."""
+    """Validate the body as optional labelled sections: Problem, Changes, Trade-offs."""
     found: list[Violation] = []
     paragraphs: list[tuple[int, list[str]]] = []
     current: list[str] = []
@@ -240,8 +240,8 @@ def section_violations(body_lines: list[str], first_line: int) -> list[Violation
 
     seen: list[str] = []
     section = None
-    entries = 0
-    changes_line = first_line
+    entries: dict[str, int] = {}
+    label_lines: dict[str, int] = {}
     for start, paragraph in paragraphs:
         label = paragraph[0].strip()
         content = paragraph[1:]
@@ -258,12 +258,11 @@ def section_violations(body_lines: list[str], first_line: int) -> list[Violation
                     )
                 )
             seen.append(section)
-            if section == "Changes":
-                changes_line = start
+            label_lines.setdefault(section, start)
             if not content:
                 found.append(Violation("error", "body.empty", f"'{label}' has no content under it.", start))
                 continue
-        elif section in PROSE_SECTIONS:
+        elif section == "Problem" and label != "Trade-off:":
             # A further paragraph continues the prose section above it.
             content = paragraph
             content_start = start
@@ -272,41 +271,38 @@ def section_violations(body_lines: list[str], first_line: int) -> list[Violation
                 Violation(
                     "error",
                     "body.label",
-                    "The body is labelled sections; open it with 'Problem:' alone on a line, "
-                    "then optional 'Changes:' and 'Trade-off:'.",
+                    "The body is labelled sections, each optional and its label alone on a line: "
+                    f"{', '.join(name + ':' for name in SECTIONS)}.",
                     start,
                 )
             )
             return found
-        if section == "Changes":
+        if section in LIST_SECTIONS:
             for offset, text in enumerate(content):
-                entries += 1
-                found.extend(entry_violations(text, content_start + offset))
+                entries[section] = entries.get(section, 0) + 1
+                found.extend(entry_violations(text, content_start + offset, section))
         else:
             found.extend(prose_violations(content, content_start))
 
-    if seen and seen[0] != "Problem":
-        found.append(
-            Violation("error", "body.problem", "A body opens with 'Problem:'; the subject alone covers trivial commits.", first_line)
-        )
-    if "Changes" in seen and entries < ENTRY_MIN_COUNT:
+    if "Changes" in seen and entries.get("Changes", 0) < ENTRY_MIN_COUNT:
         found.append(
             Violation(
                 "error",
                 "body.count",
                 "Changes lists two or more parts; with one part the subject is enough.",
-                changes_line,
+                label_lines["Changes"],
             )
         )
-    if entries > ENTRY_MAX_COUNT:
-        found.append(
-            Violation(
-                "error",
-                "body.count",
-                f"Changes holds {entries} entries; the limit is {ENTRY_MAX_COUNT}. Split the commit or merge points.",
-                changes_line,
+    for name, count in entries.items():
+        if count > ENTRY_MAX_COUNT:
+            found.append(
+                Violation(
+                    "error",
+                    "body.count",
+                    f"{name} holds {count} entries; the limit is {ENTRY_MAX_COUNT}. Split the commit or merge points.",
+                    label_lines[name],
+                )
             )
-        )
     return found
 
 

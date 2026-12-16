@@ -22,8 +22,8 @@ Changes:
 - install: join the features with commas
 - ci: build win-arm64 on every push
 
-Trade-off:
-The feature list is now one long argument.
+Trade-offs:
+- the feature list is now one long argument
 """
 
 
@@ -92,10 +92,11 @@ class CommitMessageTests(unittest.TestCase):
         long_line = "fix: stop the crash\n\nProblem:\n" + "word " * 40
         self.assertEqual(rules_of(long_line.rstrip()), [])
 
-    def test_section_order_and_problem_first(self) -> None:
+    def test_sections_are_optional_and_keep_their_order(self) -> None:
         no_problem = "feat: add the export\n\nChanges:\n- api: add a route\n- cli: add a flag"
-        self.assertIn("body.problem", rules_of(no_problem))
-        swapped = "feat: add it\n\nProblem:\nIt was missing.\n\nTrade-off:\nSlower.\n\nChanges:\n- a: b\n- c: d"
+        self.assertEqual(rules_of(no_problem), [])
+        self.assertEqual(rules_of("feat: add it\n\nTrade-offs:\n- startup takes longer"), [])
+        swapped = "feat: add it\n\nProblem:\nIt was missing.\n\nTrade-offs:\n- slower\n\nChanges:\n- a: b\n- c: d"
         self.assertIn("body.order", rules_of(swapped))
         empty = "feat: add it\n\nProblem:\n\nIt was missing."
         self.assertIn("body.empty", rules_of(empty))
@@ -106,6 +107,13 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("body.count", rules_of(base + "\n".join(f"- a: part {n}" for n in range(6))))
         self.assertIn("body.entry", rules_of(base + "- api: add a route\n* a star is not an entry"))
         self.assertIn("body.period", rules_of(base + "- api: add a route.\n- cli: add a flag"))
+
+    def test_trade_offs_are_a_list(self) -> None:
+        base = "feat: add it\n\nProblem:\nIt was missing.\n\n"
+        self.assertEqual(rules_of(base + "Trade-offs:\n- every caller changes at once, " + "which is fine " * 5 + "here"), [])
+        self.assertIn("body.entry", rules_of(base + "Trade-offs:\nSlower."))
+        self.assertIn("body.count", rules_of(base + "Trade-offs:\n" + "\n".join(f"- cost {n}" for n in "abcdef")))
+        self.assertEqual(rules_of(base + "Trade-off:\nSlower."), ["body.label"])
 
     def test_footers_follow_the_sections(self) -> None:
         message = VALID + "\nBREAKING CHANGE: the flag is gone\n"

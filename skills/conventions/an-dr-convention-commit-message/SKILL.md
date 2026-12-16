@@ -1,6 +1,6 @@
 ---
 name: an-dr-convention-commit-message
-description: The commit message format when the host repository has no clear style of its own — Conventional Commits narrowed to a typed subject, a body of Problem, Changes, and Trade-off sections, footers, no Markdown, and no AI attribution. Use when composing, reviewing, or rewriting any commit message; check-message.py in this skill enforces it.
+description: The commit message format when the host repository has no clear style of its own — Conventional Commits narrowed to a typed subject, an optional body of Problem, Changes, and Trade-offs sections, footers, no Markdown, and no AI attribution. Use when composing, reviewing, or rewriting any commit message; check-message.py in this skill enforces it.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -25,14 +25,14 @@ Base: [Conventional Commits](https://www.conventionalcommits.org/en/about/); any
 type(scope)!: imperative summary
 
 Problem:
-What went wrong or was missing, and why it matters.
+The reason the subject does not give away.
 
 Changes:
 - area: first part
 - area: second part
 
-Trade-off:
-What was given up or rejected, and why that is acceptable.
+Trade-offs:
+- what is given up, or now harder, slower, or riskier
 
 BREAKING CHANGE: what breaks
 ```
@@ -50,28 +50,28 @@ BREAKING CHANGE: what breaks
 
 ## Body
 
-The subject says what changed and the diff shows how, so the body records the why, which nothing else keeps. Omit it when the subject says everything, as for a typo or a version bump. Otherwise it holds these sections in this order, each label alone on its line, a blank line between sections:
+The subject alone is the default: a removed duplication or a feature whose use is plain from its name needs no body. A section appears only when it tells the reader something the subject does not, in this order, each label alone on its line, a blank line between sections:
 
-| Section      | When                             | Holds                                                                                                              |
-| ------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `Problem:`   | every body                       | What went wrong or was missing and why it matters, in plain words a newcomer understands; jargon only when defined |
-| `Changes:`   | the commit has two or more parts | Two to five `- area: what changed` entries, with a reason only when Problem does not explain it                    |
-| `Trade-off:` | a reasonable option was given up | The cost first, concretely, then one reason it is acceptable                                                       |
+| Section       | When                                                  | Holds                                                                                                  |
+| ------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Problem:`    | the reason cannot be guessed from the subject         | The cause or the effect of what went wrong, in plain words a newcomer understands; jargon only defined |
+| `Changes:`    | the commit has two or more parts worth naming         | Two to five `- area: what changed` entries, with a reason only when nothing above explains it          |
+| `Trade-offs:` | a reasonable option was given up, or the change costs | One to five `- ` entries, one cost each, with why it is acceptable when that is not obvious            |
 
-- Problem and Trade-off are prose in full sentences, one line per paragraph: viewers wrap long lines, and an unwrapped paragraph edits without reflowing. A further paragraph continues the section above it.
-- Trade-off only when the rejected option was a reasonable choice that a sensible reviewer might have preferred; when the alternative was simply worse, the change is a win and the section is omitted.
-- Trade-off names the cost first: what can no longer be done, or is now harder, slower, or riskier. It does not restate the design; Problem and Changes already carry it.
-- Changes entries take one line each, never wrapped, near 72 characters; lowercase, no trailing period.
+- A Problem that negates the subject is left out: "There was no delete button" under `feat(reviews): add a delete button`.
+- Problem is prose in full sentences, one line per paragraph: viewers wrap long lines, and an unwrapped paragraph edits without reflowing.
+- Trade-offs name what can no longer be done, or is now harder, slower, or riskier, and do not restate the design; when the alternative was simply worse, the change is a win and the section is omitted.
+- Entries take one line each, never wrapped, near 72 characters under Changes; lowercase, no trailing period.
 - An entry starts with a letter; a leading `-`, `--`, `.`, `*`, `#`, or digit and period reads as Markdown, so it is rephrased, not escaped: `cargo: take every name from --features`, not `--features took only …`.
 - Labels are plain text, never `#` headings: git deletes lines starting with `#` as comments.
 - Only what the commit does or was observed to do; untested behaviour is described as added: `ci: add builds for three platforms`, not `ci: built for three platforms` before CI ran.
-- The format is a house rule on top of Conventional Commits, which leaves the body free; the content follows the problem, solution, trade-off order the Linux kernel and git ask of their commit messages.
+- The format is a house rule on top of Conventional Commits, which leaves the body free; the order follows the problem, solution, trade-off order the Linux kernel and git ask of their commit messages.
 
 ## Markdown
 
 - None: `git log` and GitHub show messages preformatted, so backticks, bold, headers, and links appear literally and spend length.
 - Identifiers go bare.
-- The `- ` marker under Changes is the one exception.
+- The `- ` marker under Changes and Trade-offs is the one exception.
 
 ## Footers
 
@@ -95,40 +95,37 @@ The checker rejects these on every line, whether from `-Footer`, the body, or `-
 ## Examples
 
 ```text
-fix(ci): comma-separate cargo install --features on win-arm64
-
-Problem:
-The win-arm64 release shipped without its command-line tool. Cargo read only the first name in --features, because the shell split the list at its spaces.
-
-Changes:
-- ci: pass the features as one comma-separated value
-- release: fail when the archive lacks the command-line tool
+refactor(servers): remove the duplicated config parser
 ```
 
 ```text
-fix(webview): raise the minimum window width to 1200
+fix(ci): pass cargo features as one comma-separated value
+
+Problem:
+The win-arm64 release shipped without its command-line tool, because the shell split the feature list at its spaces.
+```
+
+```text
+feat(install): ask each AI tool to report its progress
+
+Changes:
+- install: add the line to the file each tool always loads
+- uninstall: take the line out again
 ```
 
 ```text
 feat(git)!: return typed errors from remoteOperation
 
 Problem:
-Callers could not tell a wrong password from a dropped connection, because remoteOperation returned only true or false. Each caller parsed git's error text instead, and broke whenever git reworded it.
+Callers could not tell a wrong password from a dropped connection, so each one parsed git's error text and broke when git reworded it.
 
 Changes:
-- git: return Result<(), RemoteError> instead of a boolean
-- git: map exit codes to auth, network, and conflict variants
-- sync: branch on the variant instead of parsing stderr
+- git: map exit codes to auth, network, and conflict errors
+- sync: branch on the error type instead of reading stderr
 
-Trade-off:
-Every caller changes at once. A boolean wrapper was rejected because it would keep the parsing alive.
+Trade-offs:
+- every caller has to change at once
+- an unknown git exit code is reported as a network error
 
 BREAKING CHANGE: remoteOperation returns Result instead of bool
-```
-
-```text
-refactor: store the version marker through the shared persistence module
-
-Problem:
-A crash while writing the version marker left it empty, so the next start reinstalled everything. The marker had its own writer, without the atomic write the shared module uses.
 ```

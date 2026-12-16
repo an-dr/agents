@@ -13,13 +13,13 @@ fix(parser): accept empty input files
 
 ## Problem
 ## Changes
-## Trade-off
+## Trade-offs
 ## How to verify
 ## Notes
 ```
 
 - **Title:** a commit subject, so a squash merge lands a valid commit.
-- **Sections:** Problem and Changes always; Trade-off, How to verify, and Notes when they have content, in that order. The first three mean what they mean in a commit message.
+- **Sections:** Problem and Changes always; Trade-offs, How to verify, and Notes when they have content, in that order. The first three mean what they mean in a commit message.
 - **History:** How to verify and Notes serve the review only; what a future reader needs goes in the commit messages.
 - **No AI:** no tool is named as author, co-author, assistant, or generator, anywhere.
 

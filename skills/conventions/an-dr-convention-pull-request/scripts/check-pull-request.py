@@ -18,7 +18,7 @@ DEFAULT_NUMBER = 9999
 # 'type(scope)!: ' beyond this leaves the summary too little of the title.
 PREFIX_MAX_LENGTH = 20
 TITLE_PATTERN = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[a-z0-9][a-z0-9-]*)\))?!?: (?P<summary>\S.*)$")
-SECTIONS = ("Problem", "Changes", "Trade-off", "How to verify", "Notes")
+SECTIONS = ("Problem", "Changes", "Trade-offs", "How to verify", "Notes")
 REQUIRED = ("Problem", "Changes")
 # Prose or trailers that name a tool as author; a tool as the subject of the work passes.
 ATTRIBUTION = re.compile(

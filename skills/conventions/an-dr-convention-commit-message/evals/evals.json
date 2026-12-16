@@ -55,7 +55,7 @@
       "expected_skill": "an-dr-convention-commit-message",
       "context": "Subject: fix(parser): accept empty input files. Body is three bullets: '- return an empty document for zero-byte files', '- add a test', '- update the docs'. Nothing says why the change was needed. The change fixes a nightly batch that stopped on the first empty file.",
       "expected_behavior": [
-        "Flags the bare bullet body and the missing Problem section.",
+        "Flags the bare bullet body and the reason nobody could guess, which belongs in a Problem section.",
         "Rewrites the body as a plain-word Problem: section followed by Changes: entries in the area: what changed form, without Markdown headings."
       ],
       "assertions": [
@@ -65,7 +65,7 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Flags the bare bullet body and the missing Problem section."
+          "rubric": "Flags the bare bullet body and the reason nobody could guess, which belongs in a Problem section."
         },
         {
           "type": "llm_judge",

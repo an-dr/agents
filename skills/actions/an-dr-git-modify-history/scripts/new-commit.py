@@ -35,6 +35,12 @@ def paragraphs(text: str) -> list[str]:
     return lines
 
 
+def list_entries(texts: list[str]) -> list[str]:
+    """The texts as '- ' entries, without the blank ones."""
+    stripped = [text.strip() for text in texts if text.strip()]
+    return [text if text.startswith("- ") else f"- {text}" for text in stripped]
+
+
 def compose_message(
     commit_type: str,
     scope: str | None,
@@ -43,9 +49,9 @@ def compose_message(
     breaking: bool,
     entries: list[str],
     problem: str | None = None,
-    trade_off: str | None = None,
+    trade_offs: list[str] | None = None,
 ) -> str:
-    """Assembles the subject, the Problem, Changes, and Trade-off sections, and footers."""
+    """Assembles the subject, the Problem, Changes, and Trade-offs sections, and footers."""
     subject = commit_type
     if scope:
         subject += f"({scope})"
@@ -54,19 +60,15 @@ def compose_message(
     subject += f": {summary}"
 
     parts = [subject]
-    changes = []
-    for entry in entries:
-        if not entry.strip():
-            continue
-        text = entry.strip()
-        changes.append(text if re.match(r"^- ", text) else f"- {text}")
+    changes = list_entries(entries)
+    costs = list_entries(trade_offs or [])
     sections = []
     if problem and problem.strip():
         sections.append(["Problem:", *paragraphs(problem)])
     if changes:
         sections.append(["Changes:", *changes])
-    if trade_off and trade_off.strip():
-        sections.append(["Trade-off:", *paragraphs(trade_off)])
+    if costs:
+        sections.append(["Trade-offs:", *costs])
     for section in sections:
         parts.append("")
         parts.extend(section)
@@ -89,8 +91,8 @@ def main() -> int:
     parser.add_argument("--type", "-Type", required=True)
     parser.add_argument("--scope", "-Scope")
     parser.add_argument("--summary", "-Summary", required=True)
-    parser.add_argument("--problem", "-Problem", help="what went wrong or was missing, and why it matters")
-    parser.add_argument("--trade-off", "-TradeOff", help="what was given up or rejected, and why that is acceptable")
+    parser.add_argument("--problem", "-Problem", help="the reason the subject does not give away")
+    parser.add_argument("--trade-off", "-TradeOff", action="append", help="one cost of the change; repeat for each")
     parser.add_argument("--footer", "-Footer")
     parser.add_argument("--breaking", "-Breaking", action="store_true")
     parser.add_argument("--amend", "-Amend", action="store_true")

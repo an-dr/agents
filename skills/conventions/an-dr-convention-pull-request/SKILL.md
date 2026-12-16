@@ -1,6 +1,6 @@
 ---
 name: an-dr-convention-pull-request
-description: The format of a pull or merge request when the host repository has no template of its own — a commit-style title, then Problem, Changes, Trade-off, How to verify, and Notes, readable in under a minute, with no mention of AI. Use when opening, writing, reviewing, or editing a GitHub pull request or GitLab merge request; check-pull-request.py in this skill enforces it.
+description: The format of a pull or merge request when the host repository has no template of its own — a commit-style title, then Problem, Changes, Trade-offs, How to verify, and Notes, readable in under a minute, with no mention of AI. Use when opening, writing, reviewing, or editing a GitHub pull request or GitLab merge request; check-pull-request.py in this skill enforces it.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -22,17 +22,17 @@ A request is read by a reviewer who has not seen the work: in under a minute the
 
 ## Body
 
-The first three sections mean what they mean in a commit message body; the last two exist because a request has a reviewer. Sections in this order, each a `##` heading:
+The first three sections mean what they mean in a commit message body, but Problem and Changes are always there, since the reviewer has not seen the work; the last two exist because a request has a reviewer. Sections in this order, each a `##` heading:
 
 | Section            | When                             | Holds                                                                                                                     |
 | ------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `## Problem`       | always, first                    | What went wrong or was missing and why it matters, in plain words a newcomer understands; the linked issue (`Closes #12`) |
 | `## Changes`       | always                           | One line per change, most important first, breaking changes first and marked `**Breaking:**`                              |
-| `## Trade-off`     | a reasonable option was given up | The cost first, concretely, then why it is acceptable, such as an alternative a reviewer would ask about                  |
+| `## Trade-offs`    | a reasonable option was given up | A list, one cost per line, with why it is acceptable when that is not obvious                                             |
 | `## How to verify` | for reviewers                    | Commands or steps a reviewer runs, what was tested, and what was not                                                      |
 | `## Notes`         | for reviewers                    | Migration, risks, deliberate omissions, follow-up work                                                                    |
 
-- Trade-off appears only when the rejected option was a reasonable choice; a plain win has none. It names what can no longer be done, or is now harder, slower, or riskier, and does not restate the design.
+- Trade-offs appear only when the rejected option was a reasonable choice; a plain win has none. They name what can no longer be done, or is now harder, slower, or riskier, and do not restate the design.
 - A change says what a user or reviewer notices, not which files moved; the diff already lists files.
 - No list of commits, no restating the diff, no filler ("This PR…", "I hope", "Please review").
 - A visible change carries a screenshot or a short recording.

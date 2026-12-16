@@ -51,7 +51,7 @@ python <skill>/scripts/new-commit.py \
     'shell:true joins argv with unquoted spaces, splitting the value in two'
 ```
 
-- `--problem` and the optional `--trade-off` are prose; the script puts each paragraph on one line. Trailing arguments are Changes entries, one quoted string each, without the `- ` marker.
+- `--problem` is prose; the script puts each paragraph on one line. Trailing arguments are Changes entries and each `--trade-off` is one Trade-offs entry: one quoted string each, without the `- ` marker. All are optional.
 - The script assembles the subject and the labelled sections, appends `--footer` lines after a blank line, and commits only when the checker passes; otherwise it prints violations and commits nothing.
 - On a work branch, push after every commit (`git push -u origin HEAD` the first time); never push the base branch from here.
 - `--breaking` adds `!` and requires a `BREAKING CHANGE:` footer; `--dry-run` prints the message; `--amend` rewrites the tip.

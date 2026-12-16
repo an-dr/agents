@@ -27,9 +27,13 @@ class ComposeMessageTests(unittest.TestCase):
         self.assertEqual(message, expected)
 
     def test_prose_paragraphs_become_single_lines(self) -> None:
-        message = compose("fix", None, "join it", None, False, [], "one\ntwo  three", "Slower.\n\nRarely matters.")
-        expected = "fix: join it\n\nProblem:\none two three\n\nTrade-off:\nSlower.\n\nRarely matters.\n"
+        message = compose("fix", None, "join it", None, False, [], "one\ntwo  three\n\nfour")
+        expected = "fix: join it\n\nProblem:\none two three\n\nfour\n"
         self.assertEqual(message, expected)
+
+    def test_trade_offs_become_a_list_and_need_no_problem(self) -> None:
+        message = compose("perf", None, "cache the index", None, False, [], None, ["uses more memory", "- starts slower"])
+        self.assertEqual(message, "perf: cache the index\n\nTrade-offs:\n- uses more memory\n- starts slower\n")
 
     def test_footers_follow_the_sections(self) -> None:
         message = compose("feat", "api", "add a route", "Refs: #12\r\n\r\n\r\nReviewed-by: me", False, [], "No route.")
