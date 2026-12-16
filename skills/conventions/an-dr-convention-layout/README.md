@@ -17,7 +17,7 @@ examples/<name>/    runnable examples
 tests/              unit/ and integration/ when both exist
 scripts/            setup, install, release helpers
 assets/             files the program loads at run time
-vendor/             submodule dependencies
+external/<name>/    other repositories, as git submodules
 .github/workflows/  CI
 ```
 

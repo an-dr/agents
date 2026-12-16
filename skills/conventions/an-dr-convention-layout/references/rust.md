@@ -13,7 +13,7 @@ Inside each crate, Cargo's own conventions hold.
 - Library crates live in `crates/<crate>/`.
 - Each shipped binary lives in `apps/<app>/`, with its `Cargo.toml`, `src/`, `build.rs`, and run-time `assets/` directly inside. An application of several parts, such as a native host and a web front end, holds each in `apps/<app>/<part>/`.
 - Build, packaging, and release automation is an `xtask/` crate, run through an alias in `.cargo/config.toml`.
-- Crates taken from another repository as git submodules live in `vendor/<name>/`.
+- Git submodules live in `vendor/<name>/`, the folder Cargo uses for outside code, instead of `external/`.
 
 ## Names
 
