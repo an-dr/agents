@@ -8,75 +8,25 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+from agents_install import (
+    BEGIN_MARKER,
+    END_MARKER,
+    link_target,
+    read_text,
+    resolve_agents_root,
+    same_path,
+    SELF,
+    skill_directories,
+    tool_targets,
+    ToolTarget,
+    use_utf8_output,
+)
 
-# --- shared helpers begin ---
-# Copied verbatim into install-agents.py and verify-agents.py; owner: this skill.
-# Each script stays standalone, so neither imports the other.
 
-SELF = Path(__file__).resolve()
-
-BEGIN_MARKER = "<!-- BEGIN agents-install -->"
-END_MARKER = "<!-- END agents-install -->"
 BLOCK_PATTERN = re.compile(re.escape(BEGIN_MARKER) + r".*?" + re.escape(END_MARKER), re.DOTALL)
-
-
-@dataclass(frozen=True)
-class ToolTarget:
-    """One tool's user-level instruction file and skills directory."""
-
-    id: str
-    name: str
-    home: Path
-    instructions: Path
-    skills_dir: Path | None
-    supports_import: bool
-
-
-def default_agents_root() -> Path:
-    """The clone holding this script: <root>/skills/<category>/<skill>/scripts/."""
-    return SELF.parent.parent.parent.parent.parent
-
-
-def resolve_agents_root(requested: str | None) -> Path:
-    """Resolve the agents clone root, defaulting to the clone that holds this script."""
-    candidate = Path(requested).expanduser() if requested else default_agents_root()
-    if not candidate.exists():
-        raise FileNotFoundError(f"Agents root '{candidate}' does not exist.")
-    root = Path(os.path.abspath(candidate))
-    for required in ("AGENTS.md", "skills"):
-        if not (root / required).exists():
-            raise FileNotFoundError(f"Agents root '{root}' has no '{required}'; point --agents-root at a clone of the agents repository.")
-    return root
-
-
-def tool_targets(only: Sequence[str] | None = None) -> list[ToolTarget]:
-    """Describe the supported tools: those in `only`, else those whose home directory exists."""
-    home = Path.home()
-    all_targets = [
-        ToolTarget("claude", "Claude Code", home / ".claude", home / ".claude" / "CLAUDE.md", home / ".claude" / "skills", True),
-        ToolTarget("codex", "Codex", home / ".codex", home / ".codex" / "AGENTS.md", home / ".codex" / "skills", False),
-        ToolTarget("copilot", "GitHub Copilot CLI", home / ".copilot", home / ".copilot" / "copilot-instructions.md", home / ".copilot" / "skills", False),
-        ToolTarget("deepseek", "DeepSeek Harness", home / ".dsh", home / ".dsh" / "AGENTS.md", home / ".dsh" / "skills", False),
-        ToolTarget("gemini", "Gemini CLI", home / ".gemini", home / ".gemini" / "GEMINI.md", None, False),
-        ToolTarget("opencode", "opencode", home / ".config" / "opencode", home / ".config" / "opencode" / "AGENTS.md", None, False),
-    ]
-    if only:
-        known = {target.id for target in all_targets}
-        unknown = [name for name in only if name not in known]
-        if unknown:
-            raise ValueError(f"Unknown tool id(s): {', '.join(unknown)}. Known ids: {', '.join(target.id for target in all_targets)}.")
-        return [target for target in all_targets if target.id in only]
-    return [target for target in all_targets if target.home.exists()]
-
-
-def skill_directories(agents_root: Path) -> list[Path]:
-    """Every skill of the clone, one level below a category folder, and those its submodules bring."""
-    folders = [*(agents_root / "skills").glob("*/*"), *(agents_root / "external").glob("*/plugins/*/skills/*")]
-    return sorted((path for path in folders if (path / "SKILL.md").is_file()), key=lambda path: path.name)
 
 
 def build_block(agents_root: Path, supports_import: bool) -> str:
@@ -104,12 +54,6 @@ def build_block(agents_root: Path, supports_import: bool) -> str:
             END_MARKER,
         ]
     )
-
-
-def read_text(path: Path) -> str:
-    """Read a file as UTF-8 without dropping its BOM or its line endings."""
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        return handle.read()
 
 
 def write_text(path: Path, text: str) -> None:
@@ -149,31 +93,6 @@ def remove_managed_block(path: Path) -> str:
     else:
         path.unlink()
     return "removed"
-
-
-def use_utf8_output() -> None:
-    """Print UTF-8 whatever the console code page is; Windows cannot encode the table marks."""
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
-
-
-def link_target(path: Path) -> Path | None:
-    """The target of a directory link, or None for a real directory or a missing path."""
-    if not os.path.lexists(path) or not (os.path.isjunction(path) or path.is_symlink()):
-        return None
-    return Path(os.path.realpath(path))
-
-
-def same_path(left: Path | str | None, right: Path | str | None) -> bool:
-    """Compare two paths for equality, ignoring case and trailing separators."""
-    if not left or not right:
-        return False
-
-    def normalise(path: Path | str) -> str:
-        return os.path.normcase(os.path.abspath(str(path))).rstrip("\\/").casefold()
-
-    return normalise(left) == normalise(right)
 
 
 def create_directory_link(path: Path, target: Path) -> None:
@@ -244,8 +163,6 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
         delete_directory_link(entry)
         removed.append(entry.name)
     return removed
-
-# --- shared helpers end ---
 
 
 def fetch_submodules(root: Path) -> None:
