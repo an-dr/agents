@@ -1,25 +1,22 @@
-"""Check the tool targets and the managed block shared by the install and verify scripts."""
+"""Check the tool targets and the managed block."""
 
 from __future__ import annotations
 
 import runpy
+import sys
 import unittest
 from pathlib import Path
 
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 INSTALL = SCRIPTS / "install-agents.py"
-VERIFY = SCRIPTS / "verify-agents.py"
+sys.path.insert(0, str(SCRIPTS))  # as when Python runs the script itself
 ALL_IDS = ("antigravity", "claude", "codex", "copilot", "deepseek", "gemini", "opencode")
-
-
-def load(path: Path) -> dict:
-    return runpy.run_path(str(path))
 
 
 class ToolTargetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.module = load(INSTALL)
+        self.module = runpy.run_path(str(INSTALL))
 
     def test_seven_unique_targets_under_their_home(self) -> None:
         targets = self.module["tool_targets"](list(ALL_IDS))
@@ -71,25 +68,13 @@ class ToolTargetTests(unittest.TestCase):
     def test_import_capable_tool_gets_an_at_reference(self) -> None:
         tool = self.module["tool_targets"](["claude"])[0]
         self.assertTrue(tool.supports_import)
-        root = Path(self.module["default_agents_root"]())
+        root = self.module["resolve_agents_root"](None)
         policy = root.as_posix() + "/AGENTS.md"
         self.assertIn("@" + policy, self.module["build_block"](root, tool.supports_import))
 
     def test_unknown_tool_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             self.module["tool_targets"](["unknown-tool"])
-
-
-class SharedHelperCopyTests(unittest.TestCase):
-    def test_both_scripts_carry_the_same_helper_copy(self) -> None:
-        def region(path: Path) -> str:
-            text = path.read_text(encoding="utf-8")
-            start = text.index("# --- shared helpers begin ---")
-            end = text.index("# --- shared helpers end ---")
-            return text[start:end]
-
-        self.assertEqual(region(INSTALL), region(VERIFY))
-        self.assertEqual(load(VERIFY)["BEGIN_MARKER"], load(INSTALL)["BEGIN_MARKER"])
 
 
 if __name__ == "__main__":
