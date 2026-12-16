@@ -85,7 +85,7 @@ Validates every replacement before writing any commit, so a violation aborts wit
 python <skill>/scripts/strip-tmp-files.py --base <base>
 ```
 
-Rewrites every commit after the merge base with `<base>` without paths whose name starts with `tmp-` or `.tmp-`, drops commits that held nothing else, and keeps authors, dates, and messages. The files stay on disk, untracked. It needs linear history and a working tree clean apart from tmp files.
+Rewrites every commit after the merge base with `<base>` without paths whose name starts with `tmp-` or `.tmp-` and without `.transparent-agent/`, drops commits that held nothing else, and keeps authors, dates, and messages. The files stay on disk, untracked. It needs linear history and a working tree clean apart from these files.
 
 ## Check an existing message
 

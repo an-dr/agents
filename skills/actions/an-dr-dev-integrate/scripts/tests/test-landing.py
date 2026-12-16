@@ -15,6 +15,7 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 WIP_DATA_SKILL = str(SCRIPTS.parents[1] / "an-dr-ai-use-wip-data")
+STATE_FILE = ".transparent-agent/progress.an-dr-agents.json"
 STATE = '{ "schemaVersion": 1, "sections": { "workflow": { "flow": "Vibe", "baseBranch": "dev" } } }'
 
 
@@ -45,8 +46,8 @@ class Branch:
         self.git("add", "-f", "--", path)
         self.git("commit", "-q", "-m", message)
 
-    def hand_over(self) -> None:
-        self.commit("tmp-agent-wip.json", STATE, "DO-NOT-MERGE: record workflow state")
+    def hand_over(self, file: str = STATE_FILE) -> None:
+        self.commit(file, STATE, "DO-NOT-MERGE: record workflow state")
 
     def step(self, script: str, *arguments: str) -> tuple[int, str]:
         command = [sys.executable, str(SCRIPTS / script), "--wip-data-skill", WIP_DATA_SKILL, *arguments]
@@ -56,11 +57,17 @@ class Branch:
 
 class LandingTests(unittest.TestCase):
     def test_handed_over_branch_lands_without_its_state(self) -> None:
+        # The old place is that of a branch handed over before the state moved.
+        for file in (STATE_FILE, "tmp-agent-wip.json"):
+            with self.subTest(file=file):
+                self.land(file)
+
+    def land(self, file: str) -> None:
         with tempfile.TemporaryDirectory(prefix="integrate-land-") as temporary:
             branch = Branch(temporary)
             branch.commit("feature.txt", "feature", "feat: add the feature")
             branch.commit("src/tmp_buffer.txt", "kept", "feat: add a buffer that is not a tmp file")
-            branch.hand_over()
+            branch.hand_over(file)
 
             code, output = branch.step("integrate-1-check.py")
             self.assertEqual(code, 0, output)
@@ -72,7 +79,7 @@ class LandingTests(unittest.TestCase):
 
             code, output = branch.step("integrate-3-rebase.py")
             self.assertEqual(code, 0, output)
-            self.assertFalse((branch.work / "tmp-agent-wip.json").exists(), "The state file stayed on disk.")
+            self.assertFalse((branch.work / file).exists(), "The state file stayed on disk.")
             self.assertEqual(branch.git("config", "--get", "branch.feature/x.an-dr-base").stdout.strip(), "dev")
 
             code, output = branch.step("integrate-4-finish.py", "--mode", "Commits")
@@ -111,7 +118,13 @@ class LandingTests(unittest.TestCase):
         def build(branch: Branch) -> None:
             branch.commit("docs/.tmp-ai-gen/report.html", "r", "chore: keep a report")
             branch.hand_over()
-        self.assert_refused(build, "carry tmp files")
+        self.assert_refused(build, "carry work files")
+
+    def test_state_in_landing_commit_is_refused(self) -> None:
+        def build(branch: Branch) -> None:
+            branch.commit(STATE_FILE, STATE, "feat: add the feature")
+            branch.hand_over("tmp-agent-wip.json")
+        self.assert_refused(build, "carry work files")
 
     def test_do_not_merge_below_work_is_refused(self) -> None:
         def build(branch: Branch) -> None:
@@ -124,7 +137,7 @@ class LandingTests(unittest.TestCase):
             branch.commit("feature.txt", "feature", "feat: add the feature")
             branch.hand_over()
             branch.commit("debug.txt", "local only", "DO-NOT-MERGE: keep a debug switch")
-        self.assert_refused(build, "changes files beyond tmp ones")
+        self.assert_refused(build, "changes files beyond work files")
 
 
 if __name__ == "__main__":

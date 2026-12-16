@@ -21,7 +21,8 @@ from datetime import datetime
 from pathlib import Path
 
 
-TMP_PATHSPEC = (":(glob)**/tmp-*", ":(glob)**/tmp-*/**", ":(glob)**/.tmp-*", ":(glob)**/.tmp-*/**")
+TMP_PATHSPEC = (":(glob)**/tmp-*", ":(glob)**/tmp-*/**", ":(glob)**/.tmp-*", ":(glob)**/.tmp-*/**",
+                ":(glob)**/.transparent-agent/**")
 
 
 class Failure(Exception):
@@ -64,7 +65,7 @@ def land_tip(base: str) -> str:
     """The commit the branch lands at: HEAD without its trailing DO-NOT-MERGE commits.
 
     Refuses a branch that carries a revert, a DO-NOT-MERGE commit below work
-    that lands, one that changes anything but tmp files, or a tmp file in a
+    that lands, one that changes anything but work files, or a work file in a
     commit that lands: the handover leaves none of these, so each means the
     branch was not handed over cleanly.
     """
@@ -83,14 +84,14 @@ def land_tip(base: str) -> str:
         raise Failure(f"A {DO_NOT_MERGE} commit sits below work that lands; move it to the tip or drop it.")
     for commit in commits[keep:]:
         if git("diff", "--name-only", f"{commit}^", commit, "--", ".", *EXCLUDE_TMP).strip():
-            raise Failure(f"Commit {commit[:9]} is marked {DO_NOT_MERGE} but changes files beyond tmp ones; "
+            raise Failure(f"Commit {commit[:9]} is marked {DO_NOT_MERGE} but changes files beyond work files; "
                           "move that work into a commit that lands.")
     if not keep:
         raise Failure("The branch holds nothing but DO-NOT-MERGE commits; there is nothing to land.")
     tip = commits[keep - 1]
     carried = sorted({p for p in git("log", "--format=", "--name-only", f"{merge_base}..{tip}", "--", *TMP_PATHSPEC).splitlines() if p})
     if carried:
-        raise Failure(f"Commits that land carry tmp files ({', '.join(carried)}); a handover strips them with "
+        raise Failure(f"Commits that land carry work files ({', '.join(carried)}); a handover strips them with "
                       "an-dr-git-modify-history's strip-tmp-files.py.")
     return tip
 
@@ -109,7 +110,7 @@ def current_branch() -> str:
 
 
 def workflow_base_branch(wip_data_skill: str) -> str:
-    """workflow.baseBranch from tmp-agent-wip.json, read through an-dr-ai-use-wip-data; empty when absent."""
+    """workflow.baseBranch of the state, read through an-dr-ai-use-wip-data; empty when absent."""
     script = Path(wip_data_skill) / "scripts" / "wip.py"
     if not script.is_file():
         raise Failure(f"--wip-data-skill must be an-dr-ai-use-wip-data's folder; '{script}' does not exist.")
