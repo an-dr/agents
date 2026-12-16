@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 
@@ -94,6 +95,43 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertIn("instructions  current", second.stdout)
         self.assertIn("skills        current=2", second.stdout)
+
+    def test_a_skill_from_another_repository_is_fetched_and_linked(self) -> None:
+        def git(folder: Path, *arguments: str) -> None:
+            identity = ("-c", "user.name=T", "-c", "user.email=t@example.invalid", "-c", "protocol.file.allow=always")
+            subprocess.run(["git", "-C", str(folder), *identity, *arguments], check=True, capture_output=True)
+
+        other = self.sandbox.root / "other"
+        skill = other / "plugins/tool/skills/outside"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: outside\n---\n", encoding="utf-8")
+        for folder in (other, self.sandbox.clone):
+            git(folder, "init", "-q")
+        git(other, "add", "-A")
+        git(other, "commit", "-qm", "i")
+        git(self.sandbox.clone, "submodule", "add", "-q", str(other), "external/other")
+        git(self.sandbox.clone, "commit", "-qm", "i")
+        git(self.sandbox.clone, "submodule", "deinit", "-f", "external/other")
+        # A fresh clone has no local copy to restore the submodule from.
+        os.replace(self.sandbox.clone / ".git/modules", self.sandbox.root / "modules-aside")
+
+        # Git refuses a submodule from a local folder unless the environment allows it.
+        allow = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always"}
+        with unittest.mock.patch.dict(os.environ, {"GIT_ALLOW_PROTOCOL": "none"}):
+            refused = self.install()
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("submodule update --init", refused.stderr)
+        with unittest.mock.patch.dict(os.environ, allow):
+            result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Fetching external/other", result.stdout)
+        self.assertTrue((self.sandbox.link(".claude", "outside") / "SKILL.md").is_file())
+        self.assertEqual(self.sandbox.run(VERIFY, "--agents-root", str(self.sandbox.clone)).returncode, 0)
+
+        (skill / "SKILL.md").unlink()
+        (self.sandbox.clone / "external/other/plugins/tool/skills/outside/SKILL.md").unlink()
+        self.assertIn("outside", self.install().stdout)
+        self.assertFalse(os.path.lexists(self.sandbox.link(".claude", "outside")))
 
     def test_existing_content_survives_and_the_block_is_replaced(self) -> None:
         instructions = self.sandbox.instructions(".claude")

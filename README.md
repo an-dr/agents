@@ -209,6 +209,7 @@ Each release is a version in [VERSION](VERSION), with notes in [CHANGELOG.md](CH
 | `skills/conventions/`                | Artifact formats and their mechanical checks                                                                                                              |
 | `skills/_repository/`                | Maintenance and installation of this repository                                                                                                           |
 | `scripts/`                           | One script per everyday task: test, package, install, verify, graph                                                                                       |
+| `external/`                          | Skills from other repositories, as git submodules; installed and packaged with the others                                                                 |
 | `tests/run-all.py`                   | Discovery of every skill test runner                                                                                                                      |
 | `.tmp-ai-gen/`                       | Ignored artifacts that skills generate; the [artifact layout convention](skills/conventions/an-dr-convention-artifact-layout/SKILL.md) owns its structure |
 
@@ -316,6 +317,9 @@ flowchart LR
         an-dr-convention-readme
         an-dr-convention-script
         an-dr-convention-use-case
+    end
+    subgraph g_external["From other repositories"]
+        transparent-agent
     end
     an-dr-agents-analyze-session --> an-dr-agents-repo-modify
     an-dr-agents-repo-build-dependencies --> an-dr-ai-use-user-interface & an-dr-convention-agent-skill

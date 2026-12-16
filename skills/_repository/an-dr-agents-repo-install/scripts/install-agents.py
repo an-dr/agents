@@ -74,9 +74,9 @@ def tool_targets(only: Sequence[str] | None = None) -> list[ToolTarget]:
 
 
 def skill_directories(agents_root: Path) -> list[Path]:
-    """Every skill directory holding a SKILL.md, one level below a category folder."""
-    found = (path for path in (agents_root / "skills").glob("*/*") if (path / "SKILL.md").is_file())
-    return sorted(found, key=lambda path: path.name)
+    """Every skill of the clone, one level below a category folder, and those its submodules bring."""
+    folders = [*(agents_root / "skills").glob("*/*"), *(agents_root / "external").glob("*/plugins/*/skills/*")]
+    return sorted((path for path in folders if (path / "SKILL.md").is_file()), key=lambda path: path.name)
 
 
 def build_block(agents_root: Path, supports_import: bool) -> str:
@@ -231,7 +231,7 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
     """Delete links into the clone whose skill no longer exists; links pointing elsewhere stay."""
     if not skills_directory.exists():
         return []
-    skills_root = os.path.normcase(os.path.abspath(agents_root / "skills"))
+    roots = tuple(os.path.normcase(os.path.abspath(agents_root / name)) + os.sep for name in ("skills", "external"))
     removed = []
     for entry in sorted(skills_directory.iterdir(), key=lambda path: path.name):
         if entry.name in current:
@@ -239,7 +239,7 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
         target = link_target(entry)
         if target is None:
             continue
-        if not os.path.normcase(os.path.abspath(target)).startswith(skills_root):
+        if not os.path.normcase(os.path.abspath(target)).startswith(roots):
             continue
         delete_directory_link(entry)
         removed.append(entry.name)
@@ -248,8 +248,37 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
 # --- shared helpers end ---
 
 
+def fetch_submodules(root: Path) -> None:
+    """Bring the skills this clone takes from other repositories, at the commits it pins.
+
+    One that is checked out already stays as it is: it may hold work in progress.
+    """
+    if not (root / ".gitmodules").is_file():
+        return
+    listed = subprocess.run(
+        ["git", "-C", str(root), "config", "--file", ".gitmodules", "--get-regexp", r"\.path$"],
+        capture_output=True, encoding="utf-8", errors="replace", check=False,
+    )
+    paths = [line.split(" ", 1)[1] for line in listed.stdout.splitlines()]
+    missing = [path for path in paths if not (root / path).is_dir() or not any((root / path).iterdir())]
+    if not missing:
+        return
+    print(f"Fetching {', '.join(missing)}")
+    result = subprocess.run(
+        ["git", "-C", str(root), "submodule", "update", "--init", "--", *missing],
+        capture_output=True, encoding="utf-8", errors="replace", check=False,
+    )
+    if result.returncode != 0:
+        raise OSError(
+            f"Skills that this clone depends on could not be fetched: {result.stderr.strip()}\n"
+            f"Run `git -C {root} submodule update --init`, then install again."
+        )
+
+
 def install(root: Path, targets: Sequence[ToolTarget], args: argparse.Namespace) -> int:
     """Write or remove the blocks and links for every target tool."""
+    if not args.uninstall and not args.skip_skills:
+        fetch_submodules(root)
     skills = skill_directories(root)
     conflicts: list[str] = []
 

@@ -1,0 +1,3 @@
+[submodule "external/transparent-agent"]
+	path = external/transparent-agent
+	url = https://github.com/an-dr/transparent-agent.git

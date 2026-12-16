@@ -3,7 +3,7 @@
 The repository groups skills as skills/<category>/<name>/; Agent Plugins
 (https://agent-plugins.org/) finds skills only at skills/<name>/, so the
 package flattens the categories and rewrites the Markdown links between skills
-to match.
+to match. Skills that submodules bring are packaged beside the others.
 """
 
 from __future__ import annotations
@@ -45,8 +45,10 @@ def release_notes(root: Path, version: str, pre_release: bool = False) -> str:
 
 
 def packaged_path(relative: str) -> str:
-    """skills/<category>/<name>/... becomes skills/<name>/...; other paths stay."""
+    """skills/<category>/<name>/... becomes skills/<name>/..., and so does a skill from a submodule; other paths stay."""
     parts = relative.split("/")
+    if parts[0] == "external":
+        return "/".join(parts[4:])
     if len(parts) > 3 and parts[0] == "skills":
         return "/".join(["skills", *parts[2:]])
     return relative
@@ -102,6 +104,10 @@ def package(root: Path, out: Path, tag: str | None) -> Path:
         if not path.is_file():
             raise ValueError(f"Required package file is missing: {path}")
     skill_files = [path for category in (root / "skills").iterdir() if category.is_dir() and category.name != "_repository" for path in category.rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"]
+    outside = [path for path in (root / "external").glob("*/plugins/*/skills/*/**/*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"]
+    if (root / ".gitmodules").is_file() and not outside:
+        raise ValueError("The skills from other repositories are missing; run git submodule update --init.")
+    skill_files += outside
     if not (root / MANIFEST).is_file():
         raise ValueError(f"No plugin manifest at {MANIFEST}.")
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8-sig"))
