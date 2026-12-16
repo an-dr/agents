@@ -6,7 +6,7 @@ After the last build iteration's commit, `SUMMARY` prepares the result for appro
 
 1. Run `an-dr-dev-review` on the whole branch against its base.
 2. Reconcile the branch against the intake request list in the state; name every undelivered request in the handoff as a deliberate exclusion or as missed work. A request never withdrawn and never satisfied is a delivery defect.
-3. Confirm the full test matrix, documentation consistency, exclusions, and remaining risk. Branch-added ADRs are not integrated, so one correcting another from the same branch is a draft: collapse them before the handoff (`an-dr-convention-adr`).
+3. State which tests ran, with their results, and which did not (`an-dr-dev-test` owns the scope); confirm documentation consistency, exclusions, and remaining risk. Branch-added ADRs are not integrated, so one correcting another from the same branch is a draft: collapse them before the handoff (`an-dr-convention-adr`).
 
 ## Handoff
 
