@@ -39,19 +39,19 @@ Each file adds one type's layout to the shared rules below. A repository of seve
 
 ## Folders
 
-| Folder               | Holds                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `docs/`              | Human documentation, entered through `docs/index.md`                                        |
-| `docs/README/`       | Images and media the README shows                                                           |
-| `docs/adr/`          | Architecture decision records                                                               |
-| `docs/use-cases/`    | Use cases                                                                                   |
-| `docs/architecture/` | Architecture and design prose too large for `docs/index.md`                                 |
-| `examples/`          | Runnable examples, one folder each                                                          |
-| `tests/`             | Tests outside the source tree; `tests/unit/` and `tests/integration/` when both kinds exist |
-| `scripts/`           | Helper scripts for setting up, installing, and releasing                                    |
-| `assets/`            | Files the program loads at run time: images, sounds, fonts, data                            |
-| `vendor/`            | Dependencies kept as git submodules                                                         |
-| `.github/workflows/` | CI                                                                                          |
+| Folder               | Holds                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `docs/`              | Human documentation, entered through `docs/index.md`                                                     |
+| `docs/README/`       | Images and media the README shows                                                                        |
+| `docs/adr/`          | Architecture decision records                                                                            |
+| `docs/use-cases/`    | Use cases                                                                                                |
+| `docs/architecture/` | Architecture and design prose too large for `docs/index.md`                                              |
+| `examples/`          | Runnable examples, one folder each                                                                       |
+| `tests/`             | Tests outside the source tree; `tests/unit/` and `tests/integration/` when both kinds exist              |
+| `scripts/`           | Helper scripts for setting up, installing, and releasing                                                 |
+| `assets/`            | Files the program loads at run time: images, sounds, fonts, data                                         |
+| `external/`          | Other repositories kept as git submodules, one folder each, unless the project type names another folder |
+| `.github/workflows/` | CI                                                                                                       |
 
 - Folder names are plural (`docs/`, `examples/`, `tests/`); singular `test/` only where the tool requires it (PlatformIO, Flutter).
 - No folder holds a single subfolder and nothing else: an application's files sit in `apps/<name>/`; `apps/<name>/<part>/` exists only with several parts.
