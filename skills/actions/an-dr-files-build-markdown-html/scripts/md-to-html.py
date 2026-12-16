@@ -157,11 +157,6 @@ class Converter:
                 out.append(self.heading(len(heading.group(1)), heading.group(2), top))
                 i += 1
                 continue
-            if i + 1 < len(lines) and line.strip() and not ITEM_RE.match(line) and not line.lstrip().startswith(">") and re.match(r"^\s{0,3}(=+|-+)\s*$", lines[i + 1]) and not TABLE_SEP_RE.match(lines[i + 1]) or (i + 1 < len(lines) and re.match(r"^\s{0,3}=+\s*$", lines[i + 1]) and line.strip()):
-                level = 1 if lines[i + 1].strip().startswith("=") else 2
-                out.append(self.heading(level, line.strip(), top))
-                i += 2
-                continue
             if HR_RE.match(line):
                 out.append("<hr>")
                 i += 1

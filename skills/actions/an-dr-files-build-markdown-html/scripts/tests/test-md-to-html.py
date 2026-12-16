@@ -72,6 +72,16 @@ class MdToHtmlTests(unittest.TestCase):
                 self.assertIn(fragment, page)
             self.assertLess(page.index("Intro with"), page.index("brand-card md-toc"))
 
+    def test_underlined_headings(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="md-to-html-") as temporary:
+            source, out = Path(temporary) / "doc.md", Path(temporary) / "doc.html"
+            source.write_text("Title\n===\n\nPart\n---\n\n> quoted\n===\n", encoding="utf-8")
+            self.assertEqual(run(source, out).returncode, 0)
+            page = out.read_text(encoding="utf-8")
+            self.assertIn('<h2 id="part"', page)
+            self.assertIn("<blockquote>", page)
+            self.assertNotIn("&gt; quoted", page)
+
     def test_own_contents_suppresses_generated_one(self) -> None:
         with tempfile.TemporaryDirectory(prefix="md-to-html-") as temporary:
             source, out = Path(temporary) / "doc.md", Path(temporary) / "doc.html"
