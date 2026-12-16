@@ -15,7 +15,7 @@ flowchart LR
   B --> P[Policy engages only in opted-in repositories]
 ```
 
-- **Instruction block.** Points each tool at this clone's `AGENTS.md`. The policy engages only when a repository references it, has `tmp-agent-wip.json`, or you name a flow (Vibe, Spec-driven, Supervised) or a skill, so scratch folders stay free of workflow.
+- **Instruction block.** Points each tool at this clone's `AGENTS.md`. The policy engages only when a repository references it, has `.transparent-agent/progress.an-dr-agents.json`, or you name a flow (Vibe, Spec-driven, Supervised) or a skill, so scratch folders stay free of workflow.
 - **Skill links.** A junction on Windows, a symlink elsewhere; no elevation needed. `git pull` with `git submodule update --init` updates every tool at once.
 - **Dependencies included.** Skills from other repositories that these skills need are pinned as submodules. The installer fetches the missing ones and links them too.
 - **Safe to repeat.** It edits only between its markers and replaces only links it recognises. A conflicting real directory stops it until you decide.

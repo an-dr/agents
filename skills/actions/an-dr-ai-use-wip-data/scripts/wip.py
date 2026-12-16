@@ -1,4 +1,10 @@
-"""Read and write registered sections of tmp-agent-wip.json."""
+"""Read and write registered sections of the state of the work in progress.
+
+The state is an extension file of the Transparent Agent standard
+(https://github.com/an-dr/transparent-agent): `title` is for any reader of the
+standard, `keep` makes it outlive the work, and `sections` is ours. What other
+fields the standard's own script writes there, such as `items`, stays.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +14,13 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
+
+
+FILE = ".transparent-agent/progress.an-dr-agents.json"
+# Where the state lived before. It is read from there and moved by the next write.
+OLD_FILE = "tmp-agent-wip.json"
 
 
 def load_json(path: Path) -> object:
@@ -29,19 +41,53 @@ def read_data(file: Path) -> dict:
         return {"schemaVersion": 1, "sections": {}}
     data = load_json(file)
     if not isinstance(data, dict) or data.get("schemaVersion") != 1:
-        raise ValueError(f"Unsupported tmp-agent-wip.json schema version '{data.get('schemaVersion') if isinstance(data, dict) else None}'.")
+        raise ValueError(f"Unsupported {file.name} schema version '{data.get('schemaVersion') if isinstance(data, dict) else None}'.")
     if not isinstance(data.get("sections"), dict):
-        raise ValueError("tmp-agent-wip.json sections must be an object.")
+        raise ValueError(f"{file.name} sections must be an object.")
     return data
 
 
-def write_data(file: Path, data: dict) -> None:
-    descriptor, temporary = tempfile.mkstemp(prefix=".tmp-agent-wip-", suffix=".json", dir=file.parent)
+def state_file(root: Path) -> Path:
+    """Where the state is now, or where the first write puts it."""
+    for name in (FILE, OLD_FILE):
+        if (root / name).is_file():
+            return root / name
+    return root / FILE
+
+
+def replace_file(source: str, target: Path) -> None:
+    # Windows refuses to replace a file while a reader or a scanner holds it.
+    for attempt in range(10):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.1)
+
+
+def remove_files(root: Path, names: tuple[str, ...]) -> None:
+    """Delete the files, and their folders once those are empty."""
+    for name in names:
+        file = root / name
+        file.unlink(missing_ok=True)
+        for folder in file.relative_to(root).parents[:-1]:
+            if (root / folder).is_dir() and not any((root / folder).iterdir()):
+                (root / folder).rmdir()
+
+
+def write_data(root: Path, data: dict) -> None:
+    file = root / FILE
+    data = {"title": "an-dr agents", "keep": True, **data}
+    file.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=".tmp-agent-wip-", suffix=".new", dir=file.parent)
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
             json.dump(data, stream, ensure_ascii=False, indent=2)
             stream.write("\n")
-        os.replace(temporary, file)
+        replace_file(temporary, file)
+        remove_files(root, (OLD_FILE,))
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -49,7 +95,7 @@ def write_data(file: Path, data: dict) -> None:
 
 def operate(args: argparse.Namespace) -> str | None:
     root = root_path(args.root)
-    file = root / "tmp-agent-wip.json"
+    file = state_file(root)
     if args.command == "path":
         return str(file)
     register = load_json(Path(__file__).resolve().parent / "sections.json")
@@ -88,14 +134,14 @@ def operate(args: argparse.Namespace) -> str | None:
             raise ValueError(f"Section '{args.section}' has no field(s) {', '.join(unknown)}; add them to the register first.")
         data = read_data(file)
         data["sections"][args.section] = value
-        write_data(file, data)
+        write_data(root, data)
     elif args.command == "remove":
         data = read_data(file)
         data["sections"].pop(args.section, None)
         if data["sections"]:
-            write_data(file, data)
+            write_data(root, data)
         else:
-            file.unlink(missing_ok=True)
+            remove_files(root, (FILE, OLD_FILE))
     return None
 
 

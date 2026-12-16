@@ -214,10 +214,10 @@ def workflow_layer(results: Results, wip_script: Path, repo: Path) -> bool:
             phase = None
         results.add(
             "repo", "workflow-state", "pass",
-            f"tmp-agent-wip.json holds a workflow ({flow} at {phase}); this repository opts in on its own",
+            f"the state file holds a workflow ({flow} at {phase}); this repository opts in on its own",
         )
         return True
-    results.add("repo", "workflow-state", "info", "no workflow in tmp-agent-wip.json; no flow in progress")
+    results.add("repo", "workflow-state", "info", "no workflow state; no flow in progress")
     return False
 
 

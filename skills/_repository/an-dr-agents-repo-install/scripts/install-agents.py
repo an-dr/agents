@@ -96,11 +96,11 @@ def build_block(agents_root: Path, supports_import: bool) -> str:
             "Engage that policy only when the current repository opts in \u2014 any of:",
             "",
             "- a root `AGENTS.md` or `CLAUDE.md` that references it;",
-            "- an existing `tmp-agent-wip.json`;",
+            "- an existing `.transparent-agent/progress.an-dr-agents.json`;",
             "- the user naming a flow (Vibe, Spec, Supervised) or one of its skills.",
             "",
             "Otherwise its skills stay available on request, but do not propose a flow,",
-            "create a branch, or write `tmp-agent-wip.json`.",
+            "create a branch, or write `.transparent-agent/progress.an-dr-agents.json`.",
             END_MARKER,
         ]
     )

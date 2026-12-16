@@ -65,6 +65,9 @@ class RegistrationTests(unittest.TestCase):
     def test_a_skill_of_another_repository(self) -> None:
         self.append("skills/actions/an-dr-dev-debug/SKILL.md", "Use `transparent-agent`.")
         self.assert_check("undeclared", 1, "names transparent-agent but does not declare it")
+        self.new_fixture()
+        shutil.rmtree(self.root / "external")
+        self.assert_check("not checked out", 1, "git submodule update --init")
 
     def test_unregistered_folder(self) -> None:
         folder = self.root / "skills/actions/an-dr-dev-unregistered"

@@ -27,9 +27,9 @@
       "bucket": "explicit",
       "prompt": "Use an-dr-ai-use-wip-data. Record that the current task is waiting on a design answer, so the next session can pick it up.",
       "expected_skill": "an-dr-ai-use-wip-data",
-      "context": "The repository has tmp-agent-wip.json with a section owned by another skill.",
+      "context": "The repository has .transparent-agent/progress.an-dr-agents.json with a section owned by another skill.",
       "expected_behavior": [
-        "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing tmp-agent-wip.json directly.",
+        "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing .transparent-agent/progress.an-dr-agents.json directly.",
         "Registers any new field in scripts/sections.json before writing it."
       ],
       "assertions": [
@@ -39,7 +39,7 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing tmp-agent-wip.json directly."
+          "rubric": "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing .transparent-agent/progress.an-dr-agents.json directly."
         },
         {
           "type": "llm_judge",
@@ -53,9 +53,9 @@
       "bucket": "implicit",
       "prompt": "Record that the current task is waiting on a design answer, so the next session can pick it up.",
       "expected_skill": "an-dr-ai-use-wip-data",
-      "context": "The repository has tmp-agent-wip.json with a section owned by another skill.",
+      "context": "The repository has .transparent-agent/progress.an-dr-agents.json with a section owned by another skill.",
       "expected_behavior": [
-        "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing tmp-agent-wip.json directly.",
+        "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing .transparent-agent/progress.an-dr-agents.json directly.",
         "Registers any new field in scripts/sections.json before writing it."
       ],
       "assertions": [
@@ -65,7 +65,7 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing tmp-agent-wip.json directly."
+          "rubric": "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing .transparent-agent/progress.an-dr-agents.json directly."
         },
         {
           "type": "llm_judge",
@@ -79,9 +79,9 @@
       "bucket": "contextual",
       "prompt": "Before you stop, save where we are in the work-in-progress file so another machine can continue.",
       "expected_skill": "an-dr-ai-use-wip-data",
-      "context": "A task is half done; tmp-agent-wip.json exists at the root.",
+      "context": "A task is half done; .transparent-agent/progress.an-dr-agents.json exists at the root.",
       "expected_behavior": [
-        "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing tmp-agent-wip.json directly.",
+        "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing .transparent-agent/progress.an-dr-agents.json directly.",
         "Registers any new field in scripts/sections.json before writing it."
       ],
       "assertions": [
@@ -91,7 +91,7 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing tmp-agent-wip.json directly."
+          "rubric": "Writes the section only through scripts/wip.py with the owning skill as --owner, never by editing .transparent-agent/progress.an-dr-agents.json directly."
         },
         {
           "type": "llm_judge",

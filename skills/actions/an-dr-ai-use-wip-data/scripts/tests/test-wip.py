@@ -11,6 +11,8 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "wip.py"
+FILE = ".transparent-agent/progress.an-dr-agents.json"
+OWNER = ("--section", "workflow", "--owner", "an-dr-dev-follow-workflow")
 
 
 class WipTests(unittest.TestCase):
@@ -26,7 +28,7 @@ class WipTests(unittest.TestCase):
 
             self.assertEqual(run("get", "--section", "workflow", "--reader", "an-dr-dev-follow-workflow").stdout.strip(), "null")
             self.assertEqual(run("set", *owner, "--json-path", str(state)).returncode, 0)
-            self.assertTrue((root / "tmp-agent-wip.json").is_file())
+            self.assertTrue((root / FILE).is_file())
             self.assertEqual(run("get", "--section", "workflow", "--field", "phase", "--reader", "an-dr-agents-repo-verify-installation").stdout.strip(), '"BUILD"')
             whole = json.loads(run("get", "--section", "workflow", "--reader", "an-dr-dev-follow-workflow").stdout)
             self.assertEqual(whole["phase"], "BUILD")
@@ -47,7 +49,41 @@ class WipTests(unittest.TestCase):
             self.assertNotEqual(unknown.returncode, 0)
             self.assertIn("has no field", unknown.stderr)
             self.assertEqual(run("remove", *owner).returncode, 0)
-            self.assertFalse((root / "tmp-agent-wip.json").exists())
+            self.assertFalse((root / ".transparent-agent").exists())
+
+    def test_the_file_is_an_extension_of_the_standard(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="wip-test-") as temporary:
+            root = Path(temporary)
+            state = root / "state.json"
+            state.write_text('{"flow": "Vibe"}', encoding="utf-8")
+            command = [sys.executable, str(SCRIPT), "set", *OWNER, "--json-path", str(state), "--root", str(root)]
+            subprocess.run(command, check=True)
+            data = json.loads((root / FILE).read_text(encoding="utf-8"))
+            (root / FILE).write_text(json.dumps({**data, "items": ["one"]}), encoding="utf-8")
+            subprocess.run(command, check=True)
+            data = json.loads((root / FILE).read_text(encoding="utf-8"))
+            self.assertEqual((data["title"], data["keep"]), ("an-dr agents", True))
+            self.assertEqual(data["items"], ["one"], "A write dropped what the standard's script wrote.")
+
+    def test_a_state_in_its_old_place_is_read_and_moved_by_the_next_write(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="wip-test-") as temporary:
+            root = Path(temporary)
+            old = root / "tmp-agent-wip.json"
+            old.write_text('{"schemaVersion": 1, "sections": {"workflow": {"flow": "Spec"}}}', encoding="utf-8")
+
+            def run(*arguments: str) -> str:
+                command = [sys.executable, str(SCRIPT), *arguments, "--root", str(root)]
+                return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+
+            self.assertEqual(Path(run("path")), old)
+            self.assertEqual(run("get", "--section", "workflow", "--reader", OWNER[-1]), '{"flow":"Spec"}')
+            self.assertTrue(old.is_file(), "Reading moved the state.")
+            state = root / "state.json"
+            state.write_text('{"flow": "Vibe"}', encoding="utf-8")
+            run("set", *OWNER, "--json-path", str(state))
+            self.assertFalse(old.exists())
+            self.assertEqual(run("get", "--section", "workflow", "--reader", OWNER[-1]), '{"flow":"Vibe"}')
+            self.assertEqual(Path(run("path")), root / FILE)
 
 
 if __name__ == "__main__":

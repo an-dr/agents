@@ -1,6 +1,6 @@
 ---
 name: an-dr-ai-use-wip-data
-description: Store and read the data of the current operation in tmp-agent-wip.json at the repository root, through one script and a strict register of sections, owners, fields, and readers. Use whenever a skill keeps state between commands, sessions, or machines, or reads another skill's state.
+description: Store and read the data of the current operation in the state file .transparent-agent/progress.an-dr-agents.json, through one script and a strict register of sections, owners, fields, and readers. Use whenever a skill keeps state between commands, sessions, or machines, or reads another skill's state.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -11,7 +11,7 @@ metadata:
 
 # WIP data
 
-Owns: `tmp-agent-wip.json` and its register, `scripts/sections.json`. No skill reads or writes the file except through `scripts/wip.py`.
+Owns: `.transparent-agent/progress.an-dr-agents.json` at the repository root and its register, `scripts/sections.json`. No skill reads or writes the file except through `scripts/wip.py`.
 
 ## Read and write
 
@@ -34,5 +34,6 @@ python <skill>/scripts/wip.py path
 
 ## The file
 
-- `{ "schemaVersion": 1, "sections": { "<section>": { … } } }`, written atomically.
-- Its name starts with `tmp-`, so it travels with a work branch for another machine to resume and never lands: a handed-over branch keeps it only in its `DO-NOT-MERGE:` tip commit, which integration drops.
+- An extension of the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard: `{ "title", "keep": true, "schemaVersion": 1, "sections": { "<section>": { … } } }`, written atomically. Any other field, such as the `items` the standard's own script writes, stays.
+- A file in its older place, `tmp-agent-wip.json`, is read there and moved by the next `set`.
+- It is a work file, so it travels with a work branch for another machine to resume and never lands: a handed-over branch keeps it only in its `DO-NOT-MERGE:` tip commit, which integration drops.

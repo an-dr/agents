@@ -14,7 +14,7 @@ Agent instructions, reusable skills, and a deterministic workflow controller tha
 
 ## 🎯 Why
 
-Unseen decisions are the risk in AI development. This repository lets you choose, per task, where your attention goes: the result, the design and its documentation, or every step. Whatever you choose, the agent records requests, questions, and design choices, and it stops at gates where only your explicit approval moves the work forward. Those decisions and approvals need to survive beyond a chat session, so this repository supplies shared engineering policy and skills, with an executable controller, every flow's saved state in `tmp-agent-wip.json`, and a live progress page, `tmp-agent-progress.html`, at the host root.
+Unseen decisions are the risk in AI development. This repository lets you choose, per task, where your attention goes: the result, the design and its documentation, or every step. Whatever you choose, the agent records requests, questions, and design choices, and it stops at gates where only your explicit approval moves the work forward. Those decisions and approvals need to survive beyond a chat session, so this repository supplies shared engineering policy and skills, with an executable controller, every flow's saved state in `.transparent-agent/progress.an-dr-agents.json`, and a live progress page, `tmp-agent-progress.html`, at the host root.
 
 ## 📑 Contents
 
@@ -150,13 +150,13 @@ stateDiagram-v2
 | Verify    | Tests for what changed and a review of the diff, with findings fixed before anyone sees the part.                                                                                                        |
 | Commit    | A commit in the repository's own message style, Conventional Commits when it has none, pushed automatically to the work branch.                                                                          |
 | Approval  | You approve the result, ask for more, or drop it.                                                                                                                                                        |
-| Handover  | Commits regrouped, leftovers removed, `tmp-` files stripped, and the state kept in one `DO-NOT-MERGE:` commit at the tip: a clean branch ready to integrate.                                             |
+| Handover  | Commits regrouped, leftovers removed, work files stripped, and the state kept in one `DO-NOT-MERGE:` commit at the tip: a clean branch ready to integrate.                                               |
 
 Rules that hold in every flow:
 
 - **Iterations are checkpoints.** Each one ends committed and pushed, so a long build resumes from the last finished part, on another session or machine, and a failing check points at one part.
 - **Flows don't integrate.** Handover prepares the branch to be integrated. When you ask, `an-dr-dev-integrate` lands it onto its base.
-- **Work state travels with the branch.** `tmp-agent-wip.json` holds the flow, step, base branch, plan, and handoff; `tmp-agent-progress.html` shows it live.
+- **Work state travels with the branch.** `.transparent-agent/progress.an-dr-agents.json` holds the flow, step, base branch, plan, and handoff; `tmp-agent-progress.html` shows it live, and `.transparent-agent/progress.json` gives it to any tool that reads the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard. The standard's own skill writes that file; it is a submodule here and is installed with the other skills.
 
 ### What each flow adds
 
@@ -179,7 +179,7 @@ Each flow is the common path above with these additions:
 
 ## 🔧 Configuration
 
-A global installation engages the workflow policy when the host project's root `AGENTS.md` or `CLAUDE.md` references this clone, an active `tmp-agent-wip.json` exists, or the user names a flow or one of its skills. Otherwise the skills remain available on request. Add a reference to the clone's [AGENTS.md](AGENTS.md) in the host's instruction file when the project should opt in permanently.
+A global installation engages the workflow policy when the host project's root `AGENTS.md` or `CLAUDE.md` references this clone, an active `.transparent-agent/progress.an-dr-agents.json` exists, or the user names a flow or one of its skills. Otherwise the skills remain available on request. Add a reference to the clone's [AGENTS.md](AGENTS.md) in the host's instruction file when the project should opt in permanently.
 
 The installer's `-Tools` parameter limits which tools are configured. Re-run the installer after adding skills or moving the clone. [Installation verification](skills/_repository/an-dr-agents-repo-verify-installation/SKILL.md) distinguishes broken links, missing project opt-in, and a running tool failing to load the policy.
 
@@ -339,7 +339,7 @@ flowchart LR
     an-dr-dev-assign-ai-level --> an-dr-ai-use-user-interface & an-dr-convention-ai-level
     an-dr-dev-design --> an-dr-ai-use-user-interface & an-dr-concept-coding-principles & an-dr-convention-adr & an-dr-convention-use-case & an-dr-dev-write-documentation
     an-dr-dev-explain-changes --> an-dr-concept-ai-slop & an-dr-concept-evidence-grounding & an-dr-convention-diagram & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-dev-analyze-changes & an-dr-files-build-report
-    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history
+    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history & transparent-agent
     an-dr-dev-implement-code --> an-dr-concept-evidence-grounding & an-dr-convention-adr & an-dr-convention-code & an-dr-convention-layout & an-dr-dev-write-documentation & an-dr-git-modify-history
     an-dr-dev-implement-pipeline --> an-dr-ai-use-user-interface & an-dr-convention-code
     an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit-message & an-dr-convention-pull-request & an-dr-git-modify-history
@@ -409,6 +409,7 @@ Ideas adapted from other projects:
 | Branch notebook in [an-dr-dev-follow-workflow](skills/actions/an-dr-dev-follow-workflow/SKILL.md) and [an-dr-concept-lab-notebook](skills/concepts/an-dr-concept-lab-notebook/SKILL.md)                                    | Howard M. Kanare, *Writing the Laboratory Notebook* (1985), via [Lab journal](https://lispmeister.github.io/deeprecursion/posts/2026-04-15-lab-journal.html) |
 | Component principles in [an-dr-concept-clean-components](skills/concepts/an-dr-concept-clean-components/SKILL.md) and [an-dr-architecture-review-components](skills/actions/an-dr-architecture-review-components/SKILL.md) | Robert C. Martin, *Clean Architecture* (2017), Part IV: Component Principles                                                                                 |
 | Official-docs rule in [an-dr-dev-implement-code](skills/actions/an-dr-dev-implement-code/SKILL.md)                                                                                                                         | `source-driven-development` in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)                                                         |
+| Progress file and state file in [an-dr-dev-follow-workflow](skills/actions/an-dr-dev-follow-workflow/SKILL.md)                                                                                                             | [Transparent Agent](https://github.com/an-dr/transparent-agent), format 1                                                                                    |
 
 ## 🤝 Contributing
 

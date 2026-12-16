@@ -9,7 +9,7 @@
 - HANDOVER → after the result is approved, leave a branch ready to integrate, then stop:
   1. Regroup the branch once with `an-dr-git-modify-history`: fixups folded, superseded commits dropped, one commit per logical change.
   2. Remove leftovers the flow created that are not repository content.
-  3. Strip every `tmp-` file from the work commits: `python <an-dr-git-modify-history>/scripts/strip-tmp-files.py --base <base>`; the files stay on disk, untracked.
+  3. Strip every work file from the work commits: `python <an-dr-git-modify-history>/scripts/strip-tmp-files.py --base <base>`; the files stay on disk, untracked.
   4. `finish`: it marks the state handed over.
-  5. Commit `tmp-agent-wip.json` alone through `an-dr-git-modify-history` as `DO-NOT-MERGE: hand over <branch>`.
+  5. Commit `.transparent-agent/progress.an-dr-agents.json` alone through `an-dr-git-modify-history` as `DO-NOT-MERGE: hand over <branch>`.
   6. Push with `--force-with-lease`, and tell the user the branch is ready to integrate when they ask.

@@ -1,0 +1,301 @@
+"""Report a running flow through the official transparent-agent skill.
+
+The state kept by an-dr-ai-use-wip-data is the source. This module reports the
+workflow's high-level flow and build-iteration progress in the `an-dr-agents`
+extension while leaving `progress.json`'s concrete `plan` to the agent. The
+result is local, excluded from git, and never read back for a decision.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+FILE = ".transparent-agent/progress.json"
+EXTENSION_FILE = ".transparent-agent/progress.an-dr-agents.json"
+PAGE = "tmp-agent-progress.html"
+EXTENSION = "an-dr-agents"
+MIN_SPEC_VERSION = (1, 0, 0)
+SPEC_VERSION_PATTERN = re.compile(r'spec-version:\s*"?(\d+)\.(\d+)\.(\d+)"?')
+
+# The parts of the common path around the build iterations, by stage.
+BEFORE = {"INTAKE": "Request", "DESIGN": "Design", "SPLIT": "Plan"}
+STEPS = {
+    "BRANCH": "Create the work branch",
+    "DOCS": "Write the documentation",
+    "BUILD": "Implement",
+    "VERIFY": "Verify",
+    "COMMIT": "Commit",
+}
+STEP_STATUS = {
+    "BRANCH": "Setup",
+    "DOCS": "Documentation",
+    "BUILD": "Implementation",
+    "VERIFY": "Review",
+    "COMMIT": "Commit",
+}
+VIBE_PARTS = {"BUILD": "Implement", "VERIFY": "Verify", "COMMIT": "Commit"}
+
+# The stage in which the user gives each approval, and what it asks of them.
+APPROVALS = {
+    ("Supervised", "INTAKE"): ("scope-approved", "approve the scope"),
+    ("Spec", "DESIGN"): ("design-approved", "approve the design"),
+    ("Supervised", "DESIGN"): ("design-approved", "approve the design"),
+    ("Supervised", "SPLIT"): ("plan-approved", "approve the plan"),
+    ("Supervised", "VERIFY"): ("step-approved", "approve this build iteration"),
+    ("Spec", "SUMMARY"): ("result-approved", "approve the result"),
+    ("Supervised", "SUMMARY"): ("result-approved", "approve the result"),
+    ("Vibe", "HANDOVER"): ("result-approved", "approve the result"),
+}
+
+
+class ProgressFileError(Exception):
+    """The work cannot be reported; the flow itself goes on."""
+
+
+def pending_approval(state: dict, flow: str) -> str | None:
+    """What the user must approve before the current stage ends, or None."""
+    gate, request = APPROVALS.get((flow, state.get("phase")), (None, None))
+    for approval in state.get("approvals") or []:
+        if approval.get("gate") == gate and (
+            gate != "step-approved" or approval.get("incrementId") == state.get("currentIncrementId")
+        ):
+            return None
+    return request
+
+
+def one_line(value: object) -> str:
+    # A leading hyphen would make the text an option of the command that takes it.
+    return " ".join(str(value or "").split()).lstrip("- ")
+
+
+def lines(value: object) -> list[str]:
+    values = value if isinstance(value, list) else [value]
+    return [text for text in map(one_line, values) if text]
+
+
+def whole(value: object) -> str:
+    """All of it: an agent that takes the work over reads nothing else."""
+    return " ".join(lines(value))
+
+
+def build_flow(state: dict) -> list[dict]:
+    """The high-level workflow lifecycle stages for the `an-dr-agents` extension."""
+    phase = state.get("phase")
+    waiting = pending_approval(state, state["flow"]) is not None or any(
+        item.get("status") == "open" for item in state.get("questions") or []
+    )
+    if state["flow"] == "Vibe":
+        parts = [*VIBE_PARTS.values(), "Approval", "Handover"]
+        approved = pending_approval(state, "Vibe") is None
+        current = VIBE_PARTS.get(phase, "Handover" if approved else "Approval")
+        position = parts.index(current)
+        steps = [
+            {"name": name, "state": "done" if index < position else "current" if index == position else "next"}
+            for index, name in enumerate(parts)
+        ]
+        if waiting:
+            steps[position]["status"] = "Waiting"
+        return steps
+
+    parts = ["Request", "Design", "Plan", "Build", "Approval", "Handover"]
+    if phase in BEFORE:
+        current = BEFORE[phase]
+    elif phase in STEPS:
+        current = "Build"
+    elif phase == "SUMMARY":
+        current = "Approval"
+    else:
+        current = "Handover"
+    position = parts.index(current)
+    steps = [
+        {"name": name, "state": "done" if index < position else "current" if index == position else "next"}
+        for index, name in enumerate(parts)
+    ]
+    if waiting:
+        steps[position]["status"] = "Waiting"
+    elif phase in STEP_STATUS:
+        steps[position]["status"] = STEP_STATUS[phase]
+    return steps
+
+
+def build_progress(state: dict) -> dict:
+    """What the progress file must say, without overwriting the agent's concrete plan."""
+    requirements = state.get("requirements") or {}
+    handoff = state.get("handoff") or {}
+    questions = [item.get("text") for item in state.get("questions") or [] if item.get("status") == "open"]
+    approval = pending_approval(state, state["flow"])
+    waiting = lines(questions) or ([approval.capitalize()] if approval else [])
+    progress = {
+        "task": whole(requirements.get("goal"))
+        or whole(handoff.get("goal"))
+        or "Goal not recorded yet",
+        "doneWhen": whole(requirements.get("done")),
+        "state": "waiting" if waiting else "working",
+        "waitingFor": waiting,
+        "decisions": lines(handoff.get("decisions")),
+    }
+    return {name: value for name, value in progress.items() if value}
+
+
+def extension_items(state: dict) -> list[dict]:
+    """What a flow adds: its stage flow, build-iteration progress, next steps, approvals, and page."""
+    handoff = state.get("handoff") or {}
+    items: list[dict] = [{"kind": "flow", "label": state["flow"], "steps": build_flow(state)}]
+    increments = state.get("increments") or []
+    if increments:
+        done = sum(1 for item in increments if item.get("status") == "completed")
+        active = next(
+            (item for item in increments if item.get("id") == state.get("currentIncrementId")),
+            None,
+        )
+        progress_item: dict = {"kind": "progress", "label": "Build iterations", "done": done, "total": len(increments)}
+        if active is not None and one_line(active.get("scope")):
+            progress_item["text"] = one_line(active.get("scope"))
+        items.append(progress_item)
+    labelled = [("Next", text) for text in lines(handoff.get("next"))]
+    labelled += [("Approved", one_line(item.get("gate")).removesuffix("-approved")) for item in state.get("approvals") or []]
+    labelled.append(("Page", PAGE))
+    items.extend({"label": label, "text": text} for label, text in labelled)
+    return items
+
+
+class Reporter:
+    """The script of the transparent-agent skill, reached through its folder."""
+
+    def __init__(self, folder: Path, root: Path) -> None:
+        self.script = folder / "scripts" / "transparent_agent.py"
+        self.root = root
+
+    def call(self, command: str, *arguments: str) -> None:
+        result = subprocess.run(
+            [sys.executable, str(self.script), command, *arguments, "--workspace", str(self.root)],
+            capture_output=True, encoding="utf-8", errors="replace", check=False,
+        )
+        if result.returncode != 0:
+            raise ProgressFileError(result.stderr.strip() or f"transparent-agent {command} exited {result.returncode}.")
+
+
+def read_own(path: Path) -> dict | None:
+    """The file this controller wrote earlier, or None when there is no file."""
+    if not path.exists():
+        return None
+    try:
+        progress = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        progress = None
+    if not isinstance(progress, dict) or EXTENSION not in progress.get("extensions", []):
+        raise ProgressFileError(f"{FILE} describes other work and was left unchanged; delete it once that work is over.")
+    return progress
+
+
+def reported_flow(root: Path) -> str | None:
+    """The flow last shown to the user, or None when none was."""
+    path = root / EXTENSION_FILE
+    items = json.loads(path.read_text(encoding="utf-8")).get("items") or [] if path.is_file() else []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("kind") == "flow" and isinstance(item.get("label"), str):
+            return item["label"]
+        if item.get("label") == "Flow" and isinstance(item.get("text"), str):
+            return item["text"]
+    return None
+
+
+def exclude_from_git(root: Path, entry: str) -> None:
+    """Keep a local file out of history without touching the host's .gitignore."""
+    result = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--git-path", "info/exclude"], capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        raise OSError(result.stderr.strip() or "git cannot find its exclude file.")
+    path = root / result.stdout.strip()
+    text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    if entry in text.splitlines():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8", newline="") as stream:
+        stream.write(("" if not text or text.endswith("\n") else os.linesep) + entry + os.linesep)
+
+
+def decision_texts(decisions: list) -> list[str]:
+    """Decision lines, whether stored as strings or {text, at, agent} objects."""
+    return [item["text"] if isinstance(item, dict) else item for item in decisions]
+
+
+def check_spec_version(skill: Path) -> tuple[int, int, int]:
+    """Verify the transparent-agent skill implements a compatible standard version (1.x >= 1.0.0)."""
+    skill_md = skill / "SKILL.md"
+    expected = ".".join(str(part) for part in MIN_SPEC_VERSION)
+    if not skill_md.is_file():
+        raise ProgressFileError(
+            f"transparent-agent skill at '{skill}' has no SKILL.md (expected spec {MIN_SPEC_VERSION[0]}.x >= {expected}); update the skill."
+        )
+    match = SPEC_VERSION_PATTERN.search(skill_md.read_text(encoding="utf-8", errors="replace"))
+    if not match:
+        raise ProgressFileError(
+            f"transparent-agent skill at '{skill}' does not declare spec-version (expected {MIN_SPEC_VERSION[0]}.x >= {expected}); update the skill."
+        )
+    found = tuple(int(part) for part in match.groups())
+    if found[0] != MIN_SPEC_VERSION[0] or found < MIN_SPEC_VERSION:
+        found_text = ".".join(str(part) for part in found)
+        raise ProgressFileError(
+            f"transparent-agent skill at '{skill}' implements spec {found_text}, but this workflow requires {MIN_SPEC_VERSION[0]}.x (>= {expected}); update the skill or workflow."
+        )
+    return found
+
+
+def update(root: Path, state: dict | None, skill: Path) -> None:
+    """Report a running flow; end the report when none runs."""
+    check_spec_version(skill)
+    reporter = Reporter(skill, root)
+    if state is None or state.get("finishedAt"):
+        try:
+            if read_own(root / FILE) is not None:
+                reporter.call("finish")
+                if state is None:
+                    reporter.call("clear")
+        except ProgressFileError:
+            pass
+        return
+
+    if not (root / EXTENSION_FILE).is_file():
+        return  # the state is in an older place until its next change, so no report could be told to be this flow's
+    old = read_own(root / FILE)
+    new = build_progress(state)
+    if old is not None and old.get("state") == "finished":
+        old = None  # finished work is kept on disk; a new flow starts afresh
+    if reported_flow(root) not in (None, state["flow"]):
+        old = None  # another flow's report, so this one starts afresh
+    facts = ["--task", new["task"]]
+    if "doneWhen" in new:
+        facts += ["--done-when", new["doneWhen"]]
+    changed = old is not None and any(old.get(name) != new.get(name) for name in ("task", "doneWhen"))
+    if old is None:
+        # Every flow's instructions already lead to its progress, and its clean-tree
+        # checks would trip over a changed AGENTS.md. Replacing is safe: the file
+        # is this flow's own, or there is none.
+        reporter.call("start", *facts, "--no-section", "--replace")
+    elif new["state"] == "working" or changed:
+        reporter.call("update", *facts)
+    if decision_texts((old or {}).get("decisions", [])) != new.get("decisions", []):
+        reporter.call("decide", "--replace", *new.get("decisions", []))
+    extend(reporter, state)
+    if new["state"] == "waiting":
+        reporter.call("wait", *new["waitingFor"])
+
+
+def extend(reporter: Reporter, state: dict) -> None:
+    """Show the flow's own lines, in the state file."""
+    path = reporter.root / EXTENSION_FILE
+    items = extension_items(state)
+    listed = EXTENSION in json.loads((reporter.root / FILE).read_text(encoding="utf-8")).get("extensions", [])
+    if listed and json.loads(path.read_text(encoding="utf-8")).get("items") == items:
+        return
+    reporter.call("extend", EXTENSION, "--items-json", json.dumps(items, ensure_ascii=False))
