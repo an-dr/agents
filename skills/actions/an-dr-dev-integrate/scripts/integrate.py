@@ -47,7 +47,7 @@ def local_branch_exists(branch: str) -> bool:
 
 
 def workflow_base_branch(wip_data_skill: str) -> str:
-    """workflow.baseBranch from tmp-agent-wip.json, read through an-dr-ai-use-wip-data; empty when absent."""
+    """workflow.baseBranch of the state, read through an-dr-ai-use-wip-data; empty when absent."""
     script = Path(wip_data_skill) / "scripts" / "wip.py"
     if not script.is_file():
         raise Failure(f"--wip-data-skill must be an-dr-ai-use-wip-data's folder; '{script}' does not exist.")

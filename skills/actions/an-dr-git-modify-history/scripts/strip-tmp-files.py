@@ -1,4 +1,4 @@
-"""Remove tmp files from every commit after a base, keeping them on disk as untracked files."""
+"""Remove work files from every commit after a base, keeping them on disk as untracked files."""
 
 from __future__ import annotations
 
@@ -15,8 +15,10 @@ class Failure(Exception):
     """The strip cannot go on."""
 
 
-# Work files: any file or folder whose name starts with tmp- or .tmp-, at any depth.
-TMP_PATHSPEC = (":(glob)**/tmp-*", ":(glob)**/tmp-*/**", ":(glob)**/.tmp-*", ":(glob)**/.tmp-*/**")
+# Work files: any file or folder whose name starts with tmp- or .tmp-, and
+# everything in .transparent-agent/, at any depth.
+TMP_PATHSPEC = (":(glob)**/tmp-*", ":(glob)**/tmp-*/**", ":(glob)**/.tmp-*", ":(glob)**/.tmp-*/**",
+                ":(glob)**/.transparent-agent/**")
 EXCLUDE_TMP = tuple(spec.replace(":(glob)", ":(exclude,glob)") for spec in TMP_PATHSPEC)
 META_KEYS = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_DATE",
              "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_COMMITTER_DATE")
@@ -36,11 +38,11 @@ def strip(base: str) -> None:
     if not branch:
         raise Failure("Stripping tmp files needs a checked-out branch, not detached HEAD.")
     if git("status", "--porcelain", "--", ".", *EXCLUDE_TMP).strip():
-        raise Failure("The working tree has changes beyond tmp files; commit or stash them first.")
+        raise Failure("The working tree has changes beyond work files; commit or stash them first.")
     merge_base = git("merge-base", base, "HEAD").strip()
     paths = sorted({p for p in git("log", "--format=", "--name-only", f"{merge_base}..HEAD", "--", *TMP_PATHSPEC).splitlines() if p})
     if not paths:
-        print("No commit after the base carries a tmp file; nothing to strip.")
+        print("No commit after the base carries a work file; nothing to strip.")
         return
     if git("rev-list", "--min-parents=2", f"{merge_base}..HEAD").strip():
         raise Failure("Stripping tmp files needs linear history; rebase away merge commits first.")

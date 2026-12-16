@@ -1,14 +1,15 @@
-"""Render tmp-agent-progress.html at the repository root from tmp-agent-wip.json."""
+"""Render tmp-agent-progress.html at the repository root from the workflow state."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+
+import progress_file
 
 
 STYLE = """<style>
@@ -136,7 +137,7 @@ def handoff_field(handoff: dict, name: str) -> list[str]:
 
 
 def render(root: Path, skill_folder: Path) -> None:
-    page = root / "tmp-agent-progress.html"
+    page = root / progress_file.PAGE
     wip = skill_folder / "scripts" / "wip.py"
     if not wip.is_file():
         raise RenderError(f"-WipDataSkill must be an-dr-ai-use-wip-data's folder; '{wip}' does not exist.")
@@ -147,7 +148,7 @@ def render(root: Path, skill_folder: Path) -> None:
         print("No workflow state; tmp-agent-progress.html removed.")
         return
     if not isinstance(state, dict):
-        raise RenderError("The workflow section of tmp-agent-wip.json must be a JSON object.")
+        raise RenderError("The workflow section of the state file must be a JSON object.")
     # A handed-over flow is closed: nothing waits on the user, and the state
     # travels only to name the base for integration.
     if state.get("finishedAt"):
@@ -189,20 +190,12 @@ def render(root: Path, skill_folder: Path) -> None:
     )
 
     open_questions = [question for question in state.get("questions") or [] if question.get("status") == "open"]
+    approval = progress_file.pending_approval(state, flow_label)
+    waiting = None
     if open_questions:
         waiting = f"{len(open_questions)} open question(s) need your answer."
-    elif phase == "INTAKE" and flow_label == "Supervised":
-        waiting = "Waiting for you to approve the scope."
-    elif phase == "DESIGN":
-        waiting = "Waiting for you to approve the design."
-    elif phase == "SPLIT" and flow_label == "Supervised":
-        waiting = "Waiting for you to approve the plan."
-    elif phase == "VERIFY" and flow_label == "Supervised":
-        waiting = "Waiting for you to approve this build iteration."
-    elif phase == "SUMMARY" or (phase == "HANDOVER" and flow_label == "Vibe"):
-        waiting = "Waiting for you to approve the result."
-    else:
-        waiting = None
+    elif approval:
+        waiting = f"Waiting for you to {approval}."
     if waiting:
         body.append(f'<p class="you">▶ {html_encode(waiting)}</p>')
 
@@ -283,20 +276,7 @@ def render(root: Path, skill_folder: Path) -> None:
     )
     page.write_text(document, encoding="utf-8")
 
-    # Keep the page out of history without touching the host's .gitignore.
-    exclude = run_git("-C", str(root), "rev-parse", "--git-path", "info/exclude").stdout.strip()
-    exclude_path = Path(exclude)
-    if not exclude_path.is_absolute():
-        exclude_path = root / exclude_path
-    exclude_path = Path(str(exclude_path).rstrip("\\/"))
-    entry = "/tmp-agent-progress.html"
-    if not exclude_path.is_file() or entry not in exclude_path.read_text(encoding="utf-8", errors="replace"):
-        exclude_path.parent.mkdir(parents=True, exist_ok=True)
-        if exclude_path.is_file():
-            with exclude_path.open("a", encoding="utf-8", newline="") as stream:
-                stream.write(entry + os.linesep)
-        else:
-            exclude_path.write_text(entry + os.linesep, encoding="utf-8", newline="")
+    progress_file.exclude_from_git(root, f"/{page.name}")
     print(f"Rendered {page}")
 
 

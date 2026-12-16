@@ -22,7 +22,7 @@ flowchart LR
 - Each entry names commits, paths, and commands as evidence.
 - A notebook ends with what it records.
 
-Example in this repository: the workflow controller's `add-note` keeps a branch-scoped notebook in `tmp-agent-wip.json`, which ends with the branch at handover.
+Example in this repository: the workflow controller's `add-note` keeps a branch-scoped notebook in the workflow state, which ends with the branch at handover.
 
 Source: Howard M. Kanare, *Writing the Laboratory Notebook* (1985), via [Lab journal](https://lispmeister.github.io/deeprecursion/posts/2026-04-15-lab-journal.html).
 

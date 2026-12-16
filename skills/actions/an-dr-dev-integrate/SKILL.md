@@ -19,7 +19,7 @@ Defers: questions to `an-dr-ai-use-user-interface`; the state to `an-dr-ai-use-w
 - Integration itself only on the user's explicit request in their own words; a finished review, an accepted delivery, or green checks are not that request. Confirm the branch and its base with one `an-dr-ai-use-user-interface` confirmation before anything changes.
 - It integrates whatever branch it is given. The base is `-BaseBranch` when given, else `workflow.baseBranch` of the handed-over state read through `an-dr-ai-use-wip-data`, else the branch config `branch.<name>.an-dr-base` that step 3 writes before dropping the state, else the default branch.
 - It changes no commit to make a branch landable. Step 3 drops the `DO-NOT-MERGE:` commits at the tip by moving the branch back past them; steps 2, 4, and 5 refuse while any remains.
-- Steps 1 and 3 refuse a branch the handover did not leave clean: a revert (`Revert "…"`, a `revert:` type, or a `This reverts commit` line), a `DO-NOT-MERGE:` commit below work that lands or changing files beyond `tmp-` ones, or a `tmp-`/`.tmp-` file in a commit that lands. Report the refusal; the fix belongs to the branch's owner.
+- Steps 1 and 3 refuse a branch the handover did not leave clean: a revert (`Revert "…"`, a `revert:` type, or a `This reverts commit` line), a `DO-NOT-MERGE:` commit below work that lands or changing files beyond work files, or a work file in a commit that lands: anything in `.transparent-agent/`, or a `tmp-`/`.tmp-` path. Report the refusal; the fix belongs to the branch's owner.
 - Opening a request and addressing review comments need only the user's ask for them: they change nothing on the base.
 
 ## Through the request

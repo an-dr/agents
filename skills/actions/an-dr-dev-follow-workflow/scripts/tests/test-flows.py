@@ -15,6 +15,8 @@ from pathlib import Path
 CONTROLLER = Path(__file__).resolve().parents[1] / "workflow.py"
 WIP_DATA_SKILL = Path(__file__).resolve().parents[3] / "an-dr-ai-use-wip-data"
 
+STATE_FILE = ".transparent-agent/extensions/an-dr-agents.json"
+
 
 class FlowTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -54,11 +56,11 @@ class FlowTests(unittest.TestCase):
 
     # The test inspects and edits the state file as the user would see it.
     def state(self) -> dict:
-        data = json.loads((self.repo / "tmp-agent-wip.json").read_text(encoding="utf-8-sig"))
+        data = json.loads((self.repo / STATE_FILE).read_text(encoding="utf-8-sig"))
         return data["sections"]["workflow"]
 
     def set_state(self, state: dict) -> None:
-        path = self.repo / "tmp-agent-wip.json"
+        path = self.repo / STATE_FILE
         data = json.loads(path.read_text(encoding="utf-8-sig"))
         data["sections"]["workflow"] = state
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -82,7 +84,7 @@ class FlowTests(unittest.TestCase):
             "",
             "Progress page is not excluded from git.",
         )
-        self.assertTrue((self.repo / "tmp-agent-wip.json").is_file(), "State is not in tmp-agent-wip.json.")
+        self.assertTrue((self.repo / STATE_FILE).is_file(), "State is not in its file.")
         self.assertFalse((self.repo / ".progress").exists(), "A .progress folder was created.")
         page = (self.repo / "tmp-agent-progress.html").read_text(encoding="utf-8")
         self.assertIn('class="stages"', page, "Progress page has no stage table.")
@@ -105,7 +107,7 @@ class FlowTests(unittest.TestCase):
         self.assert_fail("spec has no step gate", ("approve", "--gate", "step-approved", "--note", "x"), "no approval gate")
         self.assert_pass("spec verify->commit", "advance")
         (self.repo / "x.txt").write_text("x\n", encoding="utf-8")
-        self.git("add", "x.txt", "tmp-agent-wip.json")
+        self.git("add", "x.txt", STATE_FILE)
         self.git("commit", "-q", "-m", "feat: x")
         self.assert_pass("spec commit->summary", "advance")
         self.assert_fail("spec summary needs result", ("advance",), "result-approved")
@@ -142,7 +144,7 @@ class FlowTests(unittest.TestCase):
         self.complete_increment()
         self.assert_pass("verify->commit", "advance")
         (self.repo / "x.txt").write_text("x\n", encoding="utf-8")
-        self.git("add", "x.txt", "tmp-agent-wip.json")
+        self.git("add", "x.txt", STATE_FILE)
         self.git("commit", "-q", "-m", "feat: x")
         self.assert_pass("commit->summary", "advance")
 
@@ -265,11 +267,11 @@ class FlowTests(unittest.TestCase):
         self.assert_pass("legacy path start", "start", "--flow", "Supervised")
         (self.repo / ".progress").mkdir()
         (self.repo / ".progress" / "workflow.json").write_text(json.dumps(self.state(), indent=2), encoding="utf-8")
-        (self.repo / "tmp-agent-wip.json").unlink()
+        (self.repo / STATE_FILE).unlink()
         (self.repo / ".progress" / "PROGRESS.md").write_text("old\n", encoding="utf-8")
         self.assert_pass("legacy path resumes", "add-question", "--text", "q")
-        self.assertTrue((self.repo / "tmp-agent-wip.json").is_file(), "The legacy state was not moved into tmp-agent-wip.json.")
-        self.assertFalse((self.repo / ".progress").exists(), "The legacy state was not moved into tmp-agent-wip.json.")
+        self.assertTrue((self.repo / STATE_FILE).is_file(), "The legacy state was not moved into the state file.")
+        self.assertFalse((self.repo / ".progress").exists(), "The legacy state was not moved into the state file.")
         self.assertEqual(len(self.state()["questions"]), 1, "The moved state lost its content.")
 
 

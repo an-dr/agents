@@ -10,6 +10,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "strip-tmp-files.py"
+STATE = ".transparent-agent/extensions/an-dr-agents.json"
 
 
 class StripTmpFilesTests(unittest.TestCase):
@@ -31,7 +32,7 @@ class StripTmpFilesTests(unittest.TestCase):
             git("config", "user.name", "Test")
             commit("README.md", "base", "chore: initial")
             git("switch", "-q", "-c", "feature/x")
-            commit("tmp-agent-wip.json", "{}", "DO-NOT-MERGE: record workflow state")
+            commit(STATE, "{}", "DO-NOT-MERGE: record workflow state")
             commit("feature.txt", "feature", "feat: add the feature")
             commit("docs/.tmp-ai-gen/report.html", "r", "chore: keep a report")
             commit("src/tmp_buffer.txt", "kept", "feat: add a buffer that is not a tmp file")
@@ -45,8 +46,8 @@ class StripTmpFilesTests(unittest.TestCase):
             names = sorted(git("log", "--format=", "--name-only", "main..HEAD").split())
             self.assertEqual(names, ["feature.txt", "src/tmp_buffer.txt"])
             self.assertEqual(git("log", "-1", "--format=%an %aI", "HEAD~1"), author, "Authorship was not kept.")
-            self.assertTrue((work / "tmp-agent-wip.json").exists(), "The state file was deleted from disk.")
-            self.assertIn("?? tmp-agent-wip.json", git("status", "--porcelain"), "The state file is not untracked.")
+            self.assertTrue((work / STATE).exists(), "The state file was deleted from disk.")
+            self.assertIn("?? .transparent-agent/", git("status", "--porcelain"), "The state file is not untracked.")
 
             again = subprocess.run([sys.executable, str(SCRIPT), "--base", "main"], cwd=work,
                                    capture_output=True, text=True, check=False)

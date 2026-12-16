@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+import progress_file
+
 
 OWNER = "an-dr-dev-follow-workflow"
 COMMANDS = (
@@ -51,12 +53,13 @@ NOTEBOOK_TAIL = 3
 INCREMENT_STATUSES = ("planned", "in_progress", "verified", "completed")
 ACTIVE_PHASES = ("DOCS", "BUILD", "VERIFY", "COMMIT")
 # Files the controller rewrites on every command, which a clean-tree check
-# ignores: every tmp- or .tmp- path, the state file and the page among them.
+# ignores: the state and progress files, and every tmp- or .tmp- path, the page among them.
 TMP_EXCLUDE = (
     ":(exclude,glob)**/tmp-*",
     ":(exclude,glob)**/tmp-*/**",
     ":(exclude,glob)**/.tmp-*",
     ":(exclude,glob)**/.tmp-*/**",
+    ":(exclude,glob)**/.transparent-agent/**",
 )
 
 
@@ -146,7 +149,8 @@ class Wip:
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as stream:
                 json.dump(value, stream, ensure_ascii=False, indent=2)
-            self.call("set", "--section", "workflow", "--owner", OWNER, "--json-path", temporary, "--root", str(root))
+            self.call("set", "--section", "workflow", "--owner", OWNER, "--json-path", temporary, "--root", str(root),
+                      "--items", *progress_file.extension_items(value))
         finally:
             Path(temporary).unlink(missing_ok=True)
 
@@ -187,7 +191,7 @@ def read_state(wip: Wip, root: Path) -> dict | None:
     if value is None:
         return None
     if not isinstance(value, dict):
-        raise WorkflowError("The workflow section of tmp-agent-wip.json must be a JSON object.")
+        raise WorkflowError("The workflow section of the state file must be a JSON object.")
     return value
 
 
@@ -207,6 +211,7 @@ def move_legacy_state(wip: Wip, root: Path) -> None:
 def get_state(context: Context) -> dict:
     state = read_state(context.wip, context.root)
     if state is None:
+        update_views(context, None)
         raise WorkflowError(f"No active workflow exists in '{context.workflow_path}'.")
     # Retired flows resume under the flow that replaced them: Detailed became
     # Supervised unchanged, and Detailed Auto and Spec-driven became Spec.
@@ -218,7 +223,7 @@ def get_state(context: Context) -> dict:
         state["flow"] = "Spec"
     if state.get("flow") == "Quick":
         raise WorkflowError(
-            "This workflow uses the retired Quick flow. Commit its work and delete tmp-agent-wip.json, "
+            "This workflow uses the retired Quick flow. Commit its work and delete its state file, "
             "then start Spec or Supervised, or finish it with an older controller."
         )
     state.pop("onBase", None)
@@ -444,11 +449,20 @@ def update_progress_page(wip: Wip) -> None:
         print(f"WARNING: Progress page not rendered: {error}", file=sys.stderr)
 
 
+def update_views(context: Context, state: dict | None) -> None:
+    """The page and the progress file both follow the state; neither is ever its source."""
+    update_progress_page(context.wip)
+    try:
+        progress_file.update(context.root, state)
+    except (OSError, ValueError, progress_file.ProgressFileError) as error:
+        print(f"WARNING: Progress file not written: {error}", file=sys.stderr)
+
+
 def save_state(context: Context, state: dict) -> None:
     state["updatedAt"] = utc_now()
     assert_state(state)
     context.wip.set(repository_root(), state)
-    update_progress_page(context.wip)
+    update_views(context, state)
 
 
 # Each gate is given in one phase only, which approve enforces, so a gate
@@ -518,7 +532,7 @@ def resolve_question(state: dict, number: int | None) -> dict:
 
 def assert_increment_committed(state: dict) -> None:
     if git_head() == state.get("commitBaseline"):
-        raise WorkflowError("Commit the current increment, including tmp-agent-wip.json, before advancing.")
+        raise WorkflowError("Commit the current increment, including the state file, before advancing.")
     if run_git("status", "--porcelain").stdout.strip():
         raise WorkflowError("The working tree must be clean before advancing from COMMIT.")
 
@@ -671,7 +685,11 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
 
 
 def command_status(args: argparse.Namespace, context: Context) -> None:
-    show_status(get_state(context))
+    # Status opens every response, which keeps the progress file from looking
+    # stale while a stage runs, and rebuilds both views on another machine.
+    state = get_state(context)
+    update_views(context, state)
+    show_status(state)
 
 
 def command_approve(args: argparse.Namespace, context: Context) -> None:
@@ -1268,7 +1286,7 @@ def command_finish(args: argparse.Namespace, context: Context) -> None:
     save_state(context, state)
     show_status(state, "finished")
     print(
-        "Handed over. Commit tmp-agent-wip.json as the branch's one DO-NOT-MERGE commit and push; "
+        f"Handed over. Commit {context.wip.path(context.root).relative_to(context.root).as_posix()} as the branch's one DO-NOT-MERGE commit and push; "
         f"an-dr-dev-integrate lands it onto '{state.get('baseBranch')}' when the user asks."
     )
 
@@ -1298,7 +1316,7 @@ HANDLERS = {
 
 
 def operate(args: argparse.Namespace) -> None:
-    # The state is the `workflow` section of tmp-agent-wip.json, which only
+    # The state is the `workflow` section of the file that only
     # an-dr-ai-use-wip-data's script reads and writes.
     wip = Wip(args.wip_data_skill)
     root = repository_root()

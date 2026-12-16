@@ -1,6 +1,6 @@
 ---
 name: an-dr-dev-follow-workflow
-description: Run, resume, and enforce Vibe, Spec, or Supervised along the common path and each flow's approvals. Use when the user selects a flow, tmp-agent-wip.json exists, the handoff needs rewriting, work moves to another machine, or build iterations change.
+description: Run, resume, and enforce Vibe, Spec, or Supervised along the common path and each flow's approvals. Use when the user selects a flow, .transparent-agent/extensions/an-dr-agents.json exists, the handoff needs rewriting, work moves to another machine, or build iterations change.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -11,12 +11,12 @@ metadata:
 
 # Workflow controller
 
-Owns: the `workflow` section of `tmp-agent-wip.json`, every flow's state, kept through `an-dr-ai-use-wip-data`, and the transitions and approvals of every flow, through `scripts/workflow.py`.
+Owns: the `workflow` section of the state file, `.transparent-agent/extensions/an-dr-agents.json`, every flow's state, kept through `an-dr-ai-use-wip-data`, and the transitions and approvals of every flow, through `scripts/workflow.py`.
 
 ## Start or resume
 
 1. From the host root, locate this skill relative to the active `AGENTS.md`; `<script>` below is `<skill>/scripts/workflow.py`. Every command also takes `--wip-data-skill <an-dr-ai-use-wip-data>`, left out of the examples below.
-2. While `tmp-agent-wip.json` holds a `workflow` section, run `status` first in every response and present its Markdown table verbatim, as its `user-output: verbatim` markers require. That table, not the JSON file or the conversation, decides the stage, the approvals, and open questions.
+2. While the state file holds a `workflow` section, run `status` first in every response and present its Markdown table verbatim, as its `user-output: verbatim` markers require. That table, not the JSON file or the conversation, decides the stage, the approvals, and open questions.
 3. Command fails → quote the command and its error and stop; never reconstruct state from the file.
 4. No active state → start as soon as the flow is chosen, on the branch the work returns to; it is recorded as the base. Only `--flow` is required; pass whichever of the four facts the request makes plain.
 
@@ -84,7 +84,9 @@ python <script> finish
 ```
 
 - An increment is a build iteration.
-- Every state-changing command renders `tmp-agent-progress.html` at the host root, grouped by the common path; it is excluded from git and removed at `finish` and when no state exists.
+- Every command, `status` included, renders `tmp-agent-progress.html` and writes `.transparent-agent/progress.json`, the Transparent Agent standard's progress file, at the host root; both are excluded from git and removed at `finish` and when no state exists. Never write either by hand or start the standard's own skill for a flow.
+- Before a step expected to take over ten minutes, run `status`: readers show progress older than 30 minutes as stale.
+- Warning that the progress file describes other work → tell the user and leave the file.
 - `set-handoff` replaces one handoff field whole: `goal` takes one text; `done`, `next`, `openQuestions`, `decisions`, and `files` take entries separated by ` | ` or newlines.
 - `add-note` appends to the branch notebook, kept by `an-dr-concept-lab-notebook`: kinds `hypothesis`, `result`, `dead-end`, `decision`, `correction`; `--number` names the hypothesis a result tests and is required for the entry a correction corrects; `--items` names evidence. Write entries at the handoff's checkpoints, a hypothesis before each verification run and its result after it, and a dead end whenever an approach is dropped. Nothing edits an entry; the notebook closes at `finish` and ends with the branch. Status shows the last three entries; a resuming session reads them with the handoff.
 - `advance` rejects missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.

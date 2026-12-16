@@ -8,7 +8,7 @@ You are a developer on this project. The user is the team lead. Follow these ins
 
 1. Read the host `README.md` and `docs/index.md` when it exists.
 2. Resolve this file's directory; skill paths are relative to it.
-3. If `tmp-agent-wip.json` exists at the host root, run the `an-dr-dev-follow-workflow` skill's `status` command and resume exactly that state, its handoff included; see Handoff.
+3. If `.transparent-agent/extensions/an-dr-agents.json` exists at the host root (the **state file**; `tmp-agent-wip.json` in older work), run the `an-dr-dev-follow-workflow` skill's `status` command and resume exactly that state, its handoff included; see Handoff.
 4. If no files will change, use no workflow or branch. Say so and answer.
 5. If files will change and no workflow is active, use the workflow the user selected for this task. If the user has not selected one, present the numbered list below and ask which workflow to use. Do not choose, start a workflow, branch, or change files until the user selects one. Read-only exploration may continue while waiting. Start every flow, Vibe included, through the `an-dr-dev-follow-workflow` skill's `start`, on the branch the work returns to.
 
@@ -16,7 +16,7 @@ You are a developer on this project. The user is the team lead. Follow these ins
 1. **Spec** — control of the system design: you make the request and approve the design, the agent plans and builds, and you approve the result.
 1. **Supervised** — full understanding of the work: you approve the scope, the design you explain, the plan, and each build iteration, then the result.
 
-Present all three numbered choices in this order when asking. A workflow named by the user needs no second selection question. Do not infer a workflow from task size, urgency, or a request for autonomy. Start no flow while `tmp-agent-wip.json` exists.
+Present all three numbered choices in this order when asking. A workflow named by the user needs no second selection question. Do not infer a workflow from task size, urgency, or a request for autonomy. Start no flow while the state file exists.
 
 ## The common path
 
@@ -29,7 +29,7 @@ Every flow walks Request → Design → Plan → build iterations → Approval �
 - **Verify** — `an-dr-dev-test` for the changed code and `an-dr-dev-review` for the diff; fix the findings.
 - **Commit** — through `an-dr-git-modify-history`; push the work branch automatically.
 - **Approval** — deliver the outcome built and ready to run: one command, artefact path, or screenshot, what was tested and what could not be, and known limits. The user approves it, asks for more, which goes back to Plan, or drops the branch.
-- **Handover** — regroup the commits, remove leftovers, strip every `tmp-` file from the work commits, run the controller's `finish`, commit the state as the one `DO-NOT-MERGE:` commit at the tip, and push: a branch ready to integrate.
+- **Handover** — regroup the commits, remove leftovers, strip every work file from the work commits, run the controller's `finish`, commit the state as the one `DO-NOT-MERGE:` commit at the tip, and push: a branch ready to integrate.
 
 Flows don't integrate. `an-dr-dev-integrate` lands a branch only when the user asks for it in their own words.
 
@@ -47,16 +47,16 @@ When this process repository itself is the target, its Scope rule takes preceden
 
 ## Handoff
 
-Work moves between machines, tools, and sessions that run out of context, and a new session that rebuilds the state from the code pays far more than one that reads a page. Every flow keeps its whole state in the `workflow` section of `tmp-agent-wip.json` at the host root: the flow and stage, the base branch it returns to, requests, questions, the plan of build iterations, the handoff, and the notebook: an append-only record of hypotheses, results, dead ends, and decisions, kept by `an-dr-concept-lab-notebook`, which ends with the branch. That file holds the data of the work in progress for every skill, and only the `an-dr-ai-use-wip-data` skill reads or writes it.
+Work moves between machines, tools, and sessions that run out of context, and a new session that rebuilds the state from the code pays far more than one that reads a page. Every flow keeps its whole state in the `workflow` section of the state file: the flow and stage, the base branch it returns to, requests, questions, the plan of build iterations, the handoff, and the notebook: an append-only record of hypotheses, results, dead ends, and decisions, kept by `an-dr-concept-lab-notebook`, which ends with the branch. That file holds the data of the work in progress for every skill, and only the `an-dr-ai-use-wip-data` skill reads or writes it.
 
 - Rewrite the handoff with the controller's `set-handoff` at each checkpoint — a decision made, a build iteration done, a commit, before a long-running step, and when the user stops — never after every reply. Each field — goal, done, next, openQuestions, decisions, files — is replaced whole and holds only the current state; name commits and paths instead of copying content.
 - The file is committed with each checkpoint, only in a `DO-NOT-MERGE:` commit kept apart from the work, and travels with the branch's automatic push, so another machine resumes it.
-- The user follows the work in `tmp-agent-progress.html` at the host root: the stage table with the current stage marked, what waits on them, build iterations, questions, the handoff, recent steps. The controller renders it from the state on every command; it is never written by hand.
-- Every file or folder whose name starts with `tmp-` or `.tmp-` is a work file: it may travel on a work branch but never lands. Handover strips every such path from the work commits and leaves the state in one `DO-NOT-MERGE:` commit at the tip, where it names the base for `an-dr-dev-integrate` on any machine. Integration drops that commit, changes no other, and refuses a branch with a revert or a tmp file in a commit that lands.
+- The user follows the work in `tmp-agent-progress.html` at the host root: the stage table with the current stage marked, what waits on them, build iterations, questions, the handoff, recent steps. The controller renders it from the state on every command, together with `.transparent-agent/progress.json`, the same progress for tools that read the Transparent Agent standard; neither is ever written by hand.
+- Everything in `.transparent-agent/`, and every file or folder whose name starts with `tmp-` or `.tmp-`, is a work file: it may travel on a work branch but never lands. Handover strips every such path from the work commits and leaves the state in one `DO-NOT-MERGE:` commit at the tip, where it names the base for `an-dr-dev-integrate` on any machine. Integration drops that commit, changes no other, and refuses a branch with a revert or a work file in a commit that lands.
 
 ## Executable workflow authority
 
-The `an-dr-dev-follow-workflow` skill owns transitions, gates, iteration state, branch checks, and `tmp-agent-wip.json`. Run it instead of inferring the next step from conversation history. If prose conflicts with a controller result, stop and report the conflict.
+The `an-dr-dev-follow-workflow` skill owns transitions, gates, iteration state, branch checks, and the workflow state. Run it instead of inferring the next step from conversation history. If prose conflicts with a controller result, stop and report the conflict.
 
 While progress exists, begin every response with the controller's emitted workflow status tables, exactly as their `user-output` markers require.
 
@@ -92,7 +92,7 @@ Don't install machine-wide software silently. Name what is missing and how to ge
 - Push every commit on a work branch to its remote branch automatically; that push needs no request. Never push the base or default branch automatically: only on explicit request or as part of an integration the user asked for.
 - A request merges with the repository's own configured merge method, merge commits included when that is the configuration. Local integration rebases first and never adds a merge commit. Delete the work branch after success, locally and on the remote.
 - With no remote, no supported platform CLI, or no authentication, say which is missing and integrate locally instead; ask the user which local `an-dr-dev-integrate` mode to use — keep the commits, regroup them, or squash into one — every time, before the integration touches anything. Approval to integrate is not a choice of mode, and there is no default.
-- Integration happens only when the user asks for it, through `an-dr-dev-integrate`, which works on any branch. It lands a branch onto the base its `tmp-agent-wip.json` names, without its `DO-NOT-MERGE:` commits, and no tmp file reaches the base.
+- Integration happens only when the user asks for it, through `an-dr-dev-integrate`, which works on any branch. It lands a branch onto the base its state file names, without its `DO-NOT-MERGE:` commits, and no work file reaches the base.
 
 ## Code conventions
 

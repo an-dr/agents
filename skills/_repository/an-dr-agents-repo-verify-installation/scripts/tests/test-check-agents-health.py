@@ -63,10 +63,9 @@ class RepositoryLayerTests(unittest.TestCase):
             (repo / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
             (repo / "agents/AGENTS.md").write_text("# Rules\n", encoding="utf-8")
             (repo / "agents/skills/category/skill/SKILL.md").write_text("---\nname: skill\n---\n", encoding="utf-8")
-            (repo / "tmp-agent-wip.json").write_text('{"schemaVersion": 1, "sections": {"workflow": {}}}', encoding="utf-8")
             result = check("--repository-path", str(repo), "--wip-data-skill", str(wip), "--skip-install-check")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn("tmp-agent-wip.json holds a workflow (vibe at build)", result.stdout)
+            self.assertIn("the state file holds a workflow (vibe at build)", result.stdout)
             self.assertIn("| verdict | pickup | pass |", result.stdout)
 
     def test_stale_main_is_a_warning(self) -> None:
