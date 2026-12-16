@@ -244,23 +244,19 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse(self.file.exists())
         self.assertTrue(kept.is_file(), "An extension its owner keeps was removed.")
 
-    def test_a_running_flow_moves_its_state_from_the_old_places(self) -> None:
-        for place in (".transparent-agent/extensions/an-dr-agents.json", "tmp-agent-wip.json"):
-            with self.subTest(place):
-                self.run_workflow("start", "--flow", "Spec", "--goal", "Make X")
-                old = self.repo / place
-                old.parent.mkdir(exist_ok=True)
-                (self.repo / STATE_FILE).replace(old)
-                self.file.unlink()
-                self.run_workflow("status")
-                self.assertTrue(old.is_file(), "Status changed the state.")
-                self.assertFalse((self.repo / STATE_FILE).exists())
-                self.run_workflow("add-request", "--text", "Make Y")
-                self.assertFalse(old.exists())
-                state = self.extension()["sections"]["workflow"]
-                self.assertEqual((state["requirements"]["goal"], state["requests"][0]["text"]), ("Make X", "Make Y"))
-                self.assertIn("No problems", self.official("check"))
-                shutil.rmtree(self.repo / ".transparent-agent")
+    def test_a_running_flow_moves_its_state_from_the_old_place(self) -> None:
+        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X")
+        old = self.repo / "tmp-agent-wip.json"
+        (self.repo / STATE_FILE).replace(old)
+        self.file.unlink()
+        self.run_workflow("status")
+        self.assertTrue(old.is_file(), "Status changed the state.")
+        self.assertFalse((self.repo / STATE_FILE).exists())
+        self.run_workflow("add-request", "--text", "Make Y")
+        self.assertFalse(old.exists())
+        state = self.extension()["sections"]["workflow"]
+        self.assertEqual((state["requirements"]["goal"], state["requests"][0]["text"]), ("Make X", "Make Y"))
+        self.assertIn("No problems", self.official("check"))
 
     def test_leaves_the_file_of_other_work(self) -> None:
         self.file.parent.mkdir()

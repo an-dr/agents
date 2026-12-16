@@ -19,9 +19,8 @@ from pathlib import Path
 
 
 FILE = ".transparent-agent/progress.an-dr-agents.json"
-# Where the state lived before, the latest first. It is read from there and moved
-# by the next write.
-OLD_FILES = (".transparent-agent/extensions/an-dr-agents.json", "tmp-agent-wip.json")
+# Where the state lived before. It is read from there and moved by the next write.
+OLD_FILE = "tmp-agent-wip.json"
 
 
 def load_json(path: Path) -> object:
@@ -50,7 +49,7 @@ def read_data(file: Path) -> dict:
 
 def state_file(root: Path) -> Path:
     """Where the state is now, or where the first write puts it."""
-    for name in (FILE, *OLD_FILES):
+    for name in (FILE, OLD_FILE):
         if (root / name).is_file():
             return root / name
     return root / FILE
@@ -88,7 +87,7 @@ def write_data(root: Path, data: dict) -> None:
             json.dump(data, stream, ensure_ascii=False, indent=2)
             stream.write("\n")
         replace_file(temporary, file)
-        remove_files(root, OLD_FILES)
+        remove_files(root, (OLD_FILE,))
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -142,7 +141,7 @@ def operate(args: argparse.Namespace) -> str | None:
         if data["sections"]:
             write_data(root, data)
         else:
-            remove_files(root, (FILE, *OLD_FILES))
+            remove_files(root, (FILE, OLD_FILE))
     return None
 
 
