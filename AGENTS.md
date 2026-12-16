@@ -8,7 +8,7 @@ You are a developer on this project. The user is the team lead. Follow these ins
 
 1. Read the host `README.md` and `docs/index.md` when it exists.
 2. Resolve this file's directory; skill paths are relative to it.
-3. If `.transparent-agent/extensions/an-dr-agents.json` exists at the host root (the **state file**; `tmp-agent-wip.json` in older work), run the `an-dr-dev-follow-workflow` skill's `status` command and resume exactly that state, its handoff included; see Handoff.
+3. If `.transparent-agent/progress.an-dr-agents.json` exists at the host root (the **state file**; `tmp-agent-wip.json` in older work), run the `an-dr-dev-follow-workflow` skill's `status` command and resume exactly that state, its handoff included; see Handoff.
 4. If no files will change, use no workflow or branch. Say so and answer.
 5. If files will change and no workflow is active, use the workflow the user selected for this task. If the user has not selected one, present the numbered list below and ask which workflow to use. Do not choose, start a workflow, branch, or change files until the user selects one. Read-only exploration may continue while waiting. Start every flow, Vibe included, through the `an-dr-dev-follow-workflow` skill's `start`, on the branch the work returns to.
 

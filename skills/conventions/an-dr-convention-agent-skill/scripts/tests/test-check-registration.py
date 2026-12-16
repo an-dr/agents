@@ -28,6 +28,9 @@ class RegistrationTests(unittest.TestCase):
     def new_fixture(self) -> None:
         shutil.rmtree(self.root / "skills", ignore_errors=True)
         shutil.copytree(REPOSITORY / "skills", self.root / "skills", ignore=IGNORED)
+        outside = self.root / "external/transparent-agent/plugins/transparent-agent/skills/transparent-agent"
+        outside.mkdir(parents=True, exist_ok=True)
+        (outside / "SKILL.md").write_text("---\nname: transparent-agent\n---\n", encoding="utf-8")
 
     def edit(self, path: str, old: str, new: str) -> None:
         file = self.root / path
@@ -58,6 +61,13 @@ class RegistrationTests(unittest.TestCase):
 
     def test_clean_copy(self) -> None:
         self.assert_check("clean copy", 0, "Registration check passed")
+
+    def test_a_skill_of_another_repository(self) -> None:
+        self.append("skills/actions/an-dr-dev-debug/SKILL.md", "Use `transparent-agent`.")
+        self.assert_check("undeclared", 1, "names transparent-agent but does not declare it")
+        self.new_fixture()
+        shutil.rmtree(self.root / "external")
+        self.assert_check("not checked out", 1, "git submodule update --init")
 
     def test_unregistered_folder(self) -> None:
         folder = self.root / "skills/actions/an-dr-dev-unregistered"

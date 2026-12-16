@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "strip-tmp-files.py"
-STATE = ".transparent-agent/extensions/an-dr-agents.json"
+STATE = ".transparent-agent/progress.an-dr-agents.json"
 
 
 class StripTmpFilesTests(unittest.TestCase):

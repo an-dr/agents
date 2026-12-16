@@ -8,7 +8,8 @@ an-dr.type and an-dr.dependencies, agrees with its folder on its type, names
 only the skills it declares (PROHIBITED forbids any, none allows none today;
 a concept must declare PROHIBITED),
 and never depends on a skill of the repository's own folder unless it lives
-there. Dependency cycles are listed with their path, and concept skills hold
+there. A skill may also depend on one that a submodule under external/ brings, by its
+name; such a skill follows the rules of its own repository and is not checked. Dependency cycles are listed with their path, and concept skills hold
 SKILL.md and evals only, without production scripts.
 Prints a Markdown table of problems and exits 1 when there are any, or on a
 cycle when --fail-on-cycle is given.
@@ -116,6 +117,7 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
                 continue
             skill_paths[directory.name] = (category.name, directory)
     folders = sorted(skill_paths)
+    outside = sorted({path.parent.name for path in root.glob("external/*/plugins/*/skills/*/SKILL.md")})
 
     for name in folders:
         if name not in catalog:
@@ -166,8 +168,8 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
             problem(where, "is a concept, so its an-dr.dependencies must be PROHIBITED; a concept depends on no other skill")
         declared = [] if raw in ("PROHIBITED", "none") else [part for part in re.split(r"\s+", raw) if part]
         for dependency in declared:
-            if dependency not in folders:
-                problem(where, f"declares dependency '{dependency}', which does not exist")
+            if dependency not in folders and dependency not in outside:
+                problem(where, f"declares dependency '{dependency}', which does not exist; if a submodule brings it, run git submodule update --init")
         graph[name] = [dependency for dependency in declared if dependency in folders]
 
         if not own_category(category):
@@ -182,7 +184,7 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
                 instructions += "\n" + reference.read_text(encoding="utf-8-sig")
         mentioned = [
             other
-            for other in folders
+            for other in (*folders, *outside)
             if other != name
             and re.search(rf"(`{re.escape(other)}`|<{re.escape(other)}>)", instructions, re.IGNORECASE)
         ]
@@ -192,14 +194,14 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
             elif other not in declared:
                 problem(where, f"names {other} but does not declare it in dependencies")
         for dependency in declared:
-            if dependency in folders and dependency not in mentioned:
+            if (dependency in folders or dependency in outside) and dependency not in mentioned:
                 problem(where, f"declares {dependency} but never names it")
 
     cycles = dependency_cycles(graph)
 
     for file in sorted(root.rglob("*.md")):
         relative = file.relative_to(root).as_posix()
-        if re.match(r"^(\.git|\.tmp-ai-gen|node_modules)/", relative):
+        if re.match(r"^(\.git|\.tmp-ai-gen|node_modules|external)/", relative):
             continue
         content = file.read_text(encoding="utf-8-sig", errors="replace")
         if re.search(r"(?<![<\w])agents/skills/", content) or "<clone>/skills/" in content:
@@ -208,7 +210,7 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
     for suffix in ("*.py", "*.ps1", "*.psm1"):
         for file in sorted(root.rglob(suffix)):
             relative = file.relative_to(root).as_posix()
-            if re.match(r"^(\.git|\.tmp-ai-gen)/", relative):
+            if re.match(r"^(\.git|\.tmp-ai-gen|external)/", relative):
                 continue
             if suffix != "*.py":
                 problem(relative, "PowerShell file remains; port it to Python")

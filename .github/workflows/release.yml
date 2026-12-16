@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - name: Install the Agent Skills reference validator
         run: pipx install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
       - name: Run every skill test and repository check

@@ -72,6 +72,7 @@ class Context:
     wip: "Wip"
     root: Path
     workflow_path: Path
+    transparent_agent: Path
 
 
 def run_git(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -149,8 +150,7 @@ class Wip:
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as stream:
                 json.dump(value, stream, ensure_ascii=False, indent=2)
-            self.call("set", "--section", "workflow", "--owner", OWNER, "--json-path", temporary, "--root", str(root),
-                      "--items", *progress_file.extension_items(value))
+            self.call("set", "--section", "workflow", "--owner", OWNER, "--json-path", temporary, "--root", str(root))
         finally:
             Path(temporary).unlink(missing_ok=True)
 
@@ -450,12 +450,12 @@ def update_progress_page(wip: Wip) -> None:
 
 
 def update_views(context: Context, state: dict | None) -> None:
-    """The page and the progress file both follow the state; neither is ever its source."""
+    """The page and the standard's files both follow the state; neither is ever its source."""
     update_progress_page(context.wip)
     try:
-        progress_file.update(context.root, state)
+        progress_file.update(context.root, state, context.transparent_agent)
     except (OSError, ValueError, progress_file.ProgressFileError) as error:
-        print(f"WARNING: Progress file not written: {error}", file=sys.stderr)
+        print(f"WARNING: Progress not reported: {error}", file=sys.stderr)
 
 
 def save_state(context: Context, state: dict) -> None:
@@ -1319,6 +1319,11 @@ def operate(args: argparse.Namespace) -> None:
     # The state is the `workflow` section of the file that only
     # an-dr-ai-use-wip-data's script reads and writes.
     wip = Wip(args.wip_data_skill)
+    if not (args.transparent_agent_skill / "scripts" / "transparent_agent.py").is_file():
+        raise WorkflowError(
+            f"--transparent-agent-skill must be the transparent-agent skill's folder; '{args.transparent_agent_skill}' is not. "
+            "It is installed with the skills of the agents repository: run python scripts/install.py in that clone."
+        )
     root = repository_root()
     workflow_path = wip.path(root)
     lock = None
@@ -1326,7 +1331,7 @@ def operate(args: argparse.Namespace) -> None:
         move_legacy_state(wip, root)
         lock = WorkflowLock(root)
     try:
-        HANDLERS[args.command](args, Context(wip, root, workflow_path))
+        HANDLERS[args.command](args, Context(wip, root, workflow_path, args.transparent_agent_skill))
     finally:
         if lock is not None:
             lock.release()
@@ -1361,6 +1366,7 @@ def main() -> int:
     parser.add_argument("--work", "-Work")
     parser.add_argument("--base", "-Base")
     parser.add_argument("--wip-data-skill", "-WipDataSkill", type=Path, required=True)
+    parser.add_argument("--transparent-agent-skill", type=Path, required=True)
     args = parser.parse_args()
     try:
         operate(args)

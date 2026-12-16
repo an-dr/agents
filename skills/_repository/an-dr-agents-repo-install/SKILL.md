@@ -32,10 +32,11 @@ Every parameter also accepts its former PowerShell spelling, such as `-AgentsRoo
 
 - Writes a managed block in each tool's user-level instruction file, pointing at this clone's `AGENTS.md`.
 - Links each skill into each tool's global skills directory: a junction on Windows, a symbolic link on Linux/macOS; neither needs elevation or developer mode.
+- Installs the skills that other repositories provide, such as Transparent Agent, with the rest. They are submodules under `external/`, pinned to a commit; one that is not checked out is fetched first, which needs a network. After `git pull`, run `git submodule update --init` to move them to the new pins.
 - Idempotent; edits only between its `agents-install` markers and replaces only links it recognises.
 - A repository with this clone as its own `agents/` submodule wins over the global install, because its `AGENTS.md` is nearer the work.
 - Re-run after adding a skill to the clone or moving the clone.
-- The managed block makes the policy conditional: a flow starts only when the repository has a root `AGENTS.md`/`CLAUDE.md` referencing it, has `.transparent-agent/extensions/an-dr-agents.json`, or the user names a flow or skill; otherwise every scratch directory would get Vibe work or gated-flow setup.
+- The managed block makes the policy conditional: a flow starts only when the repository has a root `AGENTS.md`/`CLAUDE.md` referencing it, has `.transparent-agent/progress.an-dr-agents.json`, or the user names a flow or skill; otherwise every scratch directory would get Vibe work or gated-flow setup.
 
 ## Verify
 

@@ -14,8 +14,9 @@ from pathlib import Path
 
 CONTROLLER = Path(__file__).resolve().parents[1] / "workflow.py"
 WIP_DATA_SKILL = Path(__file__).resolve().parents[3] / "an-dr-ai-use-wip-data"
+TRANSPARENT_AGENT = Path(__file__).resolve().parents[5] / "external/transparent-agent/plugins/transparent-agent/skills/transparent-agent"
 
-STATE_FILE = ".transparent-agent/extensions/an-dr-agents.json"
+STATE_FILE = ".transparent-agent/progress.an-dr-agents.json"
 
 
 class FlowTests(unittest.TestCase):
@@ -35,7 +36,8 @@ class FlowTests(unittest.TestCase):
 
     def run_workflow(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [sys.executable, str(CONTROLLER), *arguments, "--wip-data-skill", str(WIP_DATA_SKILL)],
+            [sys.executable, str(CONTROLLER), *arguments, "--wip-data-skill", str(WIP_DATA_SKILL),
+             "--transparent-agent-skill", str(TRANSPARENT_AGENT)],
             cwd=self.repo,
             capture_output=True,
             text=True,

@@ -93,9 +93,9 @@ def tool_targets(only: Sequence[str] | None = None) -> list[ToolTarget]:
 
 
 def skill_directories(agents_root: Path) -> list[Path]:
-    """Every skill directory holding a SKILL.md, one level below a category folder."""
-    found = (path for path in (agents_root / "skills").glob("*/*") if (path / "SKILL.md").is_file())
-    return sorted(found, key=lambda path: path.name)
+    """Every skill of the clone, one level below a category folder, and those its submodules bring."""
+    folders = [*(agents_root / "skills").glob("*/*"), *(agents_root / "external").glob("*/plugins/*/skills/*")]
+    return sorted((path for path in folders if (path / "SKILL.md").is_file()), key=lambda path: path.name)
 
 
 def build_block(agents_root: Path, supports_import: bool) -> str:
@@ -115,11 +115,11 @@ def build_block(agents_root: Path, supports_import: bool) -> str:
             "Engage that policy only when the current repository opts in \u2014 any of:",
             "",
             "- a root `AGENTS.md` or `CLAUDE.md` that references it;",
-            "- an existing `.transparent-agent/extensions/an-dr-agents.json`;",
+            "- an existing `.transparent-agent/progress.an-dr-agents.json`;",
             "- the user naming a flow (Vibe, Spec, Supervised) or one of its skills.",
             "",
             "Otherwise its skills stay available on request, but do not propose a flow,",
-            "create a branch, or write `.transparent-agent/extensions/an-dr-agents.json`.",
+            "create a branch, or write `.transparent-agent/progress.an-dr-agents.json`.",
             END_MARKER,
         ]
     )
@@ -250,7 +250,7 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
     """Delete links into the clone whose skill no longer exists; links pointing elsewhere stay."""
     if not skills_directory.exists():
         return []
-    skills_root = os.path.normcase(os.path.abspath(agents_root / "skills"))
+    roots = tuple(os.path.normcase(os.path.abspath(agents_root / name)) + os.sep for name in ("skills", "external"))
     removed = []
     for entry in sorted(skills_directory.iterdir(), key=lambda path: path.name):
         if entry.name in current:
@@ -258,7 +258,7 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
         target = link_target(entry)
         if target is None:
             continue
-        if not os.path.normcase(os.path.abspath(target)).startswith(skills_root):
+        if not os.path.normcase(os.path.abspath(target)).startswith(roots):
             continue
         delete_directory_link(entry)
         removed.append(entry.name)

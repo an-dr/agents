@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "wip.py"
-FILE = ".transparent-agent/extensions/an-dr-agents.json"
+FILE = ".transparent-agent/progress.an-dr-agents.json"
 OWNER = ("--section", "workflow", "--owner", "an-dr-dev-follow-workflow")
 
 
@@ -57,31 +57,36 @@ class WipTests(unittest.TestCase):
             state = root / "state.json"
             state.write_text('{"flow": "Vibe"}', encoding="utf-8")
             command = [sys.executable, str(SCRIPT), "set", *OWNER, "--json-path", str(state), "--root", str(root)]
-            subprocess.run([*command, "--items", "Next: one", "Next: two"], check=True)
+            subprocess.run(command, check=True)
+            data = json.loads((root / FILE).read_text(encoding="utf-8"))
+            (root / FILE).write_text(json.dumps({**data, "items": ["one"]}), encoding="utf-8")
             subprocess.run(command, check=True)
             data = json.loads((root / FILE).read_text(encoding="utf-8"))
             self.assertEqual((data["title"], data["keep"]), ("an-dr agents", True))
-            self.assertEqual(data["items"], ["Next: one", "Next: two"], "A write without items dropped them.")
+            self.assertEqual(data["items"], ["one"], "A write dropped what the standard's script wrote.")
 
-    def test_a_state_in_the_old_place_is_read_and_moved_by_the_next_write(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="wip-test-") as temporary:
-            root = Path(temporary)
-            old = root / "tmp-agent-wip.json"
-            old.write_text('{"schemaVersion": 1, "sections": {"workflow": {"flow": "Spec"}}}', encoding="utf-8")
+    def test_a_state_in_an_old_place_is_read_and_moved_by_the_next_write(self) -> None:
+        for place in (".transparent-agent/extensions/an-dr-agents.json", "tmp-agent-wip.json"):
+            with self.subTest(place), tempfile.TemporaryDirectory(prefix="wip-test-") as temporary:
+                root = Path(temporary)
+                old = root / place
+                old.parent.mkdir(parents=True, exist_ok=True)
+                old.write_text('{"schemaVersion": 1, "sections": {"workflow": {"flow": "Spec"}}}', encoding="utf-8")
 
-            def run(*arguments: str) -> str:
-                command = [sys.executable, str(SCRIPT), *arguments, "--root", str(root)]
-                return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+                def run(*arguments: str) -> str:
+                    command = [sys.executable, str(SCRIPT), *arguments, "--root", str(root)]
+                    return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
 
-            self.assertEqual(Path(run("path")).name, old.name)
-            self.assertEqual(run("get", "--section", "workflow", "--reader", OWNER[-1]), '{"flow":"Spec"}')
-            self.assertTrue(old.is_file(), "Reading moved the state.")
-            state = root / "state.json"
-            state.write_text('{"flow": "Vibe"}', encoding="utf-8")
-            run("set", *OWNER, "--json-path", str(state))
-            self.assertFalse(old.exists())
-            self.assertEqual(run("get", "--section", "workflow", "--reader", OWNER[-1]), '{"flow":"Vibe"}')
-            self.assertEqual(Path(run("path")).name, "an-dr-agents.json")
+                self.assertEqual(Path(run("path")), old)
+                self.assertEqual(run("get", "--section", "workflow", "--reader", OWNER[-1]), '{"flow":"Spec"}')
+                self.assertTrue(old.is_file(), "Reading moved the state.")
+                state = root / "state.json"
+                state.write_text('{"flow": "Vibe"}', encoding="utf-8")
+                run("set", *OWNER, "--json-path", str(state))
+                self.assertFalse(old.exists())
+                self.assertFalse((root / ".transparent-agent/extensions").exists())
+                self.assertEqual(run("get", "--section", "workflow", "--reader", OWNER[-1]), '{"flow":"Vibe"}')
+                self.assertEqual(Path(run("path")), root / FILE)
 
 
 if __name__ == "__main__":

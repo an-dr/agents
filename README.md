@@ -14,7 +14,7 @@ Agent instructions, reusable skills, and a deterministic workflow controller tha
 
 ## 🎯 Why
 
-Unseen decisions are the risk in AI development. This repository lets you choose, per task, where your attention goes: the result, the design and its documentation, or every step. Whatever you choose, the agent records requests, questions, and design choices, and it stops at gates where only your explicit approval moves the work forward. Those decisions and approvals need to survive beyond a chat session, so this repository supplies shared engineering policy and skills, with an executable controller, every flow's saved state in `.transparent-agent/extensions/an-dr-agents.json`, and a live progress page, `tmp-agent-progress.html`, at the host root.
+Unseen decisions are the risk in AI development. This repository lets you choose, per task, where your attention goes: the result, the design and its documentation, or every step. Whatever you choose, the agent records requests, questions, and design choices, and it stops at gates where only your explicit approval moves the work forward. Those decisions and approvals need to survive beyond a chat session, so this repository supplies shared engineering policy and skills, with an executable controller, every flow's saved state in `.transparent-agent/progress.an-dr-agents.json`, and a live progress page, `tmp-agent-progress.html`, at the host root.
 
 ## 📑 Contents
 
@@ -156,7 +156,7 @@ Rules that hold in every flow:
 
 - **Iterations are checkpoints.** Each one ends committed and pushed, so a long build resumes from the last finished part, on another session or machine, and a failing check points at one part.
 - **Flows don't integrate.** Handover prepares the branch to be integrated. When you ask, `an-dr-dev-integrate` lands it onto its base.
-- **Work state travels with the branch.** `.transparent-agent/extensions/an-dr-agents.json` holds the flow, step, base branch, plan, and handoff; `tmp-agent-progress.html` shows it live, and `.transparent-agent/progress.json` gives it to any tool that reads the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard.
+- **Work state travels with the branch.** `.transparent-agent/progress.an-dr-agents.json` holds the flow, step, base branch, plan, and handoff; `tmp-agent-progress.html` shows it live, and `.transparent-agent/progress.json` gives it to any tool that reads the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard. The standard's own skill writes that file; it is a submodule here and is installed with the other skills.
 
 ### What each flow adds
 
@@ -179,7 +179,7 @@ Each flow is the common path above with these additions:
 
 ## 🔧 Configuration
 
-A global installation engages the workflow policy when the host project's root `AGENTS.md` or `CLAUDE.md` references this clone, an active `.transparent-agent/extensions/an-dr-agents.json` exists, or the user names a flow or one of its skills. Otherwise the skills remain available on request. Add a reference to the clone's [AGENTS.md](AGENTS.md) in the host's instruction file when the project should opt in permanently.
+A global installation engages the workflow policy when the host project's root `AGENTS.md` or `CLAUDE.md` references this clone, an active `.transparent-agent/progress.an-dr-agents.json` exists, or the user names a flow or one of its skills. Otherwise the skills remain available on request. Add a reference to the clone's [AGENTS.md](AGENTS.md) in the host's instruction file when the project should opt in permanently.
 
 The installer's `-Tools` parameter limits which tools are configured. Re-run the installer after adding skills or moving the clone. [Installation verification](skills/_repository/an-dr-agents-repo-verify-installation/SKILL.md) distinguishes broken links, missing project opt-in, and a running tool failing to load the policy.
 
@@ -209,6 +209,7 @@ Each release is a version in [VERSION](VERSION), with notes in [CHANGELOG.md](CH
 | `skills/conventions/`                | Artifact formats and their mechanical checks                                                                                                              |
 | `skills/_repository/`                | Maintenance and installation of this repository                                                                                                           |
 | `scripts/`                           | One script per everyday task: test, package, install, verify, graph                                                                                       |
+| `external/`                          | Skills from other repositories, as git submodules; installed and packaged with the others                                                                 |
 | `tests/run-all.py`                   | Discovery of every skill test runner                                                                                                                      |
 | `.tmp-ai-gen/`                       | Ignored artifacts that skills generate; the [artifact layout convention](skills/conventions/an-dr-convention-artifact-layout/SKILL.md) owns its structure |
 
@@ -317,6 +318,9 @@ flowchart LR
         an-dr-convention-script
         an-dr-convention-use-case
     end
+    subgraph g_external["From other repositories"]
+        transparent-agent
+    end
     an-dr-agents-analyze-session --> an-dr-agents-repo-modify
     an-dr-agents-repo-build-dependencies --> an-dr-ai-use-user-interface & an-dr-convention-agent-skill
     an-dr-agents-repo-build-release --> an-dr-ai-use-user-interface & an-dr-dev-write-changelog & an-dr-git-modify-history
@@ -335,7 +339,7 @@ flowchart LR
     an-dr-dev-assign-ai-level --> an-dr-ai-use-user-interface & an-dr-convention-ai-level
     an-dr-dev-design --> an-dr-ai-use-user-interface & an-dr-concept-coding-principles & an-dr-convention-adr & an-dr-convention-use-case & an-dr-dev-write-documentation
     an-dr-dev-explain-changes --> an-dr-concept-ai-slop & an-dr-concept-evidence-grounding & an-dr-convention-diagram & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-dev-analyze-changes & an-dr-files-build-report
-    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history
+    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history & transparent-agent
     an-dr-dev-implement-code --> an-dr-concept-evidence-grounding & an-dr-convention-adr & an-dr-convention-code & an-dr-convention-layout & an-dr-dev-write-documentation & an-dr-git-modify-history
     an-dr-dev-implement-pipeline --> an-dr-ai-use-user-interface & an-dr-convention-code
     an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit-message & an-dr-convention-pull-request & an-dr-git-modify-history

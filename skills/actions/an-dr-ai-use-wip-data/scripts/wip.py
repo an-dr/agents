@@ -1,8 +1,9 @@
 """Read and write registered sections of the state of the work in progress.
 
 The state is an extension file of the Transparent Agent standard
-(https://github.com/an-dr/transparent-agent): `title` and `items` are for any
-reader of the standard, `keep` makes it outlive the work, and the rest is ours.
+(https://github.com/an-dr/transparent-agent): `title` is for any reader of the
+standard, `keep` makes it outlive the work, and `sections` is ours. What other
+fields the standard's own script writes there, such as `items`, stays.
 """
 
 from __future__ import annotations
@@ -17,9 +18,10 @@ import time
 from pathlib import Path
 
 
-FILE = ".transparent-agent/extensions/an-dr-agents.json"
-# Where the state lived before. It is read from there and moved by the next write.
-OLD_FILE = "tmp-agent-wip.json"
+FILE = ".transparent-agent/progress.an-dr-agents.json"
+# Where the state lived before, the latest first. It is read from there and moved
+# by the next write.
+OLD_FILES = (".transparent-agent/extensions/an-dr-agents.json", "tmp-agent-wip.json")
 
 
 def load_json(path: Path) -> object:
@@ -48,8 +50,10 @@ def read_data(file: Path) -> dict:
 
 def state_file(root: Path) -> Path:
     """Where the state is now, or where the first write puts it."""
-    file, old = root / FILE, root / OLD_FILE
-    return old if old.is_file() and not file.exists() else file
+    for name in (FILE, *OLD_FILES):
+        if (root / name).is_file():
+            return root / name
+    return root / FILE
 
 
 def replace_file(source: str, target: Path) -> None:
@@ -64,26 +68,27 @@ def replace_file(source: str, target: Path) -> None:
             time.sleep(0.1)
 
 
-def remove_data(root: Path) -> None:
-    (root / OLD_FILE).unlink(missing_ok=True)
-    file = root / FILE
-    file.unlink(missing_ok=True)
-    for folder in (file.parent, file.parent.parent):
-        if folder.is_dir() and not any(folder.iterdir()):
-            folder.rmdir()
+def remove_files(root: Path, names: tuple[str, ...]) -> None:
+    """Delete the files, and their folders once those are empty."""
+    for name in names:
+        file = root / name
+        file.unlink(missing_ok=True)
+        for folder in file.relative_to(root).parents[:-1]:
+            if (root / folder).is_dir() and not any((root / folder).iterdir()):
+                (root / folder).rmdir()
 
 
-def write_data(root: Path, sections: dict, items: list[str]) -> None:
+def write_data(root: Path, data: dict) -> None:
     file = root / FILE
-    data = {"title": "an-dr agents", "items": items, "keep": True, "schemaVersion": 1, "sections": sections}
+    data = {"title": "an-dr agents", "keep": True, **data}
     file.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=".tmp-agent-wip-", suffix=".new", dir=file.parent)
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
             json.dump(data, stream, ensure_ascii=False, indent=2)
             stream.write("\n")
         replace_file(temporary, file)
-        (root / OLD_FILE).unlink(missing_ok=True)
+        remove_files(root, OLD_FILES)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -130,15 +135,14 @@ def operate(args: argparse.Namespace) -> str | None:
             raise ValueError(f"Section '{args.section}' has no field(s) {', '.join(unknown)}; add them to the register first.")
         data = read_data(file)
         data["sections"][args.section] = value
-        items = data.get("items", []) if args.items is None else args.items
-        write_data(root, data["sections"], items)
+        write_data(root, data)
     elif args.command == "remove":
         data = read_data(file)
         data["sections"].pop(args.section, None)
         if data["sections"]:
-            write_data(root, data["sections"], data.get("items", []))
+            write_data(root, data)
         else:
-            remove_data(root)
+            remove_files(root, (FILE, *OLD_FILES))
     return None
 
 
@@ -150,7 +154,6 @@ def main() -> int:
     parser.add_argument("--owner", "-Owner")
     parser.add_argument("--reader", "-Reader")
     parser.add_argument("--json-path", "-JsonPath", type=Path)
-    parser.add_argument("--items", "-Items", nargs="*", help="with set: lines that any reader of the standard can show")
     parser.add_argument("--root", "-Root", type=Path)
     args = parser.parse_args()
     try:

@@ -38,7 +38,8 @@ def graph(root: Path) -> tuple[str, list[Skill], list[Skill], list[str], int]:
     skills = [Skill(path.parent.name, path.parent.parent.name, dependencies(path)) for path in sorted(root.glob("skills/*/*/SKILL.md"))]
     if not skills:
         raise ValueError(f"No skills found under {root}/skills/<category>/<name>/SKILL.md.")
-    known = {skill.name for skill in skills}
+    outside = sorted({path.parent.name for path in root.glob("external/*/plugins/*/skills/*/SKILL.md")})
+    known = {skill.name for skill in skills} | set(outside)
     undeclared = [skill for skill in skills if skill.dependencies is None]
     unknown = [f"{skill.name} -> {name}" for skill in skills for name in (skill.dependencies or ()) if name not in known]
     lines = ["```mermaid", "flowchart LR", "    %% diagram-budget: exempt generated reference graph of every skill"]
@@ -48,6 +49,8 @@ def graph(root: Path) -> tuple[str, list[Skill], list[Skill], list[str], int]:
         lines.append(f'    subgraph {identifier}["{title}"]')
         lines.extend(f"        {skill.name}" for skill in skills if skill.category == category)
         lines.append("    end")
+    if outside:
+        lines.extend(('    subgraph g_external["From other repositories"]', *(f"        {name}" for name in outside), "    end"))
     for skill in skills:
         valid = [name for name in (skill.dependencies or ()) if name in known]
         if valid:

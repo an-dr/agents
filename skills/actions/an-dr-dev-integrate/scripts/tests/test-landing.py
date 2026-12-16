@@ -15,7 +15,7 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 WIP_DATA_SKILL = str(SCRIPTS.parents[1] / "an-dr-ai-use-wip-data")
-STATE_FILE = ".transparent-agent/extensions/an-dr-agents.json"
+STATE_FILE = ".transparent-agent/progress.an-dr-agents.json"
 STATE = '{ "schemaVersion": 1, "sections": { "workflow": { "flow": "Vibe", "baseBranch": "dev" } } }'
 
 

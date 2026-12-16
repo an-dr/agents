@@ -1,10 +1,10 @@
-"""Derive .transparent-agent/progress.json from the workflow state.
+"""Report a running flow through the official transparent-agent skill.
 
-The file follows the Transparent Agent standard, format 1
-(https://github.com/an-dr/transparent-agent), so any tool that reads the
-standard shows a running flow. The state kept by an-dr-ai-use-wip-data is the
-source: this file is local, excluded from git, and never read back for a
-decision.
+The state kept by an-dr-ai-use-wip-data is the source. This module says what
+that state means as a task, a plan, and questions, and the skill's own script
+writes it by the Transparent Agent standard
+(https://github.com/an-dr/transparent-agent). The result is local, excluded
+from git, and never read back for a decision.
 """
 
 from __future__ import annotations
@@ -13,16 +13,15 @@ import json
 import os
 import re
 import subprocess
-import time
-from datetime import datetime, timezone
+import sys
 from pathlib import Path
 
 
 FILE = ".transparent-agent/progress.json"
+EXTENSION_FILE = ".transparent-agent/progress.an-dr-agents.json"
 PAGE = "tmp-agent-progress.html"
-FLOWS = ("Vibe", "Spec", "Supervised")
 TEXT_LIMIT = 200
-NOTES_SHOWN = 3
+EXTENSION = "an-dr-agents"
 
 # The parts of the common path around the build iterations, by stage.
 BEFORE = {"INTAKE": "Request", "DESIGN": "Design", "SPLIT": "Plan"}
@@ -49,7 +48,7 @@ APPROVALS = {
 
 
 class ProgressFileError(Exception):
-    """The progress file belongs to other work, so it is left as it is."""
+    """The work cannot be reported; the flow itself goes on."""
 
 
 def pending_approval(state: dict, flow: str) -> str | None:
@@ -64,7 +63,8 @@ def pending_approval(state: dict, flow: str) -> str | None:
 
 
 def one_line(value: object) -> str:
-    return " ".join(str(value or "").split())
+    # A leading hyphen would make the text an option of the command that takes it.
+    return " ".join(str(value or "").split()).lstrip("- ")
 
 
 def lines(value: object) -> list[str]:
@@ -120,40 +120,50 @@ def build_plan(state: dict) -> list[dict]:
 
 
 def build_progress(state: dict) -> dict:
+    """What the progress file must say, in its own field names."""
     requirements = state.get("requirements") or {}
     handoff = state.get("handoff") or {}
     questions = [item.get("text") for item in state.get("questions") or [] if item.get("status") == "open"]
     approval = pending_approval(state, state["flow"])
     waiting = lines(questions) or ([approval.capitalize()] if approval else [])
     progress = {
-        "format": 1,
         "task": first_sentence(requirements.get("goal"))
         or first_sentence(handoff.get("goal"))
         or "Goal not recorded yet",
         "doneWhen": first_sentence(requirements.get("done")),
         "state": "waiting" if waiting else "working",
-        "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "startedAt": state.get("createdAt"),
-        "workflow": state["flow"],
         "plan": build_plan(state),
         "step": None if state["flow"] == "Vibe" else STEPS.get(state.get("phase")),
         "waitingFor": waiting,
         "decisions": lines(handoff.get("decisions")),
-        "details": PAGE,
     }
     return {name: value for name, value in progress.items() if value}
 
 
-def extension_items(state: dict) -> list[str]:
-    """What the state shows any reader beside the progress file, which holds the rest."""
+def extension_items(state: dict) -> list[dict]:
+    """What a flow adds to the standard: its name, next steps, approvals given, and page."""
     handoff = state.get("handoff") or {}
-    items = [f"Next: {text}" for text in lines(handoff.get("next"))]
-    items += [f"Approved: {one_line(approval.get('gate')).removesuffix('-approved')}" for approval in state.get("approvals") or []]
-    items += [
-        f"Notebook, {one_line(entry.get('kind'))}: {one_line(entry.get('text'))}"
-        for entry in (state.get("notebook") or [])[-NOTES_SHOWN:]
-    ]
-    return [shorten(item) for item in items]
+    items = [("Flow", state["flow"])]
+    items += [("Next", text) for text in lines(handoff.get("next"))]
+    items += [("Approved", one_line(item.get("gate")).removesuffix("-approved")) for item in state.get("approvals") or []]
+    items.append(("Page", PAGE))
+    return [{"label": label, "text": shorten(text)} for label, text in items]
+
+
+class Reporter:
+    """The script of the transparent-agent skill, reached through its folder."""
+
+    def __init__(self, folder: Path, root: Path) -> None:
+        self.script = folder / "scripts" / "transparent_agent.py"
+        self.root = root
+
+    def call(self, command: str, *arguments: str) -> None:
+        result = subprocess.run(
+            [sys.executable, str(self.script), command, *arguments, "--workspace", str(self.root)],
+            capture_output=True, encoding="utf-8", errors="replace", check=False,
+        )
+        if result.returncode != 0:
+            raise ProgressFileError(result.stderr.strip() or f"transparent-agent {command} exited {result.returncode}.")
 
 
 def read_own(path: Path) -> dict | None:
@@ -164,9 +174,16 @@ def read_own(path: Path) -> dict | None:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         progress = None
-    if not isinstance(progress, dict) or progress.get("workflow") not in FLOWS or progress.get("details") != PAGE:
+    if not isinstance(progress, dict) or EXTENSION not in progress.get("extensions", []):
         raise ProgressFileError(f"{FILE} describes other work and was left unchanged; delete it once that work is over.")
     return progress
+
+
+def reported_flow(root: Path) -> str | None:
+    """The flow last shown to the user, or None when none was."""
+    path = root / EXTENSION_FILE
+    items = json.loads(path.read_text(encoding="utf-8")).get("items") or [] if path.is_file() else []
+    return next((item["text"] for item in items if isinstance(item, dict) and item.get("label") == "Flow"), None)
 
 
 def exclude_from_git(root: Path, entry: str) -> None:
@@ -185,42 +202,53 @@ def exclude_from_git(root: Path, entry: str) -> None:
         stream.write(("" if not text or text.endswith("\n") else os.linesep) + entry + os.linesep)
 
 
-def replace_file(source: Path, target: Path) -> None:
-    # Windows refuses to replace a file while a reader or a scanner holds it.
-    for attempt in range(10):
-        try:
-            os.replace(source, target)
-            return
-        except PermissionError:
-            if attempt == 9:
-                raise
-            time.sleep(0.1)
-
-
-def update(root: Path, state: dict | None) -> None:
-    """Write the file for a running flow; remove it when none runs."""
-    path = root / FILE
+def update(root: Path, state: dict | None, skill: Path) -> None:
+    """Report a running flow; end the report when none runs."""
+    reporter = Reporter(skill, root)
     if state is None or state.get("finishedAt"):
         try:
-            if read_own(path) is None:
-                return
+            if read_own(root / FILE) is not None:
+                reporter.call("finish")
         except ProgressFileError:
-            return
-        path.unlink()
-        if not any(path.parent.iterdir()):
-            path.parent.rmdir()
+            pass
         return
 
-    old = read_own(path)
-    progress = build_progress(state)
-    # The standard's own script may name the agent in the same flow's file.
-    if old and old.get("startedAt") == progress.get("startedAt"):
-        progress.update({"agent": old["agent"]} if old.get("agent") else {})
-    exclude_from_git(root, f"/{FILE}")
-    path.parent.mkdir(exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    try:
-        temporary.write_text(json.dumps(progress, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-        replace_file(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    if not (root / EXTENSION_FILE).is_file():
+        return  # the state is in an older place until its next change, so no report could be told to be this flow's
+    old = read_own(root / FILE)
+    new = build_progress(state)
+    if reported_flow(root) not in (None, state["flow"]):
+        old = None  # another flow's report, so this one starts afresh
+    plan = plan_arguments(new["plan"])
+    facts = ["--task", new["task"], *plan]
+    for option, name in (("--done-when", "doneWhen"), ("--step", "step")):
+        facts += [option, new[name]] if name in new else []
+    if old is None:
+        # Every flow's instructions already lead to its progress, and its clean-tree
+        # checks would trip over a changed AGENTS.md. Replacing is safe: the file
+        # is this flow's own, or there is none.
+        reporter.call("start", *facts, "--no-section", "--replace")
+    elif new["state"] == "working" or any(old.get(name) != new.get(name) for name in ("task", "doneWhen", "plan", "step")):
+        reporter.call("update", *facts)
+    if (old or {}).get("decisions", []) != new.get("decisions", []):
+        reporter.call("decide", "--replace", *new.get("decisions", []))
+    extend(reporter, state)
+    if new["state"] == "waiting":
+        reporter.call("wait", *new["waitingFor"])
+
+
+def plan_arguments(plan: list[dict]) -> list[str]:
+    """The plan as the script takes it: what is done, then what is left, the current part first."""
+    names = {state: [part["name"] for part in plan if part["state"] == state] for state in ("done", "current", "next")}
+    return ["--done", *names["done"], "--plan", *names["current"], *names["next"]]
+
+
+def extend(reporter: Reporter, state: dict) -> None:
+    """Show the flow's own lines, in the state file."""
+    path = reporter.root / EXTENSION_FILE
+    items = extension_items(state)
+    listed = EXTENSION in json.loads((reporter.root / FILE).read_text(encoding="utf-8")).get("extensions", [])
+    if listed and json.loads(path.read_text(encoding="utf-8")).get("items") == items:
+        return
+    labelled = [argument for item in items for argument in ("--labelled", item["label"], item["text"])]
+    reporter.call("extend", EXTENSION, *labelled)
