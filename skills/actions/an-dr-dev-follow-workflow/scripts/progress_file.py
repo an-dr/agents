@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,7 +19,6 @@ from pathlib import Path
 FILE = ".transparent-agent/progress.json"
 EXTENSION_FILE = ".transparent-agent/progress.an-dr-agents.json"
 PAGE = "tmp-agent-progress.html"
-TEXT_LIMIT = 200
 EXTENSION = "an-dr-agents"
 
 # The parts of the common path around the build iterations, by stage.
@@ -72,15 +70,9 @@ def lines(value: object) -> list[str]:
     return [text for text in map(one_line, values) if text]
 
 
-def first_sentence(value: object) -> str:
-    text = one_line(value[0] if isinstance(value, list) and value else value)
-    return shorten(re.split(r"(?<=[.!?]) (?=[A-Z])", text, maxsplit=1)[0])
-
-
-def shorten(text: str) -> str:
-    if len(text) > TEXT_LIMIT:
-        text = text[:TEXT_LIMIT].rsplit(" ", 1)[0].rstrip(",;:") + "…"
-    return text
+def whole(value: object) -> str:
+    """All of it: an agent that takes the work over reads nothing else."""
+    return " ".join(lines(value))
 
 
 def build_plan(state: dict) -> list[dict]:
@@ -127,10 +119,10 @@ def build_progress(state: dict) -> dict:
     approval = pending_approval(state, state["flow"])
     waiting = lines(questions) or ([approval.capitalize()] if approval else [])
     progress = {
-        "task": first_sentence(requirements.get("goal"))
-        or first_sentence(handoff.get("goal"))
+        "task": whole(requirements.get("goal"))
+        or whole(handoff.get("goal"))
         or "Goal not recorded yet",
-        "doneWhen": first_sentence(requirements.get("done")),
+        "doneWhen": whole(requirements.get("done")),
         "state": "waiting" if waiting else "working",
         "plan": build_plan(state),
         "step": None if state["flow"] == "Vibe" else STEPS.get(state.get("phase")),
@@ -147,7 +139,7 @@ def extension_items(state: dict) -> list[dict]:
     items += [("Next", text) for text in lines(handoff.get("next"))]
     items += [("Approved", one_line(item.get("gate")).removesuffix("-approved")) for item in state.get("approvals") or []]
     items.append(("Page", PAGE))
-    return [{"label": label, "text": shorten(text)} for label, text in items]
+    return [{"label": label, "text": text} for label, text in items]
 
 
 class Reporter:

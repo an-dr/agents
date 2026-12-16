@@ -85,7 +85,7 @@ class FormatTests(unittest.TestCase):
         state["approvals"] = [{"gate": "step-approved", "incrementId": "a"}]
         self.assertEqual(progress_file.build_progress(state)["waitingFor"], ["Approve this build iteration"])
 
-    def test_long_texts_become_one_short_line(self) -> None:
+    def test_long_texts_stay_whole_on_one_line(self) -> None:
         state = flow_state(
             "Spec",
             "BUILD",
@@ -93,8 +93,8 @@ class FormatTests(unittest.TestCase):
             handoff={"decisions": ["Copy\nfiles", " "]},
         )
         progress = progress_file.build_progress(state)
-        self.assertEqual(progress["task"], "Add a window, e.g. for setup.")
-        self.assertLessEqual(len(progress["doneWhen"]), progress_file.TEXT_LIMIT + 1)
+        self.assertEqual(progress["task"], "Add a window, e.g. for setup. More detail.")
+        self.assertEqual(progress["doneWhen"], " ".join(["word"] * 100))
         self.assertEqual(progress["decisions"], ["Copy files"])
 
 
