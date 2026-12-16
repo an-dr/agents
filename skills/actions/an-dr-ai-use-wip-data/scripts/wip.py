@@ -77,7 +77,7 @@ def write_data(root: Path, sections: dict, items: list[str]) -> None:
     file = root / FILE
     data = {"title": "an-dr agents", "items": items, "keep": True, "schemaVersion": 1, "sections": sections}
     file.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(prefix=".tmp-agent-wip-", suffix=".json", dir=file.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix=".tmp-agent-wip-", suffix=".new", dir=file.parent)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
             json.dump(data, stream, ensure_ascii=False, indent=2)
