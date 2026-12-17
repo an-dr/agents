@@ -28,11 +28,11 @@ Read the delivered diff, commits, intake requests or brief, touched ADRs and arc
 
 1. Summary: what changed and why in a few sentences, the rules or constraints that shaped the choices, and the commits, versions, or tags covered.
 1. Requests: each requested item with status (done, partial, not done) and reason.
+1. Features: per feature added, changed, or fixed, marked as such: one sentence on what it gives the user, then what the user can now do, one bullet each, in product terms; end with one line naming the components it lives in, linked. Written so a reader knows the product without reading code; no function lists.
 1. Architecture: the layers or boundaries the change works within, as a diagram.
 1. Dependency graph: every affected component and its edges after the change; new, changed, and unchanged visually distinct, with a legend.
-1. New blocks: per new component, its responsibility in one sentence, why it sits there, a flow or sequence diagram, and its consumers; its objects belong under Features.
+1. New blocks: per new component, its responsibility in one sentence, why it sits there, a flow or sequence diagram, its consumers, and its public interface only when the reader needs it.
 1. Upgraded blocks: per changed component, before, now, and why.
-1. Features: per feature the change adds, one sentence on what it does; its main objects, each with its purpose and a link to its file; then what it can do, one bullet per ability, each naming the files or package that implement it. Bullets, not tables; tests and private helpers stay out.
 1. Decisions: every choice the plan left open or the work departed from, with the reason.
 1. Verification: what was checked and the result, what was not verified, known limitations.
 1. Open items: follow-up work and next commands, such as a pending push.
