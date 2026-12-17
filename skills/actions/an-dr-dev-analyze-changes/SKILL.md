@@ -30,8 +30,9 @@ Read the delivered diff, commits, intake requests or brief, touched ADRs and arc
 1. Requests: each requested item with status (done, partial, not done) and reason.
 1. Architecture: the layers or boundaries the change works within, as a diagram.
 1. Dependency graph: every affected component and its edges after the change; new, changed, and unchanged visually distinct, with a legend.
-1. New blocks: per new component, its responsibility in one sentence, why it sits there, a flow or sequence diagram, its consumers, and its public interface only when the reader needs it.
+1. New blocks: per new component, its responsibility in one sentence, why it sits there, a flow or sequence diagram, and its consumers; its functions belong in the interface map.
 1. Upgraded blocks: per changed component, before, now, and why.
+1. Interface map: every public function, type, command, and message the change adds or changes, grouped by the package that implements it, each with a link to its file and a one-line purpose; entry points (messages, commands, actions) map to the functions they call. Tests and private helpers stay out.
 1. Decisions: every choice the plan left open or the work departed from, with the reason.
 1. Verification: what was checked and the result, what was not verified, known limitations.
 1. Open items: follow-up work and next commands, such as a pending push.
