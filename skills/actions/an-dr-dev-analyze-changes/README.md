@@ -16,6 +16,7 @@ The report is built only from evidence: the diff, the commits, the intake reques
 | ---------------- | ------------------------------------------------------------ |
 | Summary          | what changed and why, the constraints that shaped it         |
 | Requests         | each requested item: done, partial, or not done              |
+| Features         | what each added or changed feature lets the user do          |
 | Architecture     | the layers the change works within, as a diagram             |
 | Dependency graph | affected components, new and changed ones marked             |
 | New blocks       | per new component: responsibility, placement, a flow diagram |
