@@ -20,7 +20,7 @@ The report is built only from evidence: the diff, the commits, the intake reques
 | Dependency graph | affected components, new and changed ones marked             |
 | New blocks       | per new component: responsibility, placement, a flow diagram |
 | Upgraded blocks  | before, now, and why                                         |
-| Interface map    | public functions by implementing package, linked to files    |
+| Features         | per feature: main objects and abilities, linked to files     |
 | Decisions        | choices the plan left open, with reasons                     |
 | Verification     | what was checked, what was not, known limits                 |
 | Open items       | follow-up work and next commands                             |
