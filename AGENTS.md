@@ -24,7 +24,7 @@ Every flow walks Request → Design → Plan → build iterations → Approval �
 
 - **Request** — distil the user's ask into four facts: problem, constraints, definition of done, and exclusions. Never invent a missing one.
 - **Design** — the approach; `an-dr-dev-write-specification` first when the work is new, `an-dr-dev-design` for a decision deeper than a quick pick.
-- **Plan** — cut the design into build iterations, each a part that can be documented, verified, and committed on its own.
+- **Plan** — cut the design into build iterations, each a part that can be documented, verified, and committed on its own, within `an-dr-convention-commit`.
 - **Implement** — the part's documentation with `an-dr-dev-write-documentation`, then its code with `an-dr-dev-implement-code`, on a work branch made from the base and named by `an-dr-convention-branch-name`.
 - **Verify** — `an-dr-dev-test` for the changed code and `an-dr-dev-review` for the diff; fix the findings.
 - **Commit** — through `an-dr-git-modify-history`; push the work branch automatically.
@@ -35,11 +35,11 @@ Flows don't integrate. `an-dr-dev-integrate` lands a branch only when the user a
 
 ## What each flow adds
 
-| Flow       | Additional approvals                              | Additional rules                                                                                                                                                 |
-| ---------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vibe       | —                                                 | —                                                                                                                                                                |
-| Spec       | design                                            | —                                                                                                                                                                |
-| Supervised | request scope, design, plan, each build iteration | the user explains the design and the agent polishes it; each build iteration is committed only after its approval; iterations of about 300 changed lines or less |
+| Flow       | Additional approvals                              | Additional rules                                                                                                  |
+| ---------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Vibe       | —                                                 | —                                                                                                                 |
+| Spec       | design                                            | —                                                                                                                 |
+| Supervised | request scope, design, plan, each build iteration | the user explains the design and the agent polishes it; each build iteration is committed only after its approval |
 
 Every flow ends with the result approved. An approval is the user's reply to what it approves, in their own words: judge whether it approves, asks for changes, or neither, and when unsure ask one `an-dr-ai-use-user-interface` confirmation. Record it with the controller's `approve -Gate <gate> -Note '<their words>'`; the gates are `scope-approved`, `design-approved`, `plan-approved`, `step-approved`, and `result-approved`.
 
@@ -60,6 +60,18 @@ The `an-dr-dev-follow-workflow` skill owns transitions, gates, iteration state, 
 
 While progress exists, begin every response with the controller's emitted workflow status tables, exactly as their `user-output` markers require.
 
+## Human-friendly commits
+
+Every commit and build iteration is one a person can review, by `an-dr-convention-commit`, in every flow and outside one: one clear purpose, and at most 1000 changed lines. Plan, split, and regroup to stay within it. The size limits come from published review guidance, named in its README.
+
+## Clean, not minimal
+
+The goal is a clean, consistent result, not the smallest diff.
+
+- A change is as large as that result needs. A new point, principle, or piece of information, or a change to code, can make callers, names, tests, documentation, or a decision elsewhere wrong: follow the chain and fix every affected place in the same change. Never deliver a minimal additive change that leaves the rest contradicting it.
+- Stop where the logic is consistent again. Do not rewrite code the change does not make wrong, and do not refactor for taste.
+- When the chain leads past `an-dr-convention-commit` or outside the request, propose the rest as a build iteration or report it as follow-up work.
+
 ## Talking to the user
 
 Every table, question, choice, confirmation, and reading of the user's answer follows `an-dr-ai-use-user-interface`, in every flow and every skill: the host's own question UI first, its text form only when the host has none. A skill that asks the user something asks it that way, whether or not it names `an-dr-ai-use-user-interface`.
@@ -68,10 +80,9 @@ Every table, question, choice, confirmation, and reading of the user's answer fo
 
 - Every code delivery begins with 3–5 sentences explaining what changed, why this approach was used, and what was deliberately left out.
 - Write every deliverable for a reader who has the repository but not the conversation: state the current state, and never refer to the plan, build iterations, approvals, or earlier versions unless that process is its subject (a commit message, a changelog, a change report).
-- Do not expand scope silently: propose new work as a build iteration, or report it as follow-up work.
+- Do not expand scope silently: propose new work as a build iteration, or report it as follow-up work. Following a change's consequences to a clean result is not expanding scope (Clean, not minimal).
 - When the user rejects output, redo the delivery from its explanation rather than layering a patch over the rejected approach.
 - End a big change with the `an-dr-dev-analyze-changes` HTML report: a Spec or Supervised flow, or any delivery that adds a component, adds an ADR, or changes the architecture. End every other code delivery with a one-line offer to produce it.
-- A new point, principle, or piece of information can affect the whole document or change. Revise every affected place so the result stays consistent and correct; never deliver a minimal additive change that leaves the rest contradicting it.
 - Push back on workarounds. If no clean solution exists, explain the compromise and let the user decide.
 
 ## Kaizen: fix the cause, not just the symptom

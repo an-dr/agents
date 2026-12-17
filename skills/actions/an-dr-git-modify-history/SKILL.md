@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "3.0.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-convention-commit-message
+  an-dr.dependencies: an-dr-convention-commit
 ---
 
 # Modify history
 
-Defers: the message format and its checker to `an-dr-convention-commit-message`.
+Defers: the message format and its checker to `an-dr-convention-commit`.
 
 ## When to use which section
 
@@ -33,6 +33,7 @@ Unpushed commits are `git log --oneline @{u}..HEAD`; without an upstream, the me
 - Merge small commits in the same area into one commit that names each change as a Changes entry.
 - Keep unrelated concerns apart; a formatting-only change and a mechanical rename stay their own commits.
 - A commit is too small when it cannot be understood or reverted on its own.
+- Every regrouped commit stays within `an-dr-convention-commit`: never merge past its commit limit, and split a commit over it.
 - Never rewrite a commit pushed to any other branch. Each regrouped commit's message goes through Commit's checker.
 
 ## Commit
@@ -45,7 +46,7 @@ Unpushed commits are `git log --oneline @{u}..HEAD`; without an upstream, the me
 ```sh
 python <skill>/scripts/new-commit.py \
     --type fix --scope ci \
-    --commit-message-skill <an-dr-convention-commit-message> \
+    --commit-message-skill <an-dr-convention-commit> \
     --summary 'comma-separate cargo install --features on win-arm64' \
     'cargo took only env_logger from --features, making structopt a package' \
     'shell:true joins argv with unquoted spaces, splitting the value in two'
@@ -63,7 +64,7 @@ Run only before a first release or on an unpushed branch; rewriting published hi
 1. Find what breaks the format; changes nothing:
 
 ```sh
-python <skill>/scripts/check-history.py --commit-message-skill <an-dr-convention-commit-message> [--range <rev>] [--from-root] [--failing-only]
+python <skill>/scripts/check-history.py --commit-message-skill <an-dr-convention-commit> [--range <rev>] [--from-root] [--failing-only]
 ```
 
 Default range: merge base with the default branch to `HEAD`; refuses to guess a range while the default branch is checked out.
@@ -72,7 +73,7 @@ Default range: merge base with the default branch to `HEAD`; refuses to guess a 
 3. Apply the replacements:
 
 ```sh
-python <skill>/scripts/rewrite-messages.py --message-directory <directory> --commit-message-skill <an-dr-convention-commit-message> [--range <rev>] [--from-root]
+python <skill>/scripts/rewrite-messages.py --message-directory <directory> --commit-message-skill <an-dr-convention-commit> [--range <rev>] [--from-root]
 ```
 
 Validates every replacement before writing any commit, so a violation aborts with history untouched. Records a backup ref under `refs/backup/an-dr-git-modify-history/`, preserves author and committer identity and dates, and aborts when the rewritten tip's tree differs from the old one.
@@ -90,8 +91,8 @@ Rewrites every commit after the merge base with `<base>` without paths whose nam
 ## Check an existing message
 
 ```sh
-python <an-dr-convention-commit-message>/scripts/check-message.py --path <file>
-python <an-dr-convention-commit-message>/scripts/check-message.py --commit HEAD
+python <an-dr-convention-commit>/scripts/check-message.py --path <file>
+python <an-dr-convention-commit>/scripts/check-message.py --commit HEAD
 ```
 
 Exits non-zero on a violation and prints length warnings; relay both to the user.

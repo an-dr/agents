@@ -10,7 +10,7 @@ It cannot see the conversation, so pass:
 
 - the staged diff, or the instruction to run `git diff --staged` itself;
 - why the change was needed, when neither the subject nor the diff tells it;
-- the scope list from the host's root `AGENTS.md`, and the convention `an-dr-convention-commit-message`.
+- the scope list from the host's root `AGENTS.md`, and the convention `an-dr-convention-commit`.
 
 ## Return
 

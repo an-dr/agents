@@ -1,21 +1,46 @@
 ---
-name: an-dr-convention-commit-message
-description: The commit message format when the host repository has no clear style of its own — Conventional Commits narrowed to a typed subject, an optional body of Problem, Changes, and Trade-offs sections, footers, no Markdown, and no AI attribution. Use when composing, reviewing, or rewriting any commit message; check-message.py in this skill enforces it.
+name: an-dr-convention-commit
+description: A commit a person can review — one clear purpose, at most 1000 changed lines, and an informative, concise message in Conventional Commits narrowed to a typed subject and an optional Problem, Changes, and Trade-offs body, with no Markdown and no AI attribution. Use when planning, splitting, composing, reviewing, or rewriting commits and their messages; check-message.py in this skill enforces the message.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
-  version: "2.0.0"
+  version: "3.0.0"
   an-dr.type: convention
   an-dr.dependencies: PROHIBITED
 ---
 
-# Convention: commit message
+# Convention: commit
+
+The main principle: a commit is human-friendly. It is written for the person who reviews it now and the one who reads it in the history later, and everything below follows from that.
+
+## Principles
+
+- **Reviewable by a person.** One reader can go through it in a sitting and still find its defects.
+- **One clear purpose.** It solves one problem or adds one thing, and the subject can say which; two purposes are two commits.
+- **Informative and concise.** The message says what the diff cannot, and nothing the diff already shows.
+
+## Size
+
+Size is counted in changed lines: added plus deleted, without generated files, lock files, vendored code, and recorded fixtures.
+
+| Changed lines | Meaning                    |
+| ------------- | -------------------------- |
+| up to 100     | easy to review; the target |
+| 101 to 400    | reviewable in one sitting  |
+| 401 to 1000   | review finds fewer defects |
+| over 1000     | too large to review        |
+
+- 1000 changed lines is the maximum for a commit; a commit is split long before it when the parts stay coherent, and each part builds and passes its tests.
+- One mechanical change that cannot be split, such as a rename, a formatter run, or generated code, is exempt as a commit of its own, and its message says so.
+- Lines are a rough measure: a change spread over many files is harder to review than its count says.
+
+## Message
 
 Base: [Conventional Commits](https://www.conventionalcommits.org/en/about/); anything not narrowed here stays as the spec defines it.
 
-## Precedence
+## Message precedence
 
-- The host repository's own message style wins when its history shows a clear one that differs from this format.
+- The host repository's own message style wins over this message format when its history shows a clear one that differs from this format.
 - Otherwise this format applies, and `check-message.py` enforces it.
 - Attribution holds in both cases.
 

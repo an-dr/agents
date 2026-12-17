@@ -6,7 +6,7 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.0.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-files-find-destination
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-convention-commit an-dr-files-find-destination
   an-dr.artifact.kind: code-review
   an-dr.artifact.pin-latest: true
 ---
@@ -28,6 +28,8 @@ Defers: structure and dependencies to `an-dr-concept-clean-dependencies` and `an
 - Order: defects, security, structure, ergonomics, host conventions, modernization.
 - Every finding: tight file location and concrete recommendation.
 - Report defects, scope errors, missing tests or docs; not writing preferences or taste.
+- A commit over the size of `an-dr-convention-commit`, or with more than one purpose, is a structure finding naming how to split it.
+- A change that leaves callers, names, tests, or documentation it made wrong is a finding; so is rewriting code the change did not make wrong.
 - Host conventions override general preferences.
 - For ergonomics, reader cost, and architecture findings, read [references/checklist.md](references/checklist.md).
 
