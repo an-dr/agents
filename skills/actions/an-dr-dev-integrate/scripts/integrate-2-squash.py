@@ -9,6 +9,7 @@ from integrate_common import (
     assert_ancestor,
     assert_clean_tree,
     assert_feature_branch,
+    assert_squash_reviewable,
     check_message,
     DO_NOT_MERGE,
     Failure,
@@ -34,6 +35,7 @@ def main() -> int:
             raise Failure(f"The branch ends in {DO_NOT_MERGE} commits; run integrate-3-rebase.py to drop them first.")
         git("rev-parse", "--verify", f"{args.hash}^{{commit}}")
         assert_ancestor(args.hash, "HEAD")
+        assert_squash_reviewable(args.hash)
 
         # The squashed commit is delivered history, so it obeys the commit message format.
         if check_message(args.commit_message_skill, args.message, "Squash message check:"):

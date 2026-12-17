@@ -33,6 +33,7 @@ Only when the request path is unavailable, and after saying what is missing. Bef
 - Ask every time, as the first step, before a rebase or any history change; never answer it yourself.
 - Approval to integrate is not a mode choice; the last mode used is not a default.
 - One `an-dr-ai-use-user-interface` question, the three local modes as options (`Commits`, `Regroup`, `Squash`), no recommendation; wait for the answer.
+- Run `check-squash-size.py` first; when it fails, leave `Squash` out of the options and say the branch is too large to land as one commit.
 
 ## Run the steps
 

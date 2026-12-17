@@ -20,6 +20,11 @@ DO_NOT_MERGE = "DO-NOT-MERGE:"
 REVERT_SUBJECT = re.compile(r'^(Revert "|revert(\([^)]*\))?!?: )')
 REVERT_BODY = re.compile(r"^This reverts commit [0-9a-f]{7,}", re.M)
 EXCLUDE_TMP = tuple(spec.replace(":(glob)", ":(exclude,glob)") for spec in TMP_PATHSPEC)
+# The most changed lines one commit may hold under an-dr-convention-commit. A squash
+# writes one commit, so the whole branch must fit; lock files are not counted.
+MAX_COMMIT_LINES = 1000
+EXCLUDE_LOCK_FILES = tuple(f":(exclude,glob)**/{name}" for name in (
+    "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "Cargo.lock", "poetry.lock", "uv.lock", "go.sum", "*.lock"))
 
 
 class Failure(Exception):
@@ -156,6 +161,27 @@ def squash_point(base: str) -> str:
     if not point:
         raise Failure(f"Cannot locate the merge base of 'origin/{base}' and HEAD.")
     return point
+
+
+def squash_size(point: str) -> int:
+    """Count the changed lines one commit squashing point..HEAD would hold, without work and lock files."""
+    output = git("diff", "--numstat", point, "HEAD", "--", ".", *EXCLUDE_TMP, *EXCLUDE_LOCK_FILES)
+    total = 0
+    for line in output.splitlines():
+        added, deleted, _ = line.split("\t", 2)
+        # Binary files show "-"; they have no lines to read.
+        total += (int(added) if added.isdigit() else 0) + (int(deleted) if deleted.isdigit() else 0)
+    return total
+
+
+def assert_squash_reviewable(point: str) -> None:
+    """Refuse a squash whose one commit would be too large for a person to review."""
+    size = squash_size(point)
+    if size > MAX_COMMIT_LINES:
+        raise Failure(
+            f"A squash would land one commit of {size} changed lines, over the {MAX_COMMIT_LINES}-line maximum "
+            "of an-dr-convention-commit. Land the branch as reviewable commits instead: Commits, Regroup, "
+            "or the platform's rebase or merge method.")
 
 
 def check_message(commit_message_skill: str, message: str, label: str) -> int:

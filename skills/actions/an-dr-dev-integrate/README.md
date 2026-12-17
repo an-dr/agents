@@ -22,6 +22,7 @@ flowchart TD
 
 - **Review in the request.** Your comments sit on the lines they discuss. The agent answers each thread and resolves the ones it fixed. While the request is open it only adds commits, so your threads never go stale.
 - **Merge method.** The request merges the way the repository is configured. GitLab applies its project setting. GitHub has no single default, so if several methods are allowed, the agent asks which one.
+- **No oversized squash.** A squash lands the whole branch as one commit, so it is refused, on a pull request and locally, when that commit would exceed the 1000 changed lines a person can review under `an-dr-convention-commit`.
 - **Local fallback.** Without a platform, the agent rebases and asks you each time whether to keep every commit, regroup them into a few, or squash into one. It never adds a merge commit locally.
 - **Any branch, no work files.** The `DO-NOT-MERGE:` commits at the tip are dropped and no other commit changes. A branch with a revert, a `DO-NOT-MERGE:` commit below work, or a work file in a commit that lands is refused.
 
