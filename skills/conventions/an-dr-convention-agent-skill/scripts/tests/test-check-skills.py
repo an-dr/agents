@@ -91,7 +91,7 @@ class SkillChecksTests(unittest.TestCase):
         self.assert_problem("has no '## Violations' section")
 
     def test_examples_not_last(self) -> None:
-        self.append("skills/conventions/an-dr-convention-commit-message/SKILL.md", "\n## Afterword\n\nNone.\n")
+        self.append("skills/conventions/an-dr-convention-commit/SKILL.md", "\n## Afterword\n\nNone.\n")
         self.assert_problem("'## Examples' must be the last section")
 
     def test_over_the_token_budget_warns(self) -> None:

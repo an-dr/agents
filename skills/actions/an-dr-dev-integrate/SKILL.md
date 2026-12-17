@@ -7,12 +7,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "5.0.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-ai-use-wip-data an-dr-convention-commit-message an-dr-convention-pull-request an-dr-git-modify-history
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-ai-use-wip-data an-dr-convention-commit an-dr-convention-pull-request an-dr-git-modify-history
 ---
 
 # Integrate
 
-Defers: questions to `an-dr-ai-use-user-interface`; the state to `an-dr-ai-use-wip-data`; messages to `an-dr-git-modify-history`, checked by `an-dr-convention-commit-message`.
+Defers: questions to `an-dr-ai-use-user-interface`; the state to `an-dr-ai-use-wip-data`; messages to `an-dr-git-modify-history`, checked by `an-dr-convention-commit`.
 
 ## When it runs
 
@@ -36,15 +36,15 @@ Only when the request path is unavailable, and after saying what is missing. Bef
 
 ## Run the steps
 
-Scripts are in `<skill>/scripts/`; each exits non-zero on failure. `<an-dr-convention-commit-message>` and `<an-dr-ai-use-wip-data>` are those skills' folders, wherever they were loaded from; scripts take them as parameters instead of guessing. Every step also takes `--wip-data-skill <an-dr-ai-use-wip-data>`, left out of the table.
+Scripts are in `<skill>/scripts/`; each exits non-zero on failure. `<an-dr-convention-commit>` and `<an-dr-ai-use-wip-data>` are those skills' folders, wherever they were loaded from; scripts take them as parameters instead of guessing. Every step also takes `--wip-data-skill <an-dr-ai-use-wip-data>`, left out of the table.
 
 | Step                                  | Command                                                                                                                                                                           |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1 — check state                       | `python integrate-1-check.py [--base-branch <name>]`                                                                                                                              |
-| 2 — squash commits (optional)         | `python integrate-2-squash.py --hash <hash> --message '<msg>' --commit-message-skill <an-dr-convention-commit-message> [--base-branch <name>]`                                    |
-| 2 — regroup commits (`Regroup` only)  | `python integrate-2-regroup.py --plan <plan.json> --commit-message-skill <an-dr-convention-commit-message> [--base-branch <name>]`                                                |
+| 2 — squash commits (optional)         | `python integrate-2-squash.py --hash <hash> --message '<msg>' --commit-message-skill <an-dr-convention-commit> [--base-branch <name>]`                                    |
+| 2 — regroup commits (`Regroup` only)  | `python integrate-2-regroup.py --plan <plan.json> --commit-message-skill <an-dr-convention-commit> [--base-branch <name>]`                                                |
 | 3 — rebase                            | `python integrate-3-rebase.py [--base-branch <name>]`                                                                                                                             |
-| 4 — finish                            | `python integrate-4-finish.py --mode <Commits\|Squash\|Request\|RebaseMerge> [--message '<msg>' --commit-message-skill <an-dr-convention-commit-message>] [--base-branch <name>]` |
+| 4 — finish                            | `python integrate-4-finish.py --mode <Commits\|Squash\|Request\|RebaseMerge> [--message '<msg>' --commit-message-skill <an-dr-convention-commit>] [--base-branch <name>]` |
 | 5 — rebase-merge (`RebaseMerge` only) | `python integrate-5-rebase-merge.py --tested-commit <sha> [--base-branch <name>]`                                                                                                 |
 
 1. Run step 1. Check the recent log for WIP commits and the base-to-HEAD log for topic commits.
@@ -58,7 +58,7 @@ Scripts are in `<skill>/scripts/`; each exits non-zero on failure. `<an-dr-conve
 
 ## Interactive script
 
-For a human: `python <skill>/scripts/integrate.py --commit-message-skill <an-dr-convention-commit-message> --wip-data-skill <an-dr-ai-use-wip-data>`; it asks the mode and refuses to proceed without an answer.
+For a human: `python <skill>/scripts/integrate.py --commit-message-skill <an-dr-convention-commit> --wip-data-skill <an-dr-ai-use-wip-data>`; it asks the mode and refuses to proceed without an answer.
 
 ## Rules
 

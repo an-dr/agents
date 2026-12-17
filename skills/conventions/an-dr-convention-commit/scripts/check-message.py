@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-# --- Copied helpers, owned by an-dr-convention-commit-message -------------------
+# --- Copied helpers, owned by an-dr-convention-commit -------------------
 # These were the GitCommit.Format.psm1 module. They stay in this file as a copy this
 # skill owns, so the checker installs alone; a caller needing more runs this script.
 

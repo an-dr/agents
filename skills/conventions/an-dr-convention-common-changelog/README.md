@@ -35,4 +35,4 @@ Release notes a user can scan, where every line leads to the commit behind it, a
 
 ## Related skills
 
-- [an-dr-convention-commit-message](../an-dr-convention-commit-message/README.md) — the commits the entries reference.
+- [an-dr-convention-commit](../an-dr-convention-commit/README.md) — the commits the entries reference.

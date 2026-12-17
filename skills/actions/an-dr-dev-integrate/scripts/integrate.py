@@ -17,7 +17,7 @@ from integrate_common import (
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--commit-message-skill", "-CommitMessageSkill", required=True, help="folder of the an-dr-convention-commit-message skill")
+    parser.add_argument("--commit-message-skill", "-CommitMessageSkill", required=True, help="folder of the an-dr-convention-commit skill")
     parser.add_argument("--base-branch", "-BaseBranch", default="", help="base branch (default: the branch the work started from)")
     parser.add_argument("--wip-data-skill", "-WipDataSkill", required=True, help="folder of the an-dr-ai-use-wip-data skill")
     args = parser.parse_args()

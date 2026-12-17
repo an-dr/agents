@@ -31,5 +31,5 @@ Requests a reviewer can scan top-down, and titles that merge as clean commits.
 
 ## Related skills
 
-- [an-dr-convention-commit-message](../an-dr-convention-commit-message/README.md) — the subject format the title follows.
+- [an-dr-convention-commit](../an-dr-convention-commit/README.md) — the subject format the title follows.
 - [an-dr-dev-integrate](../../actions/an-dr-dev-integrate/README.md) — opens requests in this format.

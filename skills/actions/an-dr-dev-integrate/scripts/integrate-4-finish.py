@@ -70,7 +70,7 @@ def main() -> int:
     parser.add_argument("--message", "-Message", default="", help="subject of the collapsed commit (Squash, Request)")
     parser.add_argument("--base-branch", "-BaseBranch", default="", help="base branch (default: the branch the work started from)")
     parser.add_argument("--wip-data-skill", "-WipDataSkill", required=True, help="folder of the an-dr-ai-use-wip-data skill")
-    parser.add_argument("--commit-message-skill", "-CommitMessageSkill", default="", help="folder of the an-dr-convention-commit-message skill, required by Squash and Request")
+    parser.add_argument("--commit-message-skill", "-CommitMessageSkill", default="", help="folder of the an-dr-convention-commit skill, required by Squash and Request")
     args = parser.parse_args()
     try:
         base = resolve_base(args.base_branch, args.wip_data_skill)

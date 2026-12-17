@@ -17,4 +17,4 @@ Branch names that match the repository they live in, and a predictable default w
 
 ## Related skills
 
-- [an-dr-convention-commit-message](../an-dr-convention-commit-message/README.md) — the same precedence for commit messages.
+- [an-dr-convention-commit](../an-dr-convention-commit/README.md) — the same precedence for commit messages.

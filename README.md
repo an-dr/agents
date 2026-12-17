@@ -27,6 +27,7 @@ Unseen decisions are the risk in AI development. This repository lets you choose
     - [🧭 How the flows work](#-how-the-flows-work)
         - [One path for every flow](#one-path-for-every-flow)
         - [What each flow adds](#what-each-flow-adds)
+        - [Commits and scope](#commits-and-scope)
     - [✨ Features](#-features)
     - [🔧 Configuration](#-configuration)
     - [📦 Releases](#-releases)
@@ -162,11 +163,19 @@ Rules that hold in every flow:
 
 Each flow is the common path above with these additions:
 
-| Flow       | Additional approvals                                            | Additional rules                                                                                                                                           |
-| ---------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vibe       | —                                                               | —                                                                                                                                                          |
-| Spec       | • Design                                                        | —                                                                                                                                                          |
-| Supervised | • Request scope<br>• Design<br>• Plan<br>• Each build iteration | • You explain the design; the agent polishes it<br>• Each build iteration is committed only after your approval<br>• Iterations of about 300 lines or less |
+| Flow       | Additional approvals                                            | Additional rules                                                                                                |
+| ---------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Vibe       | —                                                               | —                                                                                                               |
+| Spec       | • Design                                                        | —                                                                                                               |
+| Supervised | • Request scope<br>• Design<br>• Plan<br>• Each build iteration | • You explain the design; the agent polishes it<br>• Each build iteration is committed only after your approval |
+
+### Commits and scope
+
+Two rules hold in every flow, and outside one. [AGENTS.md](AGENTS.md#human-friendly-commits) states them; planning, regrouping, and review apply them.
+
+**Human-friendly commits.** Every commit is one a person can review: one clear purpose, at most 1000 changed lines with 100 as the target, and an informative, concise message. The sizes come from [Google's Engineering Practices](https://google.github.io/eng-practices/review/developer/small-cls.html) and [SmartBear's study of a Cisco team](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/); [an-dr-convention-commit](skills/conventions/an-dr-convention-commit/SKILL.md) holds them with the message format, what is counted, and what is exempt.
+
+**Clean, not minimal.** The goal is a consistent result, not the smallest diff. When a change makes callers, names, tests, documentation, or a decision elsewhere wrong, the agent follows the chain and fixes them in the same change. It stops where the logic is consistent again, without rewriting what still works, and proposes the rest as a new build iteration when the chain passes the commit size or the request.
 
 ## ✨ Features
 
@@ -306,7 +315,7 @@ flowchart LR
         an-dr-convention-artifact-layout
         an-dr-convention-branch-name
         an-dr-convention-code
-        an-dr-convention-commit-message
+        an-dr-convention-commit
         an-dr-convention-common-changelog
         an-dr-convention-diagram
         an-dr-convention-html-repo-style
@@ -327,7 +336,7 @@ flowchart LR
     an-dr-agents-repo-convention-skills --> an-dr-agents-repo-build-release & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-convention-agent-skill & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-convention-agent-skill-testing
     an-dr-agents-repo-install --> an-dr-ai-skill-test
     an-dr-agents-repo-modify --> an-dr-agents-repo-build-release & an-dr-agents-repo-convention-skills & an-dr-agents-repo-install & an-dr-agents-repo-verify-installation & an-dr-ai-review-instruction & an-dr-ai-use-user-interface & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-write-instruction & an-dr-convention-agent-skill & an-dr-convention-markdown & an-dr-convention-script & an-dr-git-modify-history
-    an-dr-agents-repo-verify-installation --> an-dr-agents-repo-build-release & an-dr-agents-repo-install & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-use-wip-data & an-dr-convention-commit-message
+    an-dr-agents-repo-verify-installation --> an-dr-agents-repo-build-release & an-dr-agents-repo-install & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-use-wip-data & an-dr-convention-commit
     an-dr-ai-review-instruction --> an-dr-ai-use-user-interface
     an-dr-ai-skill-implement-test --> an-dr-ai-write-instruction & an-dr-convention-agent-skill & an-dr-convention-script & an-dr-convention-agent-skill-testing
     an-dr-ai-skill-test --> an-dr-ai-skill-implement-test & an-dr-ai-use-user-interface & an-dr-files-build-report & an-dr-convention-script & an-dr-convention-agent-skill-testing
@@ -339,11 +348,11 @@ flowchart LR
     an-dr-dev-assign-ai-level --> an-dr-ai-use-user-interface & an-dr-convention-ai-level
     an-dr-dev-design --> an-dr-ai-use-user-interface & an-dr-concept-coding-principles & an-dr-convention-adr & an-dr-convention-use-case & an-dr-dev-write-documentation
     an-dr-dev-explain-changes --> an-dr-concept-ai-slop & an-dr-concept-evidence-grounding & an-dr-convention-diagram & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-dev-analyze-changes & an-dr-files-build-report
-    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history & transparent-agent
+    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-convention-commit & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history & transparent-agent
     an-dr-dev-implement-code --> an-dr-concept-evidence-grounding & an-dr-convention-adr & an-dr-convention-code & an-dr-convention-layout & an-dr-dev-write-documentation & an-dr-git-modify-history
     an-dr-dev-implement-pipeline --> an-dr-ai-use-user-interface & an-dr-convention-code
-    an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit-message & an-dr-convention-pull-request & an-dr-git-modify-history
-    an-dr-dev-review --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-coding-principles & an-dr-concept-evidence-grounding & an-dr-convention-code & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-convention-layout & an-dr-files-find-destination
+    an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit & an-dr-convention-pull-request & an-dr-git-modify-history
+    an-dr-dev-review --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-coding-principles & an-dr-concept-evidence-grounding & an-dr-convention-code & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-convention-layout & an-dr-convention-commit & an-dr-files-find-destination
     an-dr-dev-test --> an-dr-ai-use-user-interface & an-dr-dev-implement-adversarial-ut
     an-dr-dev-write-changelog --> an-dr-ai-use-user-interface & an-dr-convention-common-changelog
     an-dr-dev-write-documentation --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-convention-adr & an-dr-convention-diagram & an-dr-convention-markdown & an-dr-convention-use-case
@@ -357,13 +366,13 @@ flowchart LR
     an-dr-files-make-screenshot --> an-dr-files-build-report
     an-dr-general-collect-input --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
     an-dr-general-improve --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
-    an-dr-git-modify-history --> an-dr-convention-commit-message
+    an-dr-git-modify-history --> an-dr-convention-commit
     an-dr-project-write-overview --> an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report & an-dr-dev-write-documentation
     an-dr-text-analyze-slop --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report
     an-dr-text-verify-claims --> an-dr-ai-use-user-interface & an-dr-files-build-report & an-dr-convention-html-report
     an-dr-text-write-curated --> an-dr-ai-use-user-interface & an-dr-text-verify-claims & an-dr-text-analyze-slop & an-dr-convention-artifact-layout
     an-dr-convention-agent-skill --> an-dr-concept-clean-dependencies & an-dr-convention-script & an-dr-convention-agent-skill-testing & an-dr-convention-markdown
-    an-dr-convention-code --> an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-coding-principles & an-dr-convention-layout
+    an-dr-convention-code --> an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-coding-principles & an-dr-convention-layout & an-dr-convention-commit
     an-dr-convention-html-report --> an-dr-concept-dark-cockpit & an-dr-convention-artifact-layout & an-dr-convention-diagram & an-dr-convention-html-repo-style
     an-dr-convention-layout --> an-dr-convention-artifact-layout
     an-dr-convention-readme --> an-dr-concept-ai-slop & an-dr-concept-evidence-grounding & an-dr-convention-markdown

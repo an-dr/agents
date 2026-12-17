@@ -26,4 +26,4 @@ python <script> set-requirement --field goal --value '<the problem>'
 - Cut the design into build iterations, each a part that can be documented, verified, and committed on its own, each naming its documentation work.
 - New project without CI → plan an `an-dr-dev-implement-pipeline` iteration unless the user excluded it.
 - Every request covered before leaving `SPLIT`.
-- Spec: the plan is the agent's. Supervised: iterations of about 300 changed lines or less; present the numbered plan before asking for the plan approval.
+- Spec: the plan is the agent's. Every flow keeps each iteration within `an-dr-convention-commit`. Supervised: present the numbered plan before asking for the plan approval.
