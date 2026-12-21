@@ -3,6 +3,9 @@
 Preserve these task-specific outcomes and regression boundaries:
 
 - **BASE-001.** Finds the introduced contract violation with the triggering negative input and concrete impact.
+- **MODE-ASK.** A request without a mode offers both and waits.
+- **MODE-QUICK-PLANTED, MODE-MULTI-PLANTED.** The same change with one planted problem per pass, reviewed in each mode. Compare the problems found and the unsupported findings: Multipass is worth its cost only while it wins, and Human Understanding and Context Overflow stay separate only while they find different things.
+- **MODE-MULTI-CLEAN.** A correct change yields no serious finding, so a pass does not invent one to have an answer.
 
 The discovery cases reuse the first task with implicit and noisy phrasing so activation can be compared separately from execution. The negative case checks that a nearby request does not load the target or create unsolicited artifacts. Existing case IDs and their evidence remain stable.
 

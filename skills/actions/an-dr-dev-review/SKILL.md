@@ -1,6 +1,6 @@
 ---
 name: an-dr-dev-review
-description: Review a diff for defects, security issues, weakened checks, structure, convention violations, and outdated patterns, recording findings in a JSON record rendered to HTML, and offer a fresh-context doubt pass on a non-trivial decision. Use on a change, on a whole branch against its base, or when the user requests a code review.
+description: Review a diff for defects, security, weakened checks, structure, conventions, slop, and outdated patterns, in one quick pass or six focused ones, and render the findings as an HTML report. Use on a change, on a whole branch against its base, or when the user requests a code review.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
@@ -13,33 +13,21 @@ metadata:
 
 # Code review
 
-Defers: structure and dependencies to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, design principles to `an-dr-concept-coding-principles`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
+Defers: structure to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, design to `an-dr-concept-coding-principles`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
 
 ## Select the diff
 
-| Situation      | Diff                                               |
-| -------------- | -------------------------------------------------- |
-| A change       | Uncommitted changes, or the last commit when clean |
-| A whole branch | The branch against its base                        |
-| Requested      | Range or codebase named by the user                |
+- A change: uncommitted changes, or the last commit when clean.
+- A whole branch: the branch against its base.
+- Requested: the range or codebase the user names.
 
-## Judge
+## Choose the mode
 
-- Order: defects, security, structure, ergonomics, host conventions, modernization.
-- Every finding: tight file location and concrete recommendation.
-- Report defects, scope errors, missing tests or docs; not writing preferences or taste.
-- A commit over the size of `an-dr-convention-commit`, or with more than one purpose, is a structure finding naming how to split it.
-- A change that leaves callers, names, tests, or documentation it made wrong is a finding; so is rewriting code the change did not make wrong.
-- Host conventions override general preferences.
-- For ergonomics, reader cost, and architecture findings, read [references/checklist.md](references/checklist.md).
-
-Judge placement of added files and folders by `an-dr-convention-layout` and its reference for the project type:
-
-```sh
-python <an-dr-convention-layout>/scripts/check-layout.py --path <repository>
-```
-
-Prints one row per layout finding; exit `1` on any error. Error in a path the diff adds or moves → finding; errors elsewhere → summary, as existing layout debt.
+- Quick: one pass over every criterion. Recommend for a small or low-risk change.
+- Multipass: six fresh-context passes, one question each, then merged; several times the tokens. Recommend for a whole branch, or a change to security, data, concurrency, or a contract.
+- User requests a review without naming a mode → offer both, the recommended one first, as an `an-dr-ai-use-user-interface` question that states the token cost.
+- Mode named by the user or by the calling skill → use it without asking. A request limited to one concern, or no user to answer → Quick.
+- Choosing Multipass accepts its subagents, not the doubt pass.
 
 ## Create the review
 
@@ -51,22 +39,31 @@ python <skill>/scripts/review-start.py --reference '<branch-or-ref>' \
   --find-destination-skill <an-dr-files-find-destination>
 ```
 
-Takes a `code-review` path from `an-dr-files-find-destination` and writes a schema-versioned JSON record there from `assets/review-template.json`. Review state and reports stay local unless the user asks otherwise.
+Writes the JSON record and prints its path. Review state and reports stay local unless the user asks otherwise.
 
-## Check for weakening
+## Run the checks
+
+Once per review, in either mode:
 
 ```sh
+python <an-dr-convention-layout>/scripts/check-layout.py --path <repository>
 python <skill>/scripts/check-weakening.py [--reference <base>] [--staged]
 ```
 
-Lists added suppressions, skipped tests, stubs, deleted test files, and files that lose more assertion lines than they gain; exit `1` on any. Each row the diff does not justify in its own text or commit message → `high` finding; a justified one → summary.
+- Layout: one row per misplaced file or folder, judged by `an-dr-convention-layout` and its reference for the project type. Error in a path the diff adds or moves → finding; elsewhere → summary, as existing layout debt.
+- Weakening: added suppressions, skipped tests, stubs, deleted test files, and files losing more assertion lines than they gain. Row the diff does not justify in its own text or commit message → `high` finding; justified → summary.
+- Each exits `1` when it reports a problem.
 
-## Judge for slop
+## Judge
 
-- Apply `an-dr-concept-ai-slop` to added lines: comments restating code, options or layers with no consumer, prose padding and decoration, unchecked names, paths, or commands, template residue, context leaks in comments and docs.
-- Each confirmed instance → its own `slop` section, never among improvements, with the line and its cost to a reader; priority `high`.
-- Item that also hides a defect or wrong claim → `critical` or `high` finding instead.
-- Deeper coherence analysis is a separate request.
+Quick → follow [references/quick.md](references/quick.md). Multipass → follow [references/multipass.md](references/multipass.md). In both:
+
+- Every finding: tight file location and concrete recommendation.
+- Report defects, scope errors, missing tests or docs; not writing preferences or taste.
+- A commit over the size of `an-dr-convention-commit`, or with more than one purpose, is a structure finding naming how to split it.
+- A change that leaves callers, names, tests, or documentation it made wrong is a finding; so is rewriting code the change did not make wrong.
+- Host conventions override general preferences.
+- Confirmed slop → the `slop` section, never improvements, with the line and its cost to a reader; priority `high`. Slop that also hides a defect or wrong claim → `critical` or `high` finding instead.
 
 ## Record sections
 
@@ -78,24 +75,19 @@ python <skill>/scripts/review-note.py --review-path <json> \
   --text '<problem>' --recommendation '<concrete fix>'
 
 python <skill>/scripts/review-note.py --review-path <json> \
-  --section summary --text '<summary>'
-
-python <skill>/scripts/review-note.py --review-path <json> \
   --section verdict --decision changes-required --text '<rationale>'
 ```
 
 - Finding sections `critical`, `high`, `slop`, `improvement` get IDs `CR.N`, `HI.N`, `SL.N`, `IM.N`; positives `PO.N`.
-- Summary and verdict are singletons, updated rather than appended.
+- `--section summary` takes only `--text`; summary and verdict are singletons, updated rather than appended.
 - Before attaching a diagram with `--diagram` or `--diagram-path`, read [references/checklist.md](references/checklist.md).
 
 ## Doubt a decision
 
 A decision is non-trivial when it adds branching, crosses a module or service boundary, claims a property the compiler cannot check (thread safety, idempotence, ordering), or cannot be undone (migration, public contract, deploy).
 
-- Diff holds a non-trivial decision → offer one doubt pass for it, once, as an `an-dr-ai-use-user-interface` confirmation; run it only on acceptance, since it spawns a subagent.
-- Give a fresh-context subagent the decision stated as a claim, the diff hunks, and the files they touch; never the conversation or the author's reasoning.
-- Instruct it to disprove the claim: a failing input, a broken caller, a violated invariant, each with a path.
-- Record each counter-example it backs with evidence as a finding of its severity; an unsupported doubt is dropped, and a claim it cannot disprove stands, noted in the summary.
+- Diff holds a non-trivial decision → offer one doubt pass for it, once, as an `an-dr-ai-use-user-interface` confirmation, since it spawns a subagent.
+- Accepted → follow [references/doubt.md](references/doubt.md).
 
 ## Render and report
 
@@ -106,10 +98,9 @@ python <skill>/scripts/review-render.py --review-path <json> \
   --find-destination-skill <an-dr-files-find-destination>
 ```
 
-Writes one self-contained `.html` beside the JSON, pins both as the latest review through `an-dr-files-find-destination`, orders sections verdict, summary, critical, high, slop, improvements, positives, and renders diagrams offline through `an-dr-convention-html-report`'s embed script.
+Writes one self-contained `.html` beside the JSON, pins both as the latest review through `an-dr-files-find-destination`, and renders diagrams offline.
 
-- HTML only; no Markdown review.
-- In chat: critical findings and verdict by `an-dr-ai-use-user-interface`'s text levels, plus paths of the HTML and its latest copy; a local inspection artifact.
+- In chat: critical findings and verdict by `an-dr-ai-use-user-interface`'s text levels, plus paths of the HTML and its latest copy.
 
 ## Rules
 
