@@ -16,8 +16,8 @@ Owns: `VERSION`, `CHANGELOG.md`, `scripts/package.py`, `scripts/promote.py`, and
 ## Branches and tags
 
 - `dev` is the integration branch: every amendment and every contribution targets it.
-- `main` receives only promoted release commits, by fast-forward, plus maintainer hotfixes. A hotfix branches from `main`, is released as a patch, and `main` is then merged back into `dev` so the next promotion fast-forwards again.
-- A release is tagged `v<version>` on `main`; a pre-release is tagged `v<version>-pre.<n>` on `dev`, `<n>` counting from 1, and is published as a GitHub pre-release that never becomes the latest release.
+- `main` receives only promoted release and pre-release commits, by fast-forward, plus maintainer hotfixes. A hotfix branches from `main`, is released as a patch, and `main` is then merged back into `dev` so the next promotion fast-forwards again.
+- A release is tagged `v<version>` on `main`; a pre-release is tagged `v<version>-pre.<n>` on `main`, `<n>` counting from 1, and is published as a GitHub pre-release that never becomes the latest release.
 - `VERSION` holds the version in progress, without the pre-release suffix, so the final release ships the commit its last pre-release tested.
 - Published history is never rewritten: no force-push to `main` or `dev`, and no moved or deleted tags.
 
@@ -46,8 +46,8 @@ Only on the user's request, and after the release is confirmed as an `an-dr-ai-u
 
 ## Pre-release
 
-Only on the user's request, confirmed as an `an-dr-ai-use-user-interface` confirmation naming the tag. No promotion: `main` stays where it is.
+Only on the user's request, confirmed as an `an-dr-ai-use-user-interface` confirmation naming the tag. A pre-release is a release candidate: it meets the quality of a release, and work not ready for `main` stays untagged on `dev`.
 
 1. If `VERSION` still equals the last release, pick the next version as in Release step 1 and commit `VERSION` on `dev`. Complete the Unreleased section of `CHANGELOG.md` with `an-dr-dev-write-changelog`; the pre-release publishes it. A breaking change in a minor cycle moves `VERSION` to the next major. Raise skill versions as in Release step 2.
-2. Take the next `<n>` from the existing `v<version>-pre.*` tags, run `python <skill>/scripts/package.py --tag v<version>-pre.<n>` and the repository checks, push `dev`, then `git tag v<version>-pre.<n>` on the `dev` tip and `git push origin v<version>-pre.<n>`.
+2. Take the next `<n>` from the existing `v<version>-pre.*` tags, run `python <skill>/scripts/package.py --tag v<version>-pre.<n>` and promote the commit as in Release step 5, then `git tag v<version>-pre.<n>` on `main` and `git push origin v<version>-pre.<n>`.
 3. Report the pre-release URL, or the failing step of the release run.

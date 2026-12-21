@@ -44,7 +44,7 @@ Unseen decisions are the risk in AI development. This repository lets you choose
 
 ## 📦 Installation
 
-Install Git and Python 3 first. `main` holds the latest release; `dev` carries unreleased work. The [PowerShell setup skill](skills/actions/an-dr-env-install-powershell/SKILL.md) remains for repositories whose tools still need `pwsh`.
+Install Git and Python 3 first. `main` holds the latest release or pre-release; `dev` carries unreleased work. The [PowerShell setup skill](skills/actions/an-dr-env-install-powershell/SKILL.md) remains for repositories whose tools still need `pwsh`.
 
 ```sh
 git clone -b main https://github.com/an-dr/agents.git

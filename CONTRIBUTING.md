@@ -2,7 +2,7 @@
 
 ## Branches
 
-Open pull requests against `dev`, never `main`. `main` only receives promoted releases and maintainer hotfixes, so a pull request to it is retargeted to `dev` before review. The [release skill](skills/_repository/an-dr-agents-repo-build-release/SKILL.md) owns the branch and tag rules.
+Open pull requests against `dev`, never `main`. `main` only receives promoted releases, pre-releases, and maintainer hotfixes, so a pull request to it is retargeted to `dev` before review. The [release skill](skills/_repository/an-dr-agents-repo-build-release/SKILL.md) owns the branch and tag rules.
 
 ## Changes
 

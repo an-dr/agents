@@ -33,7 +33,7 @@ It checks the clone providing this skill (through a global install's junction), 
 
 ## Branches
 
-`dev` takes every amendment; `main` holds only tested, promoted commits, normally the release commit. The host's submodule pointer follows `main`.
+`dev` takes every amendment; `main` holds only tested, promoted commits, normally a release or pre-release commit. The host's submodule pointer follows `main`.
 
 ```sh
 python <an-dr-agents-repo-build-release>/scripts/check-main-staleness.py --root <root> [--max-days 14] [--max-commits 20]
