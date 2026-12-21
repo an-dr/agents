@@ -24,7 +24,7 @@ Defers: structure to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean
 ## Choose the mode
 
 - Quick: one pass over every criterion. Recommend for a small or low-risk change.
-- Multipass: six fresh-context passes, one question each, then merged; several times the tokens. Recommend for a whole branch, or a change to security, data, concurrency, or a contract.
+- Multipass, experimental: six fresh-context passes, one question each, then merged; several times the tokens. Recommend for a whole branch, or a change to security, data, concurrency, or a contract.
 - User requests a review without naming a mode → offer both, the recommended one first, as an `an-dr-ai-use-user-interface` question that states the token cost.
 - Mode named by the user or by the calling skill → use it without asking. A request limited to one concern, or no user to answer → Quick.
 - Choosing Multipass accepts its subagents, not the doubt pass.

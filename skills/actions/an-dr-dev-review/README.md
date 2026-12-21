@@ -15,7 +15,7 @@ Reviews a diff for defects, security issues, weakened checks, structure, convent
 When you ask for a review without naming a mode, it offers two:
 
 - **Quick** — one pass over every criterion. Suits a small or low-risk change.
-- **Multipass** — six separate reviewers, each with a fresh context and one question, whose findings are then checked against the code and merged. Suits a whole branch or a risky change; it costs several times the tokens.
+- **Multipass (experimental)** — six separate reviewers, each with a fresh context and one question, whose findings are then checked against the code and merged. Suits a whole branch or a risky change; it costs several times the tokens.
 
 | Pass                | Question                                                   |
 | ------------------- | ---------------------------------------------------------- |
