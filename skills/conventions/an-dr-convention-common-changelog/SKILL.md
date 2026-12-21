@@ -4,7 +4,7 @@ description: The changelog format — Common Changelog in a root CHANGELOG.md, a
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
-  version: "1.0.0"
+  version: "1.0.1"
   an-dr.type: convention
   an-dr.dependencies: PROHIBITED
 ---

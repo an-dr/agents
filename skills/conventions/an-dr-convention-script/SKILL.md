@@ -4,7 +4,7 @@ description: Rules for scripts a skill ships — non-interactive execution, test
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
-  version: "1.6.0"
+  version: "1.7.0"
   an-dr.type: convention
   an-dr.dependencies: an-dr-ai-use-user-interface an-dr-convention-agent-skill-testing
 ---

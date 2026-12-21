@@ -17,6 +17,7 @@
 - Refuse a squash of more than 1000 changed lines ([`b135e01`](https://github.com/an-dr/agents/commit/b135e01))
 - Count the `(#N)` suffix of a squash merge in the subject length and warn on long subject prefixes ([`a01f1cc`](https://github.com/an-dr/agents/commit/a01f1cc))
 - Replace the Auto theme of HTML pages with Light by default and a Print theme in colours darkened for paper ([`24a055f`](https://github.com/an-dr/agents/commit/24a055f))
+- Publish pre-releases from `main` as release candidates ([`0f20889`](https://github.com/an-dr/agents/commit/0f20889))
 - Describe each feature of a change in product terms in the change report ([`4345793`](https://github.com/an-dr/agents/commit/4345793))
 
 ### Added
@@ -31,6 +32,8 @@
 
 ### Fixed
 
+- Hand over a branch whose workflow state was committed more than once, instead of failing to strip it ([`1edf824`](https://github.com/an-dr/agents/commit/1edf824))
+- Record, check, and land commits with any text on Windows, instead of crashing on characters outside its code page ([`8b8788a`](https://github.com/an-dr/agents/commit/8b8788a))
 - Report the tests that ran at the end of a flow instead of confirming a full run that never happened ([`b86f8fc`](https://github.com/an-dr/agents/commit/b86f8fc))
 - Reject commit messages that credit Antigravity as an author ([`83de979`](https://github.com/an-dr/agents/commit/83de979))
 - Stop `tests/run-all.py` from failing on Windows consoles that do not use UTF-8 ([`ac0a791`](https://github.com/an-dr/agents/commit/ac0a791))
