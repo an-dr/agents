@@ -20,7 +20,7 @@ sys.path.insert(0, str(SCRIPTS))
 import progress_file  # noqa: E402
 
 STATE_FILE = ".transparent-agent/progress.an-dr-agents.json"
-LINE_FIELDS = ("task", "doneWhen", "agent", "step")
+LINE_FIELDS = ("task", "doneWhen", "agent")
 LIST_FIELDS = ("waitingFor", "decisions")
 
 
@@ -38,47 +38,48 @@ ITERATIONS = [
 class FormatTests(unittest.TestCase):
     """What every stage of every flow hands to the standard's script."""
 
-    def assert_format(self, progress: dict) -> None:
+    def assert_format(self, progress: dict, flow: list[dict]) -> None:
         texts = [progress[name] for name in LINE_FIELDS if name in progress]
         for name in LIST_FIELDS:
             texts += progress.get(name, [])
-        texts += [part["name"] for part in progress["plan"]]
+        texts += [part["name"] for part in flow]
         for text in texts:
             self.assertTrue(text.strip() and "\n" not in text, f"Not one filled line: {text!r}")
         self.assertEqual(progress["state"] == "waiting", bool(progress.get("waitingFor")))
         self.assertIn(progress["state"], ("working", "waiting"))
-        self.assertEqual([part["state"] for part in progress["plan"]].count("current"), 1)
+        self.assertNotIn("plan", progress)
+        self.assertEqual([part["state"] for part in flow].count("current"), 1)
 
     def test_every_stage(self) -> None:
         spec = [*progress_file.BEFORE, *progress_file.STEPS, "SUMMARY", "HANDOVER"]
         stages = {"Vibe": ["BUILD", "VERIFY", "COMMIT", "HANDOVER"], "Spec": spec, "Supervised": spec}
-        for flow, phases in stages.items():
+        for flow_name, phases in stages.items():
             for phase in phases:
-                with self.subTest(flow=flow, phase=phase):
+                with self.subTest(flow=flow_name, phase=phase):
                     building = phase in progress_file.STEPS and phase != "BRANCH"
-                    increments = [] if flow == "Vibe" or phase in ("INTAKE", "DESIGN") else ITERATIONS
-                    state = flow_state(flow, phase, increments=increments, currentIncrementId="b" if building else None)
-                    self.assert_format(progress_file.build_progress(state))
+                    increments = [] if flow_name == "Vibe" or phase in ("INTAKE", "DESIGN") else ITERATIONS
+                    state = flow_state(flow_name, phase, increments=increments, currentIncrementId="b" if building else None)
+                    self.assert_format(progress_file.build_progress(state), progress_file.build_flow(state))
 
-    def names(self, state: dict) -> dict:
-        return {part["name"]: part["state"] for part in progress_file.build_progress(state)["plan"]}
+    def flow_states(self, state: dict) -> dict:
+        return {part["name"]: part["state"] for part in progress_file.build_flow(state)}
 
-    def test_plan_holds_the_build_iterations(self) -> None:
+    def test_flow_shows_high_level_stages_and_status(self) -> None:
         state = flow_state("Spec", "VERIFY", increments=ITERATIONS, currentIncrementId="b")
         self.assertEqual(
-            self.names(state),
-            {"Request": "done", "Design": "done", "Plan": "done", "core": "done", "window": "current", "docs": "next",
-             "Approval": "next", "Handover": "next"},
+            self.flow_states(state),
+            {"Request": "done", "Design": "done", "Plan": "done", "Build": "current", "Approval": "next", "Handover": "next"},
         )
-        self.assertEqual(progress_file.build_progress(state)["step"], "Verify")
+        build_step = next(step for step in progress_file.build_flow(state) if step["name"] == "Build")
+        self.assertEqual(build_step["status"], "Review")
 
     def test_an_approval_ends_the_waiting(self) -> None:
         state = flow_state("Vibe", "HANDOVER")
         self.assertEqual(progress_file.build_progress(state)["waitingFor"], ["Approve the result"])
-        self.assertEqual(self.names(state)["Approval"], "current")
+        self.assertEqual(self.flow_states(state)["Approval"], "current")
         state["approvals"] = [{"gate": "result-approved"}]
         self.assertEqual(progress_file.build_progress(state)["state"], "working")
-        self.assertEqual(self.names(state)["Handover"], "current")
+        self.assertEqual(self.flow_states(state)["Handover"], "current")
 
     def test_a_step_approval_counts_for_its_own_iteration(self) -> None:
         state = flow_state("Supervised", "VERIFY", increments=ITERATIONS, currentIncrementId="b")
@@ -99,15 +100,28 @@ class FormatTests(unittest.TestCase):
 
 
 class ExtensionTests(unittest.TestCase):
-    def test_items_show_what_the_progress_file_does_not(self) -> None:
+    def test_items_show_flow_progress_and_metadata(self) -> None:
         state = flow_state(
-            "Spec", "BUILD", handoff={"next": ["Write\nthe window", "- Test it"]}, approvals=[{"gate": "design-approved"}],
+            "Spec",
+            "BUILD",
+            increments=ITERATIONS,
+            currentIncrementId="b",
+            handoff={"next": ["Write\nthe window", "- Test it"]},
+            approvals=[{"gate": "design-approved"}],
             notebook=[{"kind": "result", "text": "kept on the page only"}],
         )
+        items = progress_file.extension_items(state)
+        self.assertEqual(items[0]["kind"], "flow")
+        self.assertEqual(items[0]["label"], "Spec")
+        self.assertEqual(items[1], {"kind": "progress", "label": "Build iterations", "done": 1, "total": 3, "text": "window"})
         self.assertEqual(
-            progress_file.extension_items(state),
-            [{"label": "Flow", "text": "Spec"}, {"label": "Next", "text": "Write the window"}, {"label": "Next", "text": "Test it"},
-             {"label": "Approved", "text": "design"}, {"label": "Page", "text": "tmp-agent-progress.html"}],
+            items[2:],
+            [
+                {"label": "Next", "text": "Write the window"},
+                {"label": "Next", "text": "Test it"},
+                {"label": "Approved", "text": "design"},
+                {"label": "Page", "text": "tmp-agent-progress.html"},
+            ],
         )
 
 
@@ -143,35 +157,43 @@ class ControllerTests(unittest.TestCase):
     def progress(self) -> dict:
         return json.loads(self.file.read_text(encoding="utf-8"))
 
-    def test_follows_the_flow_until_finish(self) -> None:
+    def test_follows_the_flow_until_finish_without_overwriting_agent_plan(self) -> None:
         self.run_workflow("start", "--flow", "Vibe", "--goal", "Make X")
         self.assertEqual((self.progress()["task"], self.progress()["state"]), ("Make X", "working"))
+        self.assertNotIn("plan", self.progress())
         self.assertEqual(self.git("status", "--porcelain").split(), ["??", ".transparent-agent/"])
 
-        # Status refreshes the time, and keeps what the agent said with the skill.
+        # Agent writes its own concrete plan and agent name; workflow commands keep both intact.
         self.official("take-over", "--agent", "Some Agent")
+        self.official("update", "--plan", "Implement A", "Test A", "Implement B")
         written = {**self.progress(), "updatedAt": "2026-01-01T00:00:00Z"}
         self.file.write_text(json.dumps(written), encoding="utf-8")
         self.run_workflow("status")
         self.assertEqual(self.progress()["agent"], "Some Agent")
+        self.assertEqual([part["name"] for part in self.progress()["plan"]], ["Implement A", "Test A", "Implement B"])
         self.assertNotEqual(self.progress()["updatedAt"], "2026-01-01T00:00:00Z")
 
         self.git("switch", "-q", "-c", "feature/x")
         for _ in range(3):
             self.run_workflow("advance")
+        self.assertEqual([part["name"] for part in self.progress()["plan"]], ["Implement A", "Test A", "Implement B"])
         self.run_workflow("approve", "--gate", "result-approved", "--note", "fine")
         self.run_workflow("finish")
-        self.assertFalse(self.file.exists(), "finish left the progress file behind.")
+        self.assertEqual(self.progress()["state"], "finished", "finish did not mark the progress file finished.")
+        self.assertIn("finishedAt", self.progress(), "finish did not record finishedAt.")
+        self.assertIn("No problems", self.official("check"))
         self.assertTrue((self.repo / STATE_FILE).is_file(), "finish removed the state that integration reads.")
 
     def test_the_official_check_passes_at_every_stage(self) -> None:
         """Through the flow with the most approvals, and back to a finished part."""
-        def passed(state: str, current: str) -> None:
+        def passed(state: str, current_stage: str) -> None:
             self.assertIn("No problems", self.official("check"))
             progress = self.progress()
             self.assertEqual(progress["state"], state)
-            self.assertEqual([part["name"] for part in progress["plan"] if part["state"] == "current"], [current])
             self.assertEqual(progress["extensions"], ["an-dr-agents"])
+            flow = self.extension()["items"][0]
+            self.assertEqual(flow["kind"], "flow")
+            self.assertEqual([part["name"] for part in flow["steps"] if part["state"] == "current"], [current_stage])
 
         self.run_workflow("start", "--flow", "Supervised", "--goal", "Make X", "--done", "X works")
         passed("waiting", "Request")
@@ -190,26 +212,31 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("set-handoff", "--handoff-field", "next", "--items", "Build it")
         self.run_workflow("approve", "--gate", "plan-approved", "--note", "ok")
         self.assertEqual(
-            self.extension()["items"],
-            [{"label": "Flow", "text": "Supervised"}, {"label": "Next", "text": "Build it"}, *({"label": "Approved", "text": name} for name in ("scope", "design", "plan")),
-             {"label": "Page", "text": "tmp-agent-progress.html"}],
+            self.extension()["items"][1:],
+            [
+                {"kind": "progress", "label": "Build iterations", "done": 0, "total": 2},
+                {"label": "Next", "text": "Build it"},
+                *({"label": "Approved", "text": name} for name in ("scope", "design", "plan")),
+                {"label": "Page", "text": "tmp-agent-progress.html"},
+            ],
         )
         self.run_workflow("advance")
-        passed("working", "core")
+        passed("working", "Build")
         self.git("switch", "-q", "-c", "feature/x")
         for _ in range(3):
             self.run_workflow("advance")
-        passed("waiting", "core")
+        passed("waiting", "Build")
         self.run_workflow("return-to-build")
-        passed("working", "core")
-        self.assertEqual(self.progress()["step"], "Implement")
+        passed("working", "Build")
+        build_step = next(step for step in self.extension()["items"][0]["steps"] if step["name"] == "Build")
+        self.assertEqual(build_step["status"], "Implementation")
 
     def test_decisions_follow_the_handoff(self) -> None:
         self.run_workflow("start", "--flow", "Spec")
         self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Copy | Keep both")
-        self.assertEqual(self.progress()["decisions"], ["Copy", "Keep both"])
+        self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Copy", "Keep both"])
         self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Move")
-        self.assertEqual(self.progress()["decisions"], ["Move"])
+        self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Move"])
 
     def test_another_machine_tells_the_same_from_the_state(self) -> None:
         self.run_workflow("start", "--flow", "Spec", "--goal", "Make X")
@@ -222,6 +249,7 @@ class ControllerTests(unittest.TestCase):
         for progress in (before, after):
             for name in ("updatedAt", "startedAt"):
                 progress.pop(name)
+            progress["decisions"] = progress_file.decision_texts(progress.get("decisions", []))
         self.assertEqual(after, before)
         self.assertEqual((self.repo / STATE_FILE).read_bytes(), state, "Status changed the committed state.")
 
@@ -266,6 +294,37 @@ class ControllerTests(unittest.TestCase):
                 (self.repo / STATE_FILE).unlink(missing_ok=True)
                 self.assertIn("describes other work", self.run_workflow("start", "--flow", "Spec"))
                 self.assertEqual(self.file.read_text(encoding="utf-8"), text)
+
+    def test_spec_version_check_accepts_1x_and_warns_on_deviations(self) -> None:
+        fake_root = Path(tempfile.mkdtemp(prefix="fake-ta-skill-"))
+        self.addCleanup(shutil.rmtree, fake_root, ignore_errors=True)
+        fake_skill = fake_root / "transparent-agent"
+        (fake_skill / "scripts").mkdir(parents=True)
+        (fake_skill / "scripts" / "transparent_agent.py").write_text("", encoding="utf-8")
+
+        for version in ("1.0.0", "1.3.2"):
+            (fake_skill / "SKILL.md").write_text(f'---\nmetadata:\n  spec-version: "{version}"\n---\n', encoding="utf-8")
+            self.assertEqual(progress_file.check_spec_version(fake_skill), tuple(int(x) for x in version.split(".")))
+
+        for bad_md, expected in (
+            ("---\nmetadata:\n  version: \"1.0.0\"\n---\n", "does not declare spec-version"),
+            ("---\nmetadata:\n  spec-version: \"0.9.0\"\n---\n", "implements spec 0.9.0"),
+            ("---\nmetadata:\n  spec-version: \"2.0.0\"\n---\n", "implements spec 2.0.0"),
+        ):
+            with self.subTest(expected=expected):
+                (fake_skill / "SKILL.md").write_text(bad_md, encoding="utf-8")
+                with self.assertRaises(progress_file.ProgressFileError) as ctx:
+                    progress_file.check_spec_version(fake_skill)
+                self.assertIn(expected, str(ctx.exception))
+
+        (fake_skill / "SKILL.md").write_text('---\nmetadata:\n  spec-version: "0.9.0"\n---\n', encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--wip-data-skill", str(WIP_DATA_SKILL),
+             "--transparent-agent-skill", str(fake_skill)],
+            cwd=self.repo, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("implements spec 0.9.0", result.stderr)
 
 
 if __name__ == "__main__":

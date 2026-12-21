@@ -28,7 +28,7 @@ You approve in your own words; the agent records them with the controller.
 
 - `.transparent-agent/progress.an-dr-agents.json` at the repository root — the state, including the base branch the work returns to and the handoff; committed with the work branch so another machine can resume it.
 - `tmp-agent-progress.html` at the repository root — a live page, grouped by the common path, with the current stage marked, what waits on you, build iterations, questions, the handoff, and recent steps. It never enters git, and `finish` removes it.
-- `.transparent-agent/progress.json` — the same progress in short, written by the official [Transparent Agent](https://github.com/an-dr/transparent-agent) skill, which is installed with this one. Any tool that reads the standard shows the task, the plan, and what waits on you, and under "an-dr agents" the next steps and your approvals. It is local and temporary like the page, and a file that other work left there is never overwritten.
+- `.transparent-agent/progress.json` — the same progress in short, written by the official [Transparent Agent](https://github.com/an-dr/transparent-agent) skill, which is installed with this one. The agent owns the concrete work `plan` in `progress.json`, while the controller writes the high-level workflow `flow` stages, build-iteration `progress`, next steps, and approvals into the `an-dr-agents` extension (`progress.an-dr-agents.json`). It is local and temporary like the page, and a file that other work left there is never overwritten.
 - At the end, a handed-over branch: commits regrouped, work files stripped, and the state in one `DO-NOT-MERGE:` commit at the tip, ready to integrate when you ask.
 
 ## Related skills

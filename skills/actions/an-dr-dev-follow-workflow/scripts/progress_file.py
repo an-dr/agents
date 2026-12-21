@@ -1,16 +1,16 @@
 """Report a running flow through the official transparent-agent skill.
 
-The state kept by an-dr-ai-use-wip-data is the source. This module says what
-that state means as a task, a plan, and questions, and the skill's own script
-writes it by the Transparent Agent standard
-(https://github.com/an-dr/transparent-agent). The result is local, excluded
-from git, and never read back for a decision.
+The state kept by an-dr-ai-use-wip-data is the source. This module reports the
+workflow's high-level flow and build-iteration progress in the `an-dr-agents`
+extension while leaving `progress.json`'s concrete `plan` to the agent. The
+result is local, excluded from git, and never read back for a decision.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +20,8 @@ FILE = ".transparent-agent/progress.json"
 EXTENSION_FILE = ".transparent-agent/progress.an-dr-agents.json"
 PAGE = "tmp-agent-progress.html"
 EXTENSION = "an-dr-agents"
+MIN_SPEC_VERSION = (1, 0, 0)
+SPEC_VERSION_PATTERN = re.compile(r'spec-version:\s*"?(\d+)\.(\d+)\.(\d+)"?')
 
 # The parts of the common path around the build iterations, by stage.
 BEFORE = {"INTAKE": "Request", "DESIGN": "Design", "SPLIT": "Plan"}
@@ -28,6 +30,13 @@ STEPS = {
     "DOCS": "Write the documentation",
     "BUILD": "Implement",
     "VERIFY": "Verify",
+    "COMMIT": "Commit",
+}
+STEP_STATUS = {
+    "BRANCH": "Setup",
+    "DOCS": "Documentation",
+    "BUILD": "Implementation",
+    "VERIFY": "Review",
     "COMMIT": "Commit",
 }
 VIBE_PARTS = {"BUILD": "Implement", "VERIFY": "Verify", "COMMIT": "Commit"}
@@ -75,44 +84,48 @@ def whole(value: object) -> str:
     return " ".join(lines(value))
 
 
-def build_plan(state: dict) -> list[dict]:
+def build_flow(state: dict) -> list[dict]:
+    """The high-level workflow lifecycle stages for the `an-dr-agents` extension."""
     phase = state.get("phase")
-    approved = pending_approval(state, state["flow"]) is None
+    waiting = pending_approval(state, state["flow"]) is not None or any(
+        item.get("status") == "open" for item in state.get("questions") or []
+    )
     if state["flow"] == "Vibe":
         parts = [*VIBE_PARTS.values(), "Approval", "Handover"]
+        approved = pending_approval(state, "Vibe") is None
         current = VIBE_PARTS.get(phase, "Handover" if approved else "Approval")
         position = parts.index(current)
-        return [
+        steps = [
             {"name": name, "state": "done" if index < position else "current" if index == position else "next"}
             for index, name in enumerate(parts)
         ]
+        if waiting:
+            steps[position]["status"] = "Waiting"
+        return steps
 
-    stages = list(BEFORE)
-    position = stages.index(phase) if phase in BEFORE else len(stages)
-    plan = [
-        {"name": BEFORE[name], "state": "done" if index < position else "current" if index == position else "next"}
-        for index, name in enumerate(stages)
+    parts = ["Request", "Design", "Plan", "Build", "Approval", "Handover"]
+    if phase in BEFORE:
+        current = BEFORE[phase]
+    elif phase in STEPS:
+        current = "Build"
+    elif phase == "SUMMARY":
+        current = "Approval"
+    else:
+        current = "Handover"
+    position = parts.index(current)
+    steps = [
+        {"name": name, "state": "done" if index < position else "current" if index == position else "next"}
+        for index, name in enumerate(parts)
     ]
-    increments = state.get("increments") or []
-    # BRANCH comes before the first iteration is started, so it counts towards it.
-    unfinished = [item for item in increments if item.get("status") != "completed"]
-    active = state.get("currentIncrementId") or (unfinished[0].get("id") if unfinished else None)
-    for item in increments:
-        status = "next"
-        if item.get("status") == "completed":
-            status = "done"
-        elif phase in STEPS and item.get("id") == active:
-            status = "current"
-        plan.append({"name": one_line(item.get("scope")) or f"Build iteration {item.get('number')}", "state": status})
-    if not increments:
-        plan.append({"name": "Build iterations", "state": "next"})
-    plan.append({"name": "Approval", "state": {"SUMMARY": "current", "HANDOVER": "done"}.get(phase, "next")})
-    plan.append({"name": "Handover", "state": "current" if phase == "HANDOVER" else "next"})
-    return plan
+    if waiting:
+        steps[position]["status"] = "Waiting"
+    elif phase in STEP_STATUS:
+        steps[position]["status"] = STEP_STATUS[phase]
+    return steps
 
 
 def build_progress(state: dict) -> dict:
-    """What the progress file must say, in its own field names."""
+    """What the progress file must say, without overwriting the agent's concrete plan."""
     requirements = state.get("requirements") or {}
     handoff = state.get("handoff") or {}
     questions = [item.get("text") for item in state.get("questions") or [] if item.get("status") == "open"]
@@ -124,8 +137,6 @@ def build_progress(state: dict) -> dict:
         or "Goal not recorded yet",
         "doneWhen": whole(requirements.get("done")),
         "state": "waiting" if waiting else "working",
-        "plan": build_plan(state),
-        "step": None if state["flow"] == "Vibe" else STEPS.get(state.get("phase")),
         "waitingFor": waiting,
         "decisions": lines(handoff.get("decisions")),
     }
@@ -133,13 +144,25 @@ def build_progress(state: dict) -> dict:
 
 
 def extension_items(state: dict) -> list[dict]:
-    """What a flow adds to the standard: its name, next steps, approvals given, and page."""
+    """What a flow adds: its stage flow, build-iteration progress, next steps, approvals, and page."""
     handoff = state.get("handoff") or {}
-    items = [("Flow", state["flow"])]
-    items += [("Next", text) for text in lines(handoff.get("next"))]
-    items += [("Approved", one_line(item.get("gate")).removesuffix("-approved")) for item in state.get("approvals") or []]
-    items.append(("Page", PAGE))
-    return [{"label": label, "text": text} for label, text in items]
+    items: list[dict] = [{"kind": "flow", "label": state["flow"], "steps": build_flow(state)}]
+    increments = state.get("increments") or []
+    if increments:
+        done = sum(1 for item in increments if item.get("status") == "completed")
+        active = next(
+            (item for item in increments if item.get("id") == state.get("currentIncrementId")),
+            None,
+        )
+        progress_item: dict = {"kind": "progress", "label": "Build iterations", "done": done, "total": len(increments)}
+        if active is not None and one_line(active.get("scope")):
+            progress_item["text"] = one_line(active.get("scope"))
+        items.append(progress_item)
+    labelled = [("Next", text) for text in lines(handoff.get("next"))]
+    labelled += [("Approved", one_line(item.get("gate")).removesuffix("-approved")) for item in state.get("approvals") or []]
+    labelled.append(("Page", PAGE))
+    items.extend({"label": label, "text": text} for label, text in labelled)
+    return items
 
 
 class Reporter:
@@ -175,7 +198,14 @@ def reported_flow(root: Path) -> str | None:
     """The flow last shown to the user, or None when none was."""
     path = root / EXTENSION_FILE
     items = json.loads(path.read_text(encoding="utf-8")).get("items") or [] if path.is_file() else []
-    return next((item["text"] for item in items if isinstance(item, dict) and item.get("label") == "Flow"), None)
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("kind") == "flow" and isinstance(item.get("label"), str):
+            return item["label"]
+        if item.get("label") == "Flow" and isinstance(item.get("text"), str):
+            return item["text"]
+    return None
 
 
 def exclude_from_git(root: Path, entry: str) -> None:
@@ -194,13 +224,43 @@ def exclude_from_git(root: Path, entry: str) -> None:
         stream.write(("" if not text or text.endswith("\n") else os.linesep) + entry + os.linesep)
 
 
+def decision_texts(decisions: list) -> list[str]:
+    """Decision lines, whether stored as strings or {text, at, agent} objects."""
+    return [item["text"] if isinstance(item, dict) else item for item in decisions]
+
+
+def check_spec_version(skill: Path) -> tuple[int, int, int]:
+    """Verify the transparent-agent skill implements a compatible standard version (1.x >= 1.0.0)."""
+    skill_md = skill / "SKILL.md"
+    expected = ".".join(str(part) for part in MIN_SPEC_VERSION)
+    if not skill_md.is_file():
+        raise ProgressFileError(
+            f"transparent-agent skill at '{skill}' has no SKILL.md (expected spec {MIN_SPEC_VERSION[0]}.x >= {expected}); update the skill."
+        )
+    match = SPEC_VERSION_PATTERN.search(skill_md.read_text(encoding="utf-8", errors="replace"))
+    if not match:
+        raise ProgressFileError(
+            f"transparent-agent skill at '{skill}' does not declare spec-version (expected {MIN_SPEC_VERSION[0]}.x >= {expected}); update the skill."
+        )
+    found = tuple(int(part) for part in match.groups())
+    if found[0] != MIN_SPEC_VERSION[0] or found < MIN_SPEC_VERSION:
+        found_text = ".".join(str(part) for part in found)
+        raise ProgressFileError(
+            f"transparent-agent skill at '{skill}' implements spec {found_text}, but this workflow requires {MIN_SPEC_VERSION[0]}.x (>= {expected}); update the skill or workflow."
+        )
+    return found
+
+
 def update(root: Path, state: dict | None, skill: Path) -> None:
     """Report a running flow; end the report when none runs."""
+    check_spec_version(skill)
     reporter = Reporter(skill, root)
     if state is None or state.get("finishedAt"):
         try:
             if read_own(root / FILE) is not None:
                 reporter.call("finish")
+                if state is None:
+                    reporter.call("clear")
         except ProgressFileError:
             pass
         return
@@ -209,30 +269,26 @@ def update(root: Path, state: dict | None, skill: Path) -> None:
         return  # the state is in an older place until its next change, so no report could be told to be this flow's
     old = read_own(root / FILE)
     new = build_progress(state)
+    if old is not None and old.get("state") == "finished":
+        old = None  # finished work is kept on disk; a new flow starts afresh
     if reported_flow(root) not in (None, state["flow"]):
         old = None  # another flow's report, so this one starts afresh
-    plan = plan_arguments(new["plan"])
-    facts = ["--task", new["task"], *plan]
-    for option, name in (("--done-when", "doneWhen"), ("--step", "step")):
-        facts += [option, new[name]] if name in new else []
+    facts = ["--task", new["task"]]
+    if "doneWhen" in new:
+        facts += ["--done-when", new["doneWhen"]]
+    changed = old is not None and any(old.get(name) != new.get(name) for name in ("task", "doneWhen"))
     if old is None:
         # Every flow's instructions already lead to its progress, and its clean-tree
         # checks would trip over a changed AGENTS.md. Replacing is safe: the file
         # is this flow's own, or there is none.
         reporter.call("start", *facts, "--no-section", "--replace")
-    elif new["state"] == "working" or any(old.get(name) != new.get(name) for name in ("task", "doneWhen", "plan", "step")):
+    elif new["state"] == "working" or changed:
         reporter.call("update", *facts)
-    if (old or {}).get("decisions", []) != new.get("decisions", []):
+    if decision_texts((old or {}).get("decisions", [])) != new.get("decisions", []):
         reporter.call("decide", "--replace", *new.get("decisions", []))
     extend(reporter, state)
     if new["state"] == "waiting":
         reporter.call("wait", *new["waitingFor"])
-
-
-def plan_arguments(plan: list[dict]) -> list[str]:
-    """The plan as the script takes it: what is done, then what is left, the current part first."""
-    names = {state: [part["name"] for part in plan if part["state"] == state] for state in ("done", "current", "next")}
-    return ["--done", *names["done"], "--plan", *names["current"], *names["next"]]
 
 
 def extend(reporter: Reporter, state: dict) -> None:
@@ -242,5 +298,4 @@ def extend(reporter: Reporter, state: dict) -> None:
     listed = EXTENSION in json.loads((reporter.root / FILE).read_text(encoding="utf-8")).get("extensions", [])
     if listed and json.loads(path.read_text(encoding="utf-8")).get("items") == items:
         return
-    labelled = [argument for item in items for argument in ("--labelled", item["label"], item["text"])]
-    reporter.call("extend", EXTENSION, *labelled)
+    reporter.call("extend", EXTENSION, "--items-json", json.dumps(items, ensure_ascii=False))

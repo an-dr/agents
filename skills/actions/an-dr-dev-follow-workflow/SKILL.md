@@ -96,9 +96,9 @@ python <script> finish
 
 Follow the `transparent-agent` skill, whose script the controller runs; a flow changes only this:
 
-- Never run its `start`, `update --plan`, `update --next`, `wait`, `decide`, `extend an-dr-agents`, or `finish`: the controller derives them from the flow's state on every command. A question goes through `add-question`, and a decision through `set-handoff --handoff-field decisions`.
-- Run its `take-over --agent '<your tool's name>'` after `start` and in a session that resumes a flow, `update --step` before a long step, and `check` before a commit.
-- The `an-dr-agents` extension is the state file itself: its items show the flow, the next steps, the approvals given, and the page, and its `sections` belong to `an-dr-ai-use-wip-data`.
+- Never run its `start`, `wait`, `decide`, `extend an-dr-agents`, or `finish`: the controller derives them from the flow's state on every command. A question goes through `add-question`, and a decision through `set-handoff --handoff-field decisions`.
+- You own the concrete work `plan` in `.transparent-agent/progress.json`: update it directly with `update --plan`, `update --next`, `update --status`, and `update --step` using specific work steps (starting empty or with discovery/design steps during Request/Design, and extending it once Design/Plan defines concrete work). Also run `take-over --agent '<your tool's name>'` after `start` and in a session that resumes a flow, and `check` before a commit.
+- The `an-dr-agents` extension is the state file itself: its items show the workflow `flow` stages, build-iteration `progress`, next steps, approvals given, and the page, and its `sections` belong to `an-dr-ai-use-wip-data`.
 - Warning that the progress file describes other work → tell the user and leave the file.
 
 ## Share and finish
