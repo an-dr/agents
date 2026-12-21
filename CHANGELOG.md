@@ -1,5 +1,40 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** Rename `an-dr-convention-commit-message` to `an-dr-convention-commit`, which now also asks for one purpose and at most 1000 changed lines per commit ([`37c93c1`](https://github.com/an-dr/agents/commit/37c93c1))
+- **Breaking:** Rename `an-dr-ai-collect-input` to `an-dr-general-collect-input`, in a new `general` group ([`f01d500`](https://github.com/an-dr/agents/commit/f01d500))
+- **Breaking:** Structure commit bodies as optional Problem, Changes, and Trade-offs sections, so a bullet list without a label fails the check ([`7849373`](https://github.com/an-dr/agents/commit/7849373))
+- **Breaking:** Keep submodules in `external/` instead of `vendor/`, except in Rust projects ([`ce1b234`](https://github.com/an-dr/agents/commit/ce1b234))
+- **Breaking:** Report every flow through the [Transparent Agent](https://github.com/an-dr/transparent-agent) skill, which the workflow controller now requires as `--transparent-agent-skill` ([`e803c9d`](https://github.com/an-dr/agents/commit/e803c9d))
+- Move the workflow state to `.transparent-agent/progress.an-dr-agents.json`; a state in `tmp-agent-wip.json` is still read ([`e803c9d`](https://github.com/an-dr/agents/commit/e803c9d))
+- Strip `.transparent-agent/` at handover and refuse a branch that would land it ([`fe1368e`](https://github.com/an-dr/agents/commit/fe1368e))
+- Ask for a clean, consistent change instead of the smallest one, and fix every place the change makes wrong ([`37c93c1`](https://github.com/an-dr/agents/commit/37c93c1))
+- Keep references that only the conversation explains out of deliverables, and report them as slop ([`e613d58`](https://github.com/an-dr/agents/commit/e613d58))
+- Run only the affected tests locally, with the commands and flags of CI, unless the user asks for a full run ([`33a7b5f`](https://github.com/an-dr/agents/commit/33a7b5f))
+- Refuse a squash of more than 1000 changed lines ([`b135e01`](https://github.com/an-dr/agents/commit/b135e01))
+- Count the `(#N)` suffix of a squash merge in the subject length and warn on long subject prefixes ([`a01f1cc`](https://github.com/an-dr/agents/commit/a01f1cc))
+- Replace the Auto theme of HTML pages with Light by default and a Print theme in colours darkened for paper ([`24a055f`](https://github.com/an-dr/agents/commit/24a055f))
+- Describe each feature of a change in product terms in the change report ([`4345793`](https://github.com/an-dr/agents/commit/4345793))
+
+### Added
+
+- Add Quick and Multipass modes to `an-dr-dev-review`; Multipass is experimental and runs six fresh-context passes, among them human understanding and context overflow ([`f5abaff`](https://github.com/an-dr/agents/commit/f5abaff))
+- Add Antigravity to the installer, the install checks, and the question tools ([`4aca4e6`](https://github.com/an-dr/agents/commit/4aca4e6))
+- Install and package skills from other repositories, starting with `transparent-agent` ([`047e099`](https://github.com/an-dr/agents/commit/047e099))
+- Add `an-dr-convention-pull-request` with a checker, used when opening and editing requests ([`872cee0`](https://github.com/an-dr/agents/commit/872cee0))
+- Add `an-dr-dev-explain-changes`, which writes an HTML learning guide to a change you build on ([`5883aa4`](https://github.com/an-dr/agents/commit/5883aa4))
+- Add `an-dr-general-improve`, which improves any input by questioning its least certain, most important parts first ([`6f8e3f2`](https://github.com/an-dr/agents/commit/6f8e3f2))
+- Add `an-dr-files-build-markdown-html`, which turns a Markdown file into a report-style page with the same words ([`f5a08e9`](https://github.com/an-dr/agents/commit/f5a08e9))
+
+### Fixed
+
+- Report the tests that ran at the end of a flow instead of confirming a full run that never happened ([`b86f8fc`](https://github.com/an-dr/agents/commit/b86f8fc))
+- Reject commit messages that credit Antigravity as an author ([`83de979`](https://github.com/an-dr/agents/commit/83de979))
+- Stop `tests/run-all.py` from failing on Windows consoles that do not use UTF-8 ([`ac0a791`](https://github.com/an-dr/agents/commit/ac0a791))
+
 ## [2.0.0] - 2026-12-01
 
 *One common path for every flow, Python scripts in place of PowerShell, and an Agent Plugins package.*
@@ -40,5 +75,6 @@
 
 *First release.*
 
+[Unreleased]: https://github.com/an-dr/agents/compare/v2.0.0...HEAD
 [2.0.0]: https://github.com/an-dr/agents/releases/tag/v2.0.0
 [1.0.0]: https://github.com/an-dr/agents/releases/tag/v1.0.0

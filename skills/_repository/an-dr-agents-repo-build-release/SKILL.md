@@ -4,7 +4,7 @@ description: Version this repository and publish it as a release - VERSION, rele
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
-  version: "1.2.0"
+  version: "1.3.0"
   an-dr.type: action
   an-dr.dependencies: an-dr-ai-use-user-interface an-dr-dev-write-changelog an-dr-git-modify-history
 ---

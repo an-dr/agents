@@ -4,7 +4,7 @@ description: The shape of a skill in any repository that uses it — Agent Skill
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
-  version: "1.6.0"
+  version: "1.7.0"
   an-dr.type: convention
   an-dr.dependencies: an-dr-concept-clean-dependencies an-dr-convention-script an-dr-convention-agent-skill-testing an-dr-convention-markdown
 ---

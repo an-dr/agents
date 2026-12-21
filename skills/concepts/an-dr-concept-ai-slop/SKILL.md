@@ -4,7 +4,7 @@ description: What AI slop is — output that looks finished but carries less, or
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
-  version: "1.1.1"
+  version: "1.2.0"
   an-dr.type: concept
   an-dr.dependencies: PROHIBITED
 ---

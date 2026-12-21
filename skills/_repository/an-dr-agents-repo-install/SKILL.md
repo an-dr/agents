@@ -5,7 +5,7 @@ license: MIT
 allowed-tools: Python Read Grep Glob
 metadata:
   author: Andrei Gramakov (an-dr)
-  version: "1.3.0"
+  version: "1.4.0"
   an-dr.type: action
   an-dr.dependencies: an-dr-ai-skill-test
 ---
