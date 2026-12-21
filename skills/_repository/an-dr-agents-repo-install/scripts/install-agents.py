@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -14,12 +15,14 @@ from typing import Sequence
 from agents_install import (
     BEGIN_MARKER,
     END_MARKER,
+    is_under_agents_clone,
     link_target,
     read_text,
     resolve_agents_root,
     same_path,
     SELF,
     skill_directories,
+    skill_parent_directories,
     tool_targets,
     ToolTarget,
     use_utf8_output,
@@ -27,6 +30,18 @@ from agents_install import (
 
 
 BLOCK_PATTERN = re.compile(re.escape(BEGIN_MARKER) + r".*?" + re.escape(END_MARKER), re.DOTALL)
+POLICY_PATH_PATTERN = re.compile(r"[@`]([^\s`]+)/AGENTS\.md")
+
+
+def previous_agents_root(instructions_path: Path) -> Path | None:
+    """Return the clone root recorded in an existing managed block, if any."""
+    if not instructions_path.is_file():
+        return None
+    match = BLOCK_PATTERN.search(read_text(instructions_path))
+    if not match:
+        return None
+    policy = POLICY_PATH_PATTERN.search(match.group(0))
+    return Path(policy.group(1)) if policy else None
 
 
 def build_block(agents_root: Path, supports_import: bool) -> str:
@@ -150,7 +165,6 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
     """Delete links into the clone whose skill no longer exists; links pointing elsewhere stay."""
     if not skills_directory.exists():
         return []
-    roots = tuple(os.path.normcase(os.path.abspath(agents_root / name)) + os.sep for name in ("skills", "external"))
     removed = []
     for entry in sorted(skills_directory.iterdir(), key=lambda path: path.name):
         if entry.name in current:
@@ -158,11 +172,79 @@ def remove_stale_agents_link(skills_directory: Path, agents_root: Path, current:
         target = link_target(entry)
         if target is None:
             continue
-        if not os.path.normcase(os.path.abspath(target)).startswith(roots):
+        if not is_under_agents_clone(target, agents_root):
             continue
         delete_directory_link(entry)
         removed.append(entry.name)
     return removed
+
+
+def read_skills_config(config_path: Path) -> dict:
+    """Read an existing skills.json object, or return an empty config when absent."""
+    if not config_path.exists():
+        return {}
+    try:
+        data = json.loads(read_text(config_path))
+    except ValueError as error:
+        raise ValueError(f"{config_path} is not valid JSON: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError(f"{config_path} must contain a JSON object.")
+    entries = data.get("entries", [])
+    if not isinstance(entries, list):
+        raise ValueError(f"{config_path}: 'entries' must be a list.")
+    return data
+
+
+def set_skills_config(
+    config_path: Path,
+    agents_root: Path,
+    parent_dirs: Sequence[Path],
+    previous_root: Path | None = None,
+) -> str:
+    """Register skill parent roots in a tool's skills.json, preserving unrelated entries."""
+    existed = config_path.exists()
+    data = read_skills_config(config_path)
+    existing_entries = list(data.get("entries", []))
+    roots = [agents_root, *([previous_root] if previous_root and not same_path(previous_root, agents_root) else [])]
+    kept = [
+        entry
+        for entry in existing_entries
+        if not (
+            isinstance(entry, dict)
+            and isinstance(entry.get("path"), str)
+            and any(is_under_agents_clone(entry["path"], root) for root in roots)
+        )
+    ]
+    desired = [*kept, *({"path": directory.as_posix()} for directory in parent_dirs)]
+    if existed and existing_entries == desired:
+        return "current"
+    updated = {**data, "entries": desired}
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    write_text(config_path, json.dumps(updated, indent=2) + "\n")
+    return "updated" if existed else "created"
+
+
+def remove_skills_config(config_path: Path, agents_root: Path) -> str:
+    """Remove this clone's entries from skills.json, deleting the file if nothing else remains."""
+    if not config_path.exists():
+        return "absent"
+    data = read_skills_config(config_path)
+    existing_entries = list(data.get("entries", []))
+    kept = [
+        entry
+        for entry in existing_entries
+        if not (isinstance(entry, dict) and isinstance(entry.get("path"), str) and is_under_agents_clone(entry["path"], agents_root))
+    ]
+    if len(kept) == len(existing_entries):
+        return "absent"
+    remainder = {key: value for key, value in data.items() if key != "entries"}
+    if kept:
+        remainder["entries"] = kept
+    if remainder:
+        write_text(config_path, json.dumps(remainder, indent=2) + "\n")
+    else:
+        config_path.unlink()
+    return "removed"
 
 
 def fetch_submodules(root: Path) -> None:
@@ -205,6 +287,7 @@ def install(root: Path, targets: Sequence[ToolTarget], args: argparse.Namespace)
 
     for tool in targets:
         print(f"## {tool.name}")
+        old_root = previous_agents_root(tool.instructions)
 
         if args.uninstall:
             print(f"  instructions  {remove_managed_block(tool.instructions)}  {tool.instructions}")
@@ -214,6 +297,24 @@ def install(root: Path, targets: Sequence[ToolTarget], args: argparse.Namespace)
 
         if args.skip_skills:
             print("  skills        skipped")
+            print()
+            continue
+        if tool.skills_config is not None:
+            if args.uninstall:
+                state = remove_skills_config(tool.skills_config, root)
+                if tool.skills_dir is not None:
+                    remove_stale_agents_link(tool.skills_dir, root, [])
+                print(f"  skills        {state}  {tool.skills_config}")
+            else:
+                parents = skill_parent_directories(root)
+                state = set_skills_config(tool.skills_config, root, parents, previous_root=old_root)
+                if tool.skills_dir is not None:
+                    pruned = remove_stale_agents_link(tool.skills_dir, root, [])
+                    if old_root is not None and not same_path(old_root, root):
+                        pruned += remove_stale_agents_link(tool.skills_dir, old_root, [])
+                    if pruned:
+                        print(f"  pruned        {len(pruned)} legacy link(s) from {tool.skills_dir}")
+                print(f"  skills        {state} ({len(skills)} skills in {len(parents)} roots)  ->  {tool.skills_config}")
             print()
             continue
         if tool.skills_dir is None:

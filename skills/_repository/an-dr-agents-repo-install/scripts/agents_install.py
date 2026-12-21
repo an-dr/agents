@@ -25,6 +25,7 @@ class ToolTarget:
     skills_dir: Path | None
     supports_import: bool
     detect_paths: tuple[Path, ...] = ()
+    skills_config: Path | None = None
 
     def is_present(self) -> bool:
         """Whether this tool has an existing configuration or data directory."""
@@ -65,6 +66,7 @@ def tool_targets(only: Sequence[str] | None = None) -> list[ToolTarget]:
                 home / ".gemini" / "antigravity",
                 home / ".gemini" / "antigravity-cli",
             ),
+            skills_config=home / ".gemini" / "config" / "skills.json",
         ),
         ToolTarget("claude", "Claude Code", home / ".claude", home / ".claude" / "CLAUDE.md", home / ".claude" / "skills", True),
         ToolTarget("codex", "Codex", home / ".codex", home / ".codex" / "AGENTS.md", home / ".codex" / "skills", False),
@@ -86,6 +88,18 @@ def skill_directories(agents_root: Path) -> list[Path]:
     """Every skill of the clone, one level below a category folder, and those its submodules bring."""
     folders = [*(agents_root / "skills").glob("*/*"), *(agents_root / "external").glob("*/plugins/*/skills/*")]
     return sorted((path for path in folders if (path / "SKILL.md").is_file()), key=lambda path: path.name)
+
+
+def skill_parent_directories(agents_root: Path) -> list[Path]:
+    """Unique parent folders of every skill, for tools that scan declared roots one level deep."""
+    return sorted({skill.parent for skill in skill_directories(agents_root)}, key=lambda path: path.as_posix())
+
+
+def is_under_agents_clone(path: Path | str, agents_root: Path) -> bool:
+    """Whether `path` points inside this clone's `skills/` or `external/` trees."""
+    roots = tuple(os.path.normcase(os.path.abspath(agents_root / name)) + os.sep for name in ("skills", "external"))
+    normalised = os.path.normcase(os.path.abspath(str(path)))
+    return any(normalised == root.rstrip("\\/") or normalised.startswith(root) for root in roots)
 
 
 def read_text(path: Path) -> str:

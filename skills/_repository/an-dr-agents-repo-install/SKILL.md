@@ -31,7 +31,7 @@ python <skill>/scripts/install-agents.py
 Every parameter also accepts its former PowerShell spelling, such as `-AgentsRoot` or `-Tools`, and `--tools` still takes comma-separated ids.
 
 - Writes a managed block in each tool's user-level instruction file, pointing at this clone's `AGENTS.md`.
-- Links each skill into each tool's global skills directory: a junction on Windows, a symbolic link on Linux/macOS; neither needs elevation or developer mode.
+- Links each skill into each tool's global skills directory: a junction on Windows, a symbolic link on Linux/macOS; neither needs elevation or developer mode. For Antigravity, writes the skill parent directories into `~/.gemini/config/skills.json` instead (Antigravity's scanner skips Windows directory junctions) and prunes any legacy junctions into this clone, preserving unrelated entries.
 - Installs the skills that other repositories provide, such as Transparent Agent, with the rest. They are submodules under `external/`, pinned to a commit; one that is not checked out is fetched first, which needs a network. After `git pull`, run `git submodule update --init` to move them to the new pins.
 - Idempotent; edits only between its `agents-install` markers and replaces only links it recognises.
 - A repository with this clone as its own `agents/` submodule wins over the global install, because its `AGENTS.md` is nearer the work.

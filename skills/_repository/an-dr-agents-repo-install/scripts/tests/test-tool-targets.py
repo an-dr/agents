@@ -36,6 +36,7 @@ class ToolTargetTests(unittest.TestCase):
         self.assertEqual(tool.home, home / ".gemini" / "config")
         self.assertEqual(tool.instructions, home / ".gemini" / "config" / "AGENTS.md")
         self.assertEqual(tool.skills_dir, home / ".gemini" / "config" / "skills")
+        self.assertEqual(tool.skills_config, home / ".gemini" / "config" / "skills.json")
         self.assertFalse(tool.supports_import)
         self.assertEqual(
             tool.detect_paths,
