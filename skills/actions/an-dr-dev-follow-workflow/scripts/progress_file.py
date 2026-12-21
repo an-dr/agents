@@ -211,7 +211,7 @@ def reported_flow(root: Path) -> str | None:
 def exclude_from_git(root: Path, entry: str) -> None:
     """Keep a local file out of history without touching the host's .gitignore."""
     result = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--git-path", "info/exclude"], capture_output=True, text=True, check=False
+        ["git", "-C", str(root), "rev-parse", "--git-path", "info/exclude"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
     )
     if result.returncode != 0:
         raise OSError(result.stderr.strip() or "git cannot find its exclude file.")

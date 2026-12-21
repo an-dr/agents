@@ -76,7 +76,7 @@ class Context:
 
 
 def run_git(*arguments: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *arguments], capture_output=True, text=True, check=False)
+    return subprocess.run(["git", *arguments], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
 
 def repository_root() -> Path:
@@ -136,7 +136,7 @@ class Wip:
             raise WorkflowError(f"-WipDataSkill must be an-dr-ai-use-wip-data's folder; '{self.script}' does not exist.")
 
     def call(self, *arguments: str) -> str:
-        result = subprocess.run([sys.executable, str(self.script), *arguments], capture_output=True, text=True, check=False)
+        result = subprocess.run([sys.executable, str(self.script), *arguments], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         if result.returncode != 0:
             raise WorkflowError(result.stderr.strip() or f"wip.py exited {result.returncode}.")
         return result.stdout.strip()
@@ -440,7 +440,7 @@ def update_progress_page(wip: Wip) -> None:
         result = subprocess.run(
             [sys.executable, str(script), "--repository-root", str(repository_root()), "--wip-data-skill", str(wip.folder)],
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             check=False,
         )
         if result.returncode != 0:
@@ -1338,10 +1338,10 @@ def operate(args: argparse.Namespace) -> None:
 
 
 def main() -> int:
-    # The status table carries typographic marks; a console that cannot encode
-    # them shows a placeholder instead of failing the command.
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="replace")
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("--flow", "-Flow", choices=FLOWS)

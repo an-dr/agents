@@ -77,6 +77,10 @@ def scan(diff: str) -> list[Hit]:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", "-Reference", help="Compare against this ref; default is uncommitted changes.")
     parser.add_argument("--staged", "-Staged", action="store_true", help="Check the staged changes.")

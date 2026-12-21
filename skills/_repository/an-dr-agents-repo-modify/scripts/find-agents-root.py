@@ -144,6 +144,10 @@ def report(start: Path, explicit: Path | None) -> int:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--path", "-Path", type=Path, default=Path.cwd())
     parser.add_argument("--agents-root", "-AgentsRoot", type=Path)

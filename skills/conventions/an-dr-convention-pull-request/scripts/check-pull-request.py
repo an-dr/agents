@@ -89,6 +89,10 @@ def check(title: str, body: str, number: int | None = None) -> list[str]:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--title", "-Title", required=True)
     source = parser.add_mutually_exclusive_group(required=True)

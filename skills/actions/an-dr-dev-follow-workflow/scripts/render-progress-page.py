@@ -90,7 +90,7 @@ class RenderError(Exception):
 
 
 def run_git(*arguments: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *arguments], capture_output=True, text=True, check=False)
+    return subprocess.run(["git", *arguments], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
 
 def html_encode(text: object) -> str:
@@ -120,7 +120,7 @@ def read_state(root: Path, wip: Path) -> object:
     result = subprocess.run(
         [sys.executable, str(wip), "get", "--section", "workflow", "--reader", "an-dr-dev-follow-workflow", "--root", str(root)],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         check=False,
     )
     if result.returncode != 0:
@@ -281,6 +281,10 @@ def render(root: Path, skill_folder: Path) -> None:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository-root", "-RepositoryRoot", type=Path)
     parser.add_argument("--wip-data-skill", "-WipDataSkill", type=Path, required=True)

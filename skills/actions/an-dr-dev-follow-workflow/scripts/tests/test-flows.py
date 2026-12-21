@@ -31,7 +31,7 @@ class FlowTests(unittest.TestCase):
         self.git("commit", "-q", "-m", "chore: initial")
 
     def git(self, *arguments: str) -> str:
-        result = subprocess.run(["git", *arguments], cwd=self.repo, capture_output=True, text=True, check=False)
+        result = subprocess.run(["git", *arguments], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         return result.stdout.strip()
 
     def run_workflow(self, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -40,7 +40,7 @@ class FlowTests(unittest.TestCase):
              "--transparent-agent-skill", str(TRANSPARENT_AGENT)],
             cwd=self.repo,
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             check=False,
         )
 

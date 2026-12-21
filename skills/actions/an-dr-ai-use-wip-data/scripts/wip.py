@@ -30,7 +30,7 @@ def load_json(path: Path) -> object:
 def root_path(argument: Path | None) -> Path:
     if argument:
         return argument.resolve()
-    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
+    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     if result.returncode or not result.stdout.strip():
         raise ValueError("Run inside a git repository or pass --root.")
     return Path(result.stdout.strip()).resolve()
@@ -146,6 +146,10 @@ def operate(args: argparse.Namespace) -> str | None:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("get", "set", "remove", "path"))
     parser.add_argument("--section", "-Section")

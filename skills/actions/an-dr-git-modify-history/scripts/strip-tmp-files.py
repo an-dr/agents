@@ -79,6 +79,10 @@ def strip(base: str) -> None:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", "-Base", required=True, help="the branch or commit the work started from")
     args = parser.parse_args()

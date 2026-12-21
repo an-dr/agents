@@ -20,7 +20,7 @@ class GitError(Exception):
 # is shared between skills, so each script carries the part of GitCommitFix.Common it needs.
 def invoke_git_command(*arguments: str) -> list[str]:
     """Runs Git and raises with the exit code on any nonzero exit."""
-    result = subprocess.run(["git", *arguments], capture_output=True, text=True, check=False)
+    result = subprocess.run(["git", *arguments], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     if result.returncode != 0:
         if result.stderr:
             sys.stderr.write(result.stderr)
@@ -58,7 +58,7 @@ def get_base_branch(requested: str | None = None) -> str:
     remote_head = subprocess.run(
         ["git", "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         check=False,
     )
     if remote_head.returncode == 0 and remote_head.stdout.strip():
@@ -166,6 +166,10 @@ METADATA_KEYS = (
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--message-directory", "-MessageDirectory", required=True, type=Path)
     parser.add_argument("--range", "-Range")
@@ -190,7 +194,7 @@ def main() -> int:
         resolved = subprocess.run(
             ["git", "rev-parse", "--verify", "--quiet", f"{key}^{{commit}}"],
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             check=False,
         )
         commit = resolved.stdout.strip()

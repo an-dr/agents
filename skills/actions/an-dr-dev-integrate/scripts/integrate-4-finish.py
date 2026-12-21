@@ -65,6 +65,10 @@ def mode_argument(value: str) -> str:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", "-Mode", required=True, type=mode_argument, help=" | ".join(MODES))
     parser.add_argument("--message", "-Message", default="", help="subject of the collapsed commit (Squash, Request)")

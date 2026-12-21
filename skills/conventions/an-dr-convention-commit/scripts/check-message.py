@@ -400,6 +400,10 @@ def commit_message(commit: str) -> str:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("message_file", nargs="?", type=Path, metavar="path", help="a file holding the message, as a commit-msg hook passes")
     parser.add_argument("--path", "-Path", type=Path, help="the same message file, named")

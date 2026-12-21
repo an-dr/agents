@@ -71,9 +71,9 @@ class PullRequestTests(unittest.TestCase):
         self.assertEqual(CHECK("feat(core-ui-graph-view): fit the toolbar", BODY), [])
 
     def test_cli(self) -> None:
-        ok = subprocess.run([sys.executable, str(SCRIPT), "--title", TITLE, "--body", BODY], capture_output=True, text=True, check=False)
+        ok = subprocess.run([sys.executable, str(SCRIPT), "--title", TITLE, "--body", BODY], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         self.assertEqual(ok.returncode, 0, ok.stdout)
-        bad = subprocess.run([sys.executable, str(SCRIPT), "--title", "bad", "--body", BODY], capture_output=True, text=True, check=False)
+        bad = subprocess.run([sys.executable, str(SCRIPT), "--title", "bad", "--body", BODY], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         self.assertEqual(bad.returncode, 1)
         self.assertIn("| Problem |", bad.stdout)
 

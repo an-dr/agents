@@ -34,6 +34,10 @@ def tree_of(commit: str) -> str:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tested-commit", "-TestedCommit", required=True, help="commit whose CI passed")
     parser.add_argument("--base-branch", "-BaseBranch", default="", help="base branch (default: the branch the work started from)")
@@ -76,7 +80,7 @@ def main() -> int:
                 for run in json.loads(started.stdout) if started.stdout.strip() else []:
                     identity = run.get("databaseId")
                     if run.get("status") != "completed" and not cancelled.get(identity):
-                        subprocess.run(["gh", "run", "cancel", str(identity)], capture_output=True, text=True, check=False)
+                        subprocess.run(["gh", "run", "cancel", str(identity)], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
                         cancelled[identity] = True
                         print(f"Cancelled CI run {identity}.")
 

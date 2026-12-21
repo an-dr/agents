@@ -13,7 +13,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "size-diff.py"
 
 
 def git(root: Path, *arguments: str) -> None:
-    subprocess.run(["git", "-C", str(root), *arguments], check=True, capture_output=True, text=True)
+    subprocess.run(["git", "-C", str(root), *arguments], check=True, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 class SizeDiffTests(unittest.TestCase):

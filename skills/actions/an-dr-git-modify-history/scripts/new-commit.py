@@ -87,6 +87,10 @@ def compose_message(
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--type", "-Type", required=True)
     parser.add_argument("--scope", "-Scope")
@@ -127,7 +131,7 @@ def main() -> int:
         print("Dry run: nothing was committed.")
         return 0
 
-    staged = subprocess.run(["git", "diff", "--cached", "--name-only"], capture_output=True, text=True, check=False)
+    staged = subprocess.run(["git", "diff", "--cached", "--name-only"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     if staged.returncode != 0:
         print("git diff --cached failed. See Git output above.", file=sys.stderr)
         return 1

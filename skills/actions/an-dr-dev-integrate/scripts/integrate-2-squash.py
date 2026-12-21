@@ -20,6 +20,10 @@ from integrate_common import (
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hash", "-Hash", required=True, help="commit before the first commit to squash")
     parser.add_argument("--message", "-Message", required=True, help="subject of the squashed commit")

@@ -21,6 +21,7 @@ Defers: `scripts/tests/`, fixtures, local test runners, and free checks versus a
 - Missing tests or failed assertions are reported, never claimed as success.
 - Script tests need no model calls or separate approval; paid behavioral evaluations need an explicit user request.
 - Output is printed for the user in `an-dr-ai-use-user-interface`'s safe Markdown (pipe tables, short status lines, a report path), progress noise off stdout, so it is relayed without reshaping; `SKILL.md` says what it shows and that it is relayed.
+- A script that prints text it did not write, or any non-ASCII character, sets stdout and stderr to UTF-8 first, and one that reads another program's text names the encoding: on Windows a pipe defaults to a legacy code page.
 - User-facing stdout sits between `<!-- user-output: verbatim -->` or `<!-- user-output: summarize -->` and `<!-- /user-output -->`, each marker on its own line, emitted with plain `Write-Output`, no shared helper.
 - `verbatim`: read exactly as printed, such as a status table. `summarize`: condensed by the agent, such as findings or a long list. Outside the markers: detail the agent may omit.
 - Own files are reached through `Path(__file__).resolve()`; never an absolute path, a repository-layout path such as `skills/<name>`, or a submodule folder name.

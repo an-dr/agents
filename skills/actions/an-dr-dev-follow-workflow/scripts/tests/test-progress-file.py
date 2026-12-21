@@ -134,20 +134,20 @@ class ControllerTests(unittest.TestCase):
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "--allow-empty", "-m", "i")
 
     def git(self, *arguments: str) -> str:
-        return subprocess.run(["git", *arguments], cwd=self.repo, capture_output=True, text=True, check=True).stdout
+        return subprocess.run(["git", *arguments], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
 
     def run_workflow(self, *arguments: str, code: int = 0) -> str:
         result = subprocess.run(
             [sys.executable, str(CONTROLLER), *arguments, "--wip-data-skill", str(WIP_DATA_SKILL),
              "--transparent-agent-skill", str(TRANSPARENT_AGENT)],
-            cwd=self.repo, capture_output=True, text=True, check=False,
+            cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
         self.assertEqual(result.returncode, code, result.stdout + result.stderr)
         return result.stderr
 
     def official(self, *arguments: str) -> str:
         script = TRANSPARENT_AGENT / "scripts/transparent_agent.py"
-        result = subprocess.run([sys.executable, str(script), *arguments], cwd=self.repo, capture_output=True, text=True, check=False)
+        result = subprocess.run([sys.executable, str(script), *arguments], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
@@ -257,7 +257,7 @@ class ControllerTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--wip-data-skill", str(WIP_DATA_SKILL),
              "--transparent-agent-skill", str(self.repo / "gone")],
-            cwd=self.repo, capture_output=True, text=True, check=False,
+            cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("scripts/install.py", result.stderr)
@@ -321,7 +321,7 @@ class ControllerTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--wip-data-skill", str(WIP_DATA_SKILL),
              "--transparent-agent-skill", str(fake_skill)],
-            cwd=self.repo, capture_output=True, text=True, check=False,
+            cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("implements spec 0.9.0", result.stderr)

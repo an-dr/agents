@@ -28,7 +28,7 @@ def review_timestamp() -> str:
 
 def get_review_repository_root() -> Path:
     """Returns the root of the repository being reviewed."""
-    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
+    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     root = result.stdout.strip()
     if result.returncode != 0 or not root:
         raise ReviewError("Run review scripts inside the repository being reviewed.")
@@ -49,7 +49,7 @@ def new_review_path(repository_root: Path, find_destination_skill: Path) -> Path
     result = subprocess.run(
         [sys.executable, str(script), "json", "--kind", "code-review", "--repository-root", str(repository_root)],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         check=False,
     )
     lines = [line for line in result.stdout.splitlines() if line.strip()]
@@ -175,6 +175,10 @@ def write_review_json(review: dict, path: Path) -> None:
 
 
 def main() -> int:
+    # Windows gives a pipe the legacy code page, which cannot carry every text printed here.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", "-Reference", required=True)
     parser.add_argument("--scope", "-Scope", required=True, choices=("direct", "verify", "summary", "requested"))

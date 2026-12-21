@@ -37,7 +37,7 @@ class Branch:
         self.git("switch", "-q", "-c", "feature/x")
 
     def git(self, *arguments: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", *arguments], cwd=self.work, capture_output=True, text=True, check=False)
+        return subprocess.run(["git", *arguments], cwd=self.work, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
     def commit(self, path: str, content: str, message: str) -> None:
         full = self.work / path
@@ -51,7 +51,7 @@ class Branch:
 
     def step(self, script: str, *arguments: str) -> tuple[int, str]:
         command = [sys.executable, str(SCRIPTS / script), "--wip-data-skill", WIP_DATA_SKILL, *arguments]
-        result = subprocess.run(command, cwd=self.work, capture_output=True, text=True, check=False)
+        result = subprocess.run(command, cwd=self.work, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         return result.returncode, result.stdout + result.stderr
 
 

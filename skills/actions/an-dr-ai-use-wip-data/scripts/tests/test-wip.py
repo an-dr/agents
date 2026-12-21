@@ -24,7 +24,7 @@ class WipTests(unittest.TestCase):
             owner = ("--section", "workflow", "--owner", "an-dr-dev-follow-workflow")
 
             def run(*arguments: str) -> subprocess.CompletedProcess[str]:
-                return subprocess.run([sys.executable, str(SCRIPT), *arguments, "--root", str(root)], capture_output=True, text=True, check=False)
+                return subprocess.run([sys.executable, str(SCRIPT), *arguments, "--root", str(root)], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
             self.assertEqual(run("get", "--section", "workflow", "--reader", "an-dr-dev-follow-workflow").stdout.strip(), "null")
             self.assertEqual(run("set", *owner, "--json-path", str(state)).returncode, 0)
@@ -73,7 +73,7 @@ class WipTests(unittest.TestCase):
 
             def run(*arguments: str) -> str:
                 command = [sys.executable, str(SCRIPT), *arguments, "--root", str(root)]
-                return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+                return subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
 
             self.assertEqual(Path(run("path")), old)
             self.assertEqual(run("get", "--section", "workflow", "--reader", OWNER[-1]), '{"flow":"Spec"}')
