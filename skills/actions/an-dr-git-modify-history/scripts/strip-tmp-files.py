@@ -55,7 +55,8 @@ def strip(base: str) -> None:
     try:
         for commit in git("rev-list", "--reverse", f"{merge_base}..HEAD").split():
             git("read-tree", commit, env=env)
-            git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", *TMP_PATHSPEC, env=env)
+            # -f: the temporary index holds an older state than HEAD and the file on disk do.
+            git("rm", "-r", "-f", "--cached", "--quiet", "--ignore-unmatch", "--", *TMP_PATHSPEC, env=env)
             tree = git("write-tree", env=env).strip()
             if tree == git("rev-parse", f"{parent}^{{tree}}").strip():
                 dropped += 1
