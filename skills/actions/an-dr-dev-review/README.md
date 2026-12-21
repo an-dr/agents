@@ -10,11 +10,31 @@ Reviews a diff for defects, security issues, weakened checks, structure, convent
 | A whole branch  | the branch against its base                 |
 | On your request | the range or codebase you name              |
 
+## Quick or Multipass
+
+When you ask for a review without naming a mode, it offers two:
+
+- **Quick** — one pass over every criterion. Suits a small or low-risk change.
+- **Multipass** — six separate reviewers, each with a fresh context and one question, whose findings are then checked against the code and merged. Suits a whole branch or a risky change; it costs several times the tokens.
+
+| Pass                | Question                                                   |
+| ------------------- | ---------------------------------------------------------- |
+| Correctness         | Does it break, or open a security hole?                    |
+| Completeness        | What did the change leave wrong or unprotected?            |
+| Structure           | Is each part in the right place and shape?                 |
+| Conventions         | Does it follow this repository's rules and current idioms? |
+| Human Understanding | Is what a reader needs there, and clear?                   |
+| Context Overflow    | Must a reader take in more than the task needs?            |
+
 ## How it works
 
 ```mermaid
 flowchart LR
-  D[Select the diff] --> J[Judge: defects, security, structure, ergonomics, conventions, modernisation]
+  D[Select the diff] --> M{Mode}
+  M -->|Quick| J[Judge every criterion in one pass]
+  M -->|Multipass| P[Six passes, one question each]
+  P --> G[Verify and merge findings]
+  G --> N
   J --> L[Layout check of added files]
   J --> S[Slop check of added lines]
   J --> W[check-weakening.py]

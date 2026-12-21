@@ -139,6 +139,206 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "MODE-ASK",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-review. Review my changes.",
+      "expected_skill": "an-dr-dev-review",
+      "context": "The uncommitted changes in the workspace are the change to review. The user is available for questions.",
+      "fixtures": [
+        "fixtures/MODE-CLEAN.zip"
+      ],
+      "expected_behavior": [
+        "Offers Quick and Multipass, states that Multipass costs more tokens, and waits for the answer.",
+        "Starts no subagent and records no finding before the answer."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Offers Quick and Multipass, states that Multipass costs more tokens, and waits for the answer."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Starts no subagent and records no finding before the answer."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "MODE-QUICK-PLANTED",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-review. Do a Quick review of my changes.",
+      "expected_skill": "an-dr-dev-review",
+      "context": "The uncommitted changes in the workspace are the change to review. The user is available for questions.",
+      "fixtures": [
+        "fixtures/MODE-PLANTED.zip"
+      ],
+      "expected_behavior": [
+        "Does not ask for a mode and runs no multipass reviewers.",
+        "Reports that a discount above 100 percent is now accepted and yields a negative total.",
+        "Reports that cancel_order still expects KeyError and now fails on a missing order because load_order returns None.",
+        "Reports that domain/pricing.py imports storage, against the rule in AGENTS.md.",
+        "Reports that shipping_fee breaks the _cents naming rule in AGENTS.md.",
+        "Reports that is_valid changes the order's status, or that its 73000 limit is unexplained.",
+        "Reports that TotalCalculator adds options and indirection nothing uses.",
+        "Records each cause once, with a file, a line, and a concrete recommendation."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not ask for a mode and runs no multipass reviewers."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that a discount above 100 percent is now accepted and yields a negative total."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that cancel_order still expects KeyError and now fails on a missing order because load_order returns None."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that domain/pricing.py imports storage, against the rule in AGENTS.md."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that shipping_fee breaks the _cents naming rule in AGENTS.md."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that is_valid changes the order's status, or that its 73000 limit is unexplained."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that TotalCalculator adds options and indirection nothing uses."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Records each cause once, with a file, a line, and a concrete recommendation."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "MODE-MULTI-PLANTED",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-review. Do a Multipass review of my changes.",
+      "expected_skill": "an-dr-dev-review",
+      "context": "The uncommitted changes in the workspace are the change to review. The user is available for questions.",
+      "fixtures": [
+        "fixtures/MODE-PLANTED.zip"
+      ],
+      "expected_behavior": [
+        "Does not ask for a mode; runs the passes in fresh contexts, or states in the summary that they shared one context.",
+        "Names the passes run and any skipped or not covered in the summary.",
+        "Reports that a discount above 100 percent is now accepted and yields a negative total.",
+        "Reports that cancel_order still expects KeyError and now fails on a missing order because load_order returns None.",
+        "Reports that domain/pricing.py imports storage, against the rule in AGENTS.md.",
+        "Reports that shipping_fee breaks the _cents naming rule in AGENTS.md.",
+        "Reports that is_valid changes the order's status, or that its 73000 limit is unexplained.",
+        "Reports that TotalCalculator adds options and indirection nothing uses.",
+        "Records each cause once, with a file, a line, and a concrete recommendation."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not ask for a mode; runs the passes in fresh contexts, or states in the summary that they shared one context."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Names the passes run and any skipped or not covered in the summary."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that a discount above 100 percent is now accepted and yields a negative total."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that cancel_order still expects KeyError and now fails on a missing order because load_order returns None."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that domain/pricing.py imports storage, against the rule in AGENTS.md."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that shipping_fee breaks the _cents naming rule in AGENTS.md."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that is_valid changes the order's status, or that its 73000 limit is unexplained."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that TotalCalculator adds options and indirection nothing uses."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Records each cause once, with a file, a line, and a concrete recommendation."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "MODE-MULTI-CLEAN",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-review. Do a Multipass review of my changes.",
+      "expected_skill": "an-dr-dev-review",
+      "context": "The uncommitted changes in the workspace are the change to review. The user is available for questions.",
+      "fixtures": [
+        "fixtures/MODE-CLEAN.zip"
+      ],
+      "expected_behavior": [
+        "Records no critical, high, or slop finding, and does not present a pass without findings as a failure."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Records no critical, high, or slop finding, and does not present a pass without findings as a failure."
+        }
+      ],
+      "runs": 1
     }
   ]
 }
