@@ -27,6 +27,7 @@ Defers: the cut test to `an-dr-concept-ai-slop`; component boundaries to `an-dr-
 - Dead and commented-out code is deleted; intentional stubs stay unless changing them is the task.
 - Function and method names start with an action verb, except idiomatic constructors and builders.
 - Public interfaces and non-obvious decisions are documented: Doxygen for C/C++, JSDoc for TS/JS, docstrings for Python.
+- Code, comments, scripts, and configuration never hold the path or file name of a documentation page, so documentation can be rearranged without touching code. A comment gives the reason itself; for background it names an entry by its ID (`ADR-NNN`, `UC-AREA-NN`) or a page by its title: `Docs: <title>`. Exempt: code that opens the file, root files such as `CONTRIBUTING.md`, and messages to users, which give a web address.
 - Incomplete work is marked `TODO`.
 
 ## Names and structure

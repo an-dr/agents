@@ -11,7 +11,8 @@
 1. List what the change does differently for a user, a caller, or a developer.
 2. Find each statement about it, in `docs/`, READMEs, and doc comments: search for the names, paths, defaults, and messages the diff touches, before and after.
 3. Check every concrete claim in the changed pages against the code: paths, names, defaults, steps, limits.
-4. Answer the newcomer questions for the changed part from the documentation alone.
+4. For each page the change renames, retitles, moves, or removes, and each ID it drops, search the whole repository, code included, for the old title, ID, and path.
+5. Answer the newcomer questions for the changed part from the documentation alone.
 
 ## Findings
 
@@ -19,6 +20,8 @@
 - a changed behaviour, interface, setting, or main flow whose page does not say so;
 - a newcomer question about the changed part that only the code answers;
 - a new part that structure, runtime, or design pages should name and do not;
+- a reference to a page or ID that the change left pointing at nothing or at something else → `high`;
+- a path or file name of a documentation page added to code, where `an-dr-convention-code` allows only a title or an ID;
 - an ADR superseded in part, or archived without its successor or reason;
 - a missing ADR for a new public contract or ADR exception;
 - a fact stated in two places, or a plan described as if it existed;

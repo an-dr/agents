@@ -21,6 +21,7 @@ metadata:
 - `docs/developer-guide/architecture/adr/ADR-NNN-<slug>.md`, numbered contiguously from `001`. A repository that already keeps its ADRs in another folder continues there.
 - Active and proposed ADRs are directly in that folder, archived ones in its `archived/` subfolder.
 - A series taken over from another project keeps its numbers behind a prefix: `ADR-<PREFIX>-NNN-<slug>.md`, prefix in capitals.
+- The ID (`ADR-NNN`) is the ADR's permanent name: never reused, unchanged by a move. Code and other text name an ADR by it; a documentation page may link it to the file.
 - A deliverable, committed as ordinary repository content.
 
 ## Template
