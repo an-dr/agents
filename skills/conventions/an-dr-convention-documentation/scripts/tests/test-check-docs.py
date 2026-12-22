@@ -26,6 +26,7 @@ CLEAN = {
     f"{GUIDE}/architecture/runtime/index.md": "# Runtime\n\n[Start](start.md)\n",
     f"{GUIDE}/architecture/runtime/start.md": "# Start\n\nText.\n",
     f"{GUIDE}/architecture/adr/ADR-001-use-git.md": "# ADR-001: Use Git\n\nText.\n",
+    f"{GUIDE}/architecture/adr/archived/ADR-VSC-002-use-svn.md": "# ADR-VSC-002: Use SVN\n\nSuperseded by [ADR-001](../ADR-001-use-git.md).\n\n## Problem\n\nText.\n",
     "docs/media/a b.png": "x",
 }
 
@@ -89,6 +90,27 @@ class DocumentationTests(unittest.TestCase):
             "docs/user-guide/index.md": CLEAN["docs/user-guide/index.md"] + "- [Web](app/web.md)\n",
             "docs/user-guide/app/web.md": "# W\n\nText.\n",
         })
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_decision_states(self) -> None:
+        folder = f"{GUIDE}/architecture/adr"
+        for page, status, detail in (
+            (f"{folder}/ADR-003-x.md", "Superseded by [ADR-001](ADR-001-use-git.md).", "belongs in archived/"),
+            (f"{folder}/ADR-003-x.md", "> Superseded in part by [ADR-001](ADR-001-use-git.md).", "superseded whole"),
+            (f"{folder}/ADR-003-x.md", "Supersedes the naming part of [ADR-001](ADR-001-use-git.md).", "superseded whole"),
+            (f"{folder}/archived/ADR-003-x.md", "Superseded by ADR-001.", "says why"),
+            (f"{folder}/archived/ADR-003-x.md", "Dropped.", "says why"),
+            (f"{folder}/archived/ADR-003-x.md", "Cancelled:", "says why"),
+            (f"{folder}/ADR-003-x.md", "Rejected: too slow.", "belongs in archived/"),
+        ):
+            with self.subTest(status=status):
+                self.assert_findings({page: f"# ADR-003: X\n\n{status}\n\n## Problem\n\nText.\n"}, f"| adr | `{page}` |")
+                self.assertIn(detail, self.check({**CLEAN, page: f"# X\n\n{status}\n\n## Problem\n"}).stdout)
+        for reason in ("Cancelled: no longer sold.", "Rejected: too slow."):
+            result = self.check({**CLEAN, f"{folder}/archived/ADR-003-x.md": f"# ADR-003: X\n\n{reason}\n\n## Problem\n\nText.\n"})
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        active = f"# ADR-003: X\n\nSupersedes [ADR-VSC-002](archived/ADR-VSC-002-use-svn.md).\n\n## Problem\n\nThe superseded tool.\n"
+        result = self.check({**CLEAN, f"{folder}/ADR-003-x.md": active})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_unlisted_broken_and_empty_pages(self) -> None:

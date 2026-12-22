@@ -22,6 +22,12 @@ def adr_folder(root: Path) -> Path:
     return used[0] if used else root / FOLDERS[0]
 
 
+def numbers(folder: Path) -> list[int]:
+    """Every number in use; an archived ADR keeps its own."""
+    paths = [*folder.glob("ADR-*.md"), *(folder / "archived").glob("ADR-*.md")]
+    return [int(match.group(1)) for path in paths if (match := re.match(r"ADR-(\d+)", path.name))]
+
+
 def create(title: str) -> Path:
     if not title.strip():
         raise ValueError("ADR title cannot be blank.")
@@ -33,8 +39,7 @@ def create(title: str) -> Path:
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
     if not slug:
         raise ValueError("ADR title must contain at least one ASCII letter or number for its filename.")
-    numbers = [int(match.group(1)) for path in directory.glob("ADR-*.md") if (match := re.match(r"ADR-(\d+)", path.name))]
-    number = max(numbers, default=0) + 1
+    number = max(numbers(directory), default=0) + 1
     for _ in range(100):
         path = directory / f"ADR-{number:03d}-{slug}.md"
         content = f"# ADR-{number:03d}: {title}\n\n## Problem\n\n## Decision\n\n## Rationale\n\n## Rejected alternatives\n"

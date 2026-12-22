@@ -35,7 +35,7 @@ The documentation is enough when a newcomer, human or AI, understands the projec
 
 ## What you get
 
-Documentation a newcomer can navigate without help, and `check-docs.py`, which finds pages in the wrong place, pages nobody links to, and broken links to files and headings.
+Documentation a newcomer can navigate without help, and `check-docs.py`, which finds pages in the wrong place, pages nobody links to, broken links to files and headings, and ADRs whose folder does not match their state.
 
 ## Related skills
 

@@ -35,7 +35,8 @@ docs/
       structure.md
       concepts.md
       runtime.md
-      adr/
+      adr/                  decisions that apply
+        archived/           superseded, cancelled, and rejected ones
     design/
       index.md
       <subsystem>.md
@@ -50,9 +51,9 @@ docs/
 - Names are fixed; pages are optional. A subject the project does not have gets no page, and no page is a placeholder.
 - The smallest set is `docs/index.md`. A project whose README says everything needs no `docs/`.
 - A page that outgrows its file becomes a folder of the same name with an `index.md` (`structure.md` → `structure/index.md`). `user-guide/` may group topics in folders.
-- Every folder of `developer-guide/` that holds pages has an `index.md`, except `adr/`, where the numbered file names are the list. The guide's own index links to those indexes instead of repeating their lists.
+- Every folder of `developer-guide/` that holds pages has an `index.md`, except `adr/` and `adr/archived/`, where the numbered file names are the list. The guide's own index links to those indexes instead of repeating their lists.
 - Every page is linked from an `index.md` in its folder or a folder above; a link to a folder without an `index.md` lists the pages directly in it.
-- File and folder names are lowercase kebab-case, except `ADR-NNN-<slug>.md`.
+- File and folder names are lowercase kebab-case, except ADRs.
 - A repository that arranged its documentation before adopting this convention keeps its arrangement until it is restructured as a whole; a new page sits beside the pages of its kind.
 
 ## Where a fact goes
@@ -94,4 +95,4 @@ The content of each developer page is described in [references/developer-pages.m
 
 ## Check
 
-`scripts/check-docs.py [--path <repository>]` reads the Markdown files under `docs/` that Git does not ignore and reports: a missing `index.md`, a name or place outside the structure, a page no index links to, a relative link to a missing file or heading, and a page without content. One row per finding; exits `1` on any. A repository without `docs/` passes.
+`scripts/check-docs.py [--path <repository>]` reads the Markdown files under `docs/` that Git does not ignore and reports: a missing `index.md`, a name or place outside the structure, a page no index links to, a relative link to a missing file or heading, a page without content, and an ADR that is partly superseded, is in the wrong folder for its state, or is archived without its successor or reason. One row per finding; exits `1` on any. A repository without `docs/` passes.

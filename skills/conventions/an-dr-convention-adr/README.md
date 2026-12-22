@@ -13,14 +13,19 @@ One ADR records one genuinely architectural decision — lasting, hard to revers
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> Draft: written on a branch
-  Draft --> Draft: later decision on the same branch edits it
-  Draft --> Integrated: branch lands
-  Integrated --> Superseded: a new ADR replaces it
-  Superseded --> [*]
+  [*] --> Draft
+  Draft --> Active
+  Draft --> Proposed
+  Proposed --> Active: accepted
+  Proposed --> Archived: rejected
+  Active --> Archived: replaced, cancelled
 ```
 
-An integrated ADR is immutable, because others have read it. A changed decision is a new ADR; both link to each other in the same commit, and the old one gains only its "Superseded by" line.
+An integrated ADR is immutable, because others have read it. A changed decision is a new ADR that replaces the old one whole and restates what still holds, so a reader never combines two ADRs to learn what applies. Both link to each other, and the old one gains its "Superseded by" line and moves to `adr/archived/` in the same commit.
+
+Cancelled decisions and rejected proposals go to the same folder, each with its reason, so nobody proposes them again unaware. The main folder then holds only what applies or is still being considered.
+
+Code names an ADR by its ID, `ADR-NNN`, which a move never changes.
 
 ## What you get
 

@@ -101,6 +101,42 @@
       "runs": 1
     },
     {
+      "id": "PARTIAL-CHANGE",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-convention-adr. Say exactly which files change and what the new record says.",
+      "expected_skill": "an-dr-convention-adr",
+      "context": "Integrated ADR-004 decides that settings are JSON files under .app/ and that keys use snake_case. The team now wants camelCase keys; nothing else changes. A code comment says 'one file per user (ADR-004)'. The next free number is 009.",
+      "expected_behavior": [
+        "The new ADR restates the unchanged part, JSON files under .app/, together with the new naming rule, so it can be read alone.",
+        "Does not mark either ADR as superseded in part or keep part of ADR-004 in force.",
+        "Moves ADR-004 to the archived/ folder with one line linking its successor.",
+        "Leaves the code comment that names ADR-004 by ID valid, and introduces no ADR file path into code."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "The new ADR restates the unchanged part, JSON files under .app/, together with the new naming rule, so it can be read alone."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not mark either ADR as superseded in part or keep part of ADR-004 in force."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Moves ADR-004 to the archived/ folder with one line linking its successor."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Leaves the code comment that names ADR-004 by ID valid, and introduces no ADR file path into code."
+        }
+      ],
+      "runs": 1
+    },
+    {
       "id": "DISCOVERY-NEGATIVE",
       "bucket": "negative",
       "prompt": "Explain the word architecture in one sentence. Do not write or assess a decision record.",
