@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [3.0.0] - 2026-12-22
+
+*Live progress of every flow through Transparent Agent, commits a person can review, and new skills for pull requests, learning guides, and improving any input.*
 
 ### Changed
 
@@ -18,6 +20,7 @@
 - Count the `(#N)` suffix of a squash merge in the subject length and warn on long subject prefixes ([`a01f1cc`](https://github.com/an-dr/agents/commit/a01f1cc))
 - Replace the Auto theme of HTML pages with Light by default and a Print theme in colours darkened for paper ([`24a055f`](https://github.com/an-dr/agents/commit/24a055f))
 - Publish pre-releases from `main` as release candidates ([`0f20889`](https://github.com/an-dr/agents/commit/0f20889))
+- Keep several done conditions of a flow as a list, on the progress page too ([`41121d2`](https://github.com/an-dr/agents/commit/41121d2))
 - Describe each feature of a change in product terms in the change report ([`4345793`](https://github.com/an-dr/agents/commit/4345793))
 
 ### Added
@@ -78,6 +81,6 @@
 
 *First release.*
 
-[Unreleased]: https://github.com/an-dr/agents/compare/v2.0.0...HEAD
+[3.0.0]: https://github.com/an-dr/agents/releases/tag/v3.0.0
 [2.0.0]: https://github.com/an-dr/agents/releases/tag/v2.0.0
 [1.0.0]: https://github.com/an-dr/agents/releases/tag/v1.0.0
