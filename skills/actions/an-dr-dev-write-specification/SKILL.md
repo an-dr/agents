@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.1.1"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-convention-adr an-dr-convention-use-case an-dr-dev-write-documentation
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-convention-adr an-dr-convention-documentation an-dr-convention-use-case an-dr-dev-write-documentation
 ---
 
 # Specification
 
-Defers: use-case format to `an-dr-convention-use-case`; decision records to `an-dr-convention-adr`; final documents to `an-dr-dev-write-documentation`; questions to `an-dr-ai-use-user-interface`.
+Defers: use-case format to `an-dr-convention-use-case`; decision records to `an-dr-convention-adr`; places to `an-dr-convention-documentation`; final documents to `an-dr-dev-write-documentation`; questions to `an-dr-ai-use-user-interface`.
 
 ## Decide whether it applies
 
@@ -60,11 +60,11 @@ Derive it from the use cases: each use case traces through it, each part serves 
 
 ## Output
 
-| Part              | Location                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------- |
-| Use cases         | `docs/use-cases/`, as `an-dr-convention-use-case` lays out                                            |
-| Architecture      | `docs/architecture.md`, or the host's existing architecture document, extended rather than duplicated |
-| Lasting decisions | ADRs                                                                                                  |
+| Part              | Location                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Use cases         | as `an-dr-convention-use-case` lays out                                                                                      |
+| Architecture      | the architecture pages of `an-dr-convention-documentation`, or the host's existing document, extended rather than duplicated |
+| Lasting decisions | ADRs                                                                                                                         |
 
 - Final documents written before the code, or a draft where the caller asks for one.
 

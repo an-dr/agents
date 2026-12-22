@@ -1,4 +1,4 @@
-"""Check that check-readme.py finds ADRs in docs/adr, the folder an-dr-convention-adr writes them to."""
+"""Check that check-readme.py finds ADRs in docs/adr, a folder an-dr-convention-adr writes them to."""
 
 from __future__ import annotations
 

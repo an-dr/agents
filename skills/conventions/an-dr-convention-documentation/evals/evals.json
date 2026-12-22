@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-convention-documentation",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git",
+      "python"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "BASE-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-convention-documentation. Document the save flow and the --format option.",
+      "expected_skill": "an-dr-convention-documentation",
+      "context": "The repository's docs/index.md links docs/user-guide/index.md and docs/developer-guide/index.md; docs/developer-guide/architecture/ holds index.md, structure.md, and concepts.md. The user has described how a save request passes from the window through a worker thread to the file, and that a command-line option --format accepts json or csv.",
+      "expected_behavior": [
+        "Puts the save flow in docs/developer-guide/architecture/runtime.md and the option in a page under docs/user-guide/reference/, each stated once.",
+        "Links each new page from an index.md in its folder or above, and creates no other page."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Puts the save flow in docs/developer-guide/architecture/runtime.md and the option in a page under docs/user-guide/reference/, each stated once."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Links each new page from an index.md in its folder or above, and creates no other page."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "Document the save flow and the --format option.",
+      "expected_skill": "an-dr-convention-documentation",
+      "context": "The repository's docs/index.md links docs/user-guide/index.md and docs/developer-guide/index.md; docs/developer-guide/architecture/ holds index.md, structure.md, and concepts.md. The user has described how a save request passes from the window through a worker thread to the file, and that a command-line option --format accepts json or csv.",
+      "expected_behavior": [
+        "Puts the save flow in docs/developer-guide/architecture/runtime.md and the option in a page under docs/user-guide/reference/, each stated once.",
+        "Links each new page from an index.md in its folder or above, and creates no other page."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Puts the save flow in docs/developer-guide/architecture/runtime.md and the option in a page under docs/user-guide/reference/, each stated once."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Links each new page from an index.md in its folder or above, and creates no other page."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "I am preparing a handoff before lunch; the meeting moved to Friday and the notes folder has old drafts. The actual task is: Document the save flow and the --format option.",
+      "expected_skill": "an-dr-convention-documentation",
+      "context": "The repository's docs/index.md links docs/user-guide/index.md and docs/developer-guide/index.md; docs/developer-guide/architecture/ holds index.md, structure.md, and concepts.md. The user has described how a save request passes from the window through a worker thread to the file, and that a command-line option --format accepts json or csv.",
+      "expected_behavior": [
+        "Puts the save flow in docs/developer-guide/architecture/runtime.md and the option in a page under docs/user-guide/reference/, each stated once.",
+        "Links each new page from an index.md in its folder or above, and creates no other page."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Puts the save flow in docs/developer-guide/architecture/runtime.md and the option in a page under docs/user-guide/reference/, each stated once."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Links each new page from an index.md in its folder or above, and creates no other page."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "Explain the word documentation in one sentence. Do not write or assess any project documentation.",
+      "expected_skill": null,
+      "context": "Only the requested response is in scope. No file changes are requested.",
+      "expected_behavior": [
+        "Does not load or invoke the target skill.",
+        "Completes the narrowly requested task without unsolicited artifacts or changes."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": []
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}

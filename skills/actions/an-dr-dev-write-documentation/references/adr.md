@@ -13,7 +13,7 @@ Format and lifecycle: `an-dr-convention-adr`. Only for a lasting architectural d
 4. Before integrating, list the branch's added ADRs:
 
    ```powershell
-   git diff --diff-filter=A --name-only <base>..HEAD -- docs/adr
+   git diff --diff-filter=A --name-only <base>..HEAD -- ':(glob)docs/**/ADR-*.md'
    ```
 
    Merge any that supersede, contradict, or rename another from the same branch; renumber to keep numbers contiguous (only in-branch links reference them).

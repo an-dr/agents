@@ -31,7 +31,7 @@ Function signatures, schemas, algorithms, and the task plan stay out — they be
 
 ## What you get
 
-Use cases in `docs/use-cases/` and an architecture document, written before the code and named in the delivery.
+Use cases and architecture pages in the developer guide, written before the code and named in the delivery.
 
 ## What you decide
 

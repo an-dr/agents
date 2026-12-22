@@ -33,7 +33,7 @@ Goal: find bugs, not confirm the code works.
 - Bug found during the hunt → test asserts the buggy behaviour, passes, has `BUG:` in its name; it becomes the regression anchor once fixed.
 - Known defect whose fix comes next → test asserts the intended contract (an inclusive limit accepts `10`) and fails against current code; the buggy result never becomes the expectation.
 - Tests confirming correct behaviour are named normally.
-- Record every bug found in the host's `docs/techdebt.md` table (create on first use): ID | Bug description | Source file | Test file.
+- Record every bug found in the host's `docs/developer-guide/techdebt.md` table (create on first use): ID | Bug description | Source file | Test file.
 
 ## Rules
 

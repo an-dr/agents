@@ -24,7 +24,7 @@ Reversibility and blast radius weigh most: a cheap, reversible choice needs litt
 
 ## What you get
 
-A decision you can see the reasoning for, an ADR when it is architectural, and a living design document at `docs/design/<topic>.md`.
+A decision you can see the reasoning for, an ADR when it is architectural, and a living design document at `docs/developer-guide/design/<subsystem>.md`.
 
 ## What you decide
 

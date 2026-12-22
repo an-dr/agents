@@ -9,13 +9,26 @@ import sys
 from pathlib import Path
 
 
+# The convention's folder first, then the places older repositories use.
+FOLDERS = ("docs/developer-guide/architecture/adr", "docs/developer-guide/adr", "docs/adr", "docs/decisions")
+
+
+def adr_folder(root: Path) -> Path:
+    """The folder already in use, so that numbering continues in one place."""
+    used = [root / folder for folder in FOLDERS if any((root / folder).glob("ADR-*.md"))]
+    if len(used) > 1:
+        names = ", ".join(folder.relative_to(root).as_posix() for folder in used)
+        raise ValueError(f"ADRs are in several folders; keep them in one: {names}")
+    return used[0] if used else root / FOLDERS[0]
+
+
 def create(title: str) -> Path:
     if not title.strip():
         raise ValueError("ADR title cannot be blank.")
     result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
     if result.returncode or not result.stdout.strip():
         raise ValueError("Run the ADR script inside a Git repository.")
-    directory = Path(result.stdout.strip()) / "docs" / "adr"
+    directory = adr_folder(Path(result.stdout.strip()))
     directory.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
     if not slug:

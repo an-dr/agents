@@ -8,7 +8,7 @@ A convention is read, never run. Skills load it when writing, editing, supersedi
 
 ## How it works
 
-One ADR records one genuinely architectural decision — lasting, hard to reverse, or shaping module boundaries. Tactical and tooling choices get none. Each lives at `docs/adr/ADR-NNN-<slug>.md` with four short sections: Problem, Decision, Rationale, Rejected alternatives.
+One ADR records one genuinely architectural decision — lasting, hard to reverse, or shaping module boundaries. Tactical and tooling choices get none. Each lives at `docs/developer-guide/architecture/adr/ADR-NNN-<slug>.md` with four short sections: Problem, Decision, Rationale, Rejected alternatives.
 
 ```mermaid
 stateDiagram-v2
@@ -29,4 +29,4 @@ A decision history that stays readable: numbered contiguously, never silently re
 ## Related skills
 
 - [an-dr-dev-design](../../actions/an-dr-dev-design/README.md) — decides when a decision deserves an ADR.
-- [an-dr-convention-layout](../an-dr-convention-layout/README.md) — places `docs/adr/`.
+- [an-dr-convention-documentation](../an-dr-convention-documentation/README.md) — the documentation ADRs are part of.

@@ -12,7 +12,7 @@ At the start of a debug or cleanup iteration, to capture the bugs that exist bef
 flowchart LR
   F[Functional coverage, suite green] --> A[Adversarial tests per module]
   A --> S[Scenario tests from short user stories]
-  S --> L[Bugs recorded in docs/techdebt.md]
+  S --> L[Bugs recorded in docs/developer-guide/techdebt.md]
 ```
 
 - **Adversarial tests** attack boundaries (0, -1, empty, null vs undefined), special characters used as delimiters, races between async operations, state left by a previous call, and dead paths such as settings nobody reads.
@@ -23,7 +23,7 @@ Production code is not touched and nothing is committed; fixes are follow-up wor
 
 ## What you get
 
-A test suite that documents every bug found, and a `docs/techdebt.md` table linking each bug to its source and test.
+A test suite that documents every bug found, and a `docs/developer-guide/techdebt.md` table linking each bug to its source and test.
 
 ## Related skills
 

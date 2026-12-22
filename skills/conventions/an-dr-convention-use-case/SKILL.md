@@ -20,10 +20,10 @@ metadata:
 
 ## Location
 
-`docs/use-cases/`, committed as ordinary repository content:
+`docs/developer-guide/use-cases/`, committed as ordinary repository content:
 
 - `index.md` defines the layer for that repository: what a use case is, the fields, the actors, and the list of areas.
-- One file per area, `<area>.md` (e.g. `docs/use-cases/cli.md`), use cases grouped under headings by user activity.
+- One file per area, `<area>.md` (e.g. `docs/developer-guide/use-cases/cli.md`), use cases grouped under headings by user activity.
 - The layer is registered in the repository's documentation index, above architecture.
 
 ## Format

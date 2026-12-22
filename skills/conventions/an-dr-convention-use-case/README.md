@@ -14,7 +14,7 @@ flowchart TD
   A --> C[Code]
 ```
 
-Use cases live in `docs/use-cases/`: an `index.md` defining actors and areas, and one file per area.
+Use cases live in `docs/developer-guide/use-cases/`: an `index.md` defining actors and areas, and one file per area.
 
 ```markdown
 ### UC-CLI-03: Export a report as PDF

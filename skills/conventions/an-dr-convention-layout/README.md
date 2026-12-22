@@ -12,7 +12,7 @@ Shared rules, then the project type's own file on top:
 
 ```text
 README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  AGENTS.md
-docs/               index.md, README/ media, adr/, use-cases/, architecture/
+docs/               index.md, user-guide/, developer-guide/, README/ media
 examples/<name>/    runnable examples
 tests/              unit/ and integration/ when both exist
 scripts/            setup, install, release helpers
@@ -33,4 +33,5 @@ Every file has one correct location, and a repository of several types follows e
 ## Related skills
 
 - [an-dr-convention-artifact-layout](../an-dr-convention-artifact-layout/README.md) — generated outputs.
+- [an-dr-convention-documentation](../an-dr-convention-documentation/README.md) — the inside of `docs/`.
 - [an-dr-convention-code](../an-dr-convention-code/README.md) — code inside those folders.

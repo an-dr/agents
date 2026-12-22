@@ -1,6 +1,6 @@
 # an-dr-dev-write-documentation
 
-Writes or updates human-facing project documentation — guides, design and architecture prose, ADRs — placing each fact in one layer and checking it against the layer above.
+Writes or updates human-facing project documentation — guides, design and architecture prose, ADRs — placing each fact in its one home and checking it against the layer above.
 
 ## When it runs
 
@@ -31,4 +31,5 @@ Documentation that matches the code, with one place to change each fact.
 
 - [an-dr-convention-markdown](../../conventions/an-dr-convention-markdown/README.md) — the file format.
 - [an-dr-dev-write-readme](../an-dr-dev-write-readme/README.md) — README rewrites.
+- [an-dr-convention-documentation](../../conventions/an-dr-convention-documentation/README.md) — where each fact goes.
 - [an-dr-convention-use-case](../../conventions/an-dr-convention-use-case/README.md) — the top layer.

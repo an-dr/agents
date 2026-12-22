@@ -123,7 +123,7 @@ def main() -> int:
     ci_files = [path for path in relative if CI.search(path)]
     test_evidence = [path for path in relative if TESTS.search(path)]
     docs_directory = any_path(root, ["docs", "doc"])
-    adr_directory = any_path(root, ["docs/adr", "docs/decisions", "adr"])
+    adr_directory = any_path(root, ["docs/developer-guide/architecture/adr", "docs/developer-guide/adr", "docs/adr", "docs/decisions", "adr"])
     contributing = any_path(root, ["CONTRIBUTING.md", "CONTRIBUTING", ".github/CONTRIBUTING.md"])
     code_of_conduct = any_path(root, ["CODE_OF_CONDUCT.md", ".github/CODE_OF_CONDUCT.md"])
     workspace = [path for path in relative if WORKSPACE.search(path)]

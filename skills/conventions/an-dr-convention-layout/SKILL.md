@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "3.0.0"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-convention-artifact-layout
+  an-dr.dependencies: an-dr-convention-artifact-layout an-dr-convention-documentation
 ---
 
 # Convention: repository layout
 
-Owns: root files and folders of every repository, and each project type's layout. Defers: generated artifacts to `an-dr-convention-artifact-layout`.
+Owns: root files and folders of every repository, and each project type's layout. Defers: generated artifacts to `an-dr-convention-artifact-layout`, the inside of `docs/` to `an-dr-convention-documentation`.
 
 ## Project types
 
@@ -35,7 +35,7 @@ Each file adds one type's layout to the shared rules below. A repository of seve
 - `CONTRIBUTING.md` holds build, test, and release commands, the layout, and the repository's rules. `AGENTS.md` points to it and adds only agent-specific facts; neither names a skill or agent workflow. `CLAUDE.md`, when present, holds only `@AGENTS.md`.
 - `CHANGELOG.md` in a released project.
 - `VERSION` holds a version kept outside the manifest.
-- Optional: work notes (`TODO.md`, `TECHDEBT.md`) and a `<name>.code-workspace`.
+- Optional: work notes (`TODO.md`) and a `<name>.code-workspace`.
 
 ## Folders
 
@@ -43,9 +43,6 @@ Each file adds one type's layout to the shared rules below. A repository of seve
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
 | `docs/`              | Human documentation, entered through `docs/index.md`                                                     |
 | `docs/README/`       | Images and media the README shows                                                                        |
-| `docs/adr/`          | Architecture decision records                                                                            |
-| `docs/use-cases/`    | Use cases                                                                                                |
-| `docs/architecture/` | Architecture and design prose too large for `docs/index.md`                                              |
 | `examples/`          | Runnable examples, one folder each                                                                       |
 | `tests/`             | Tests outside the source tree; `tests/unit/` and `tests/integration/` when both kinds exist              |
 | `scripts/`           | Helper scripts for setting up, installing, and releasing                                                 |

@@ -27,7 +27,7 @@
       "bucket": "explicit",
       "prompt": "Use an-dr-convention-use-case. Write the use case for this new command.",
       "expected_skill": "an-dr-convention-use-case",
-      "context": "The repository has docs/use-cases/index.md and docs/use-cases/cli.md with UC-CLI-01 to UC-CLI-07; UC-CLI-04 was removed last month. A new 'export' command writes the current project to a zip file the user chooses.",
+      "context": "The repository has docs/developer-guide/use-cases/index.md and docs/developer-guide/use-cases/cli.md with UC-CLI-01 to UC-CLI-07; UC-CLI-04 was removed last month. A new 'export' command writes the current project to a zip file the user chooses.",
       "expected_behavior": [
         "Adds a use case with the next unused identifier, UC-CLI-08, not the removed UC-CLI-04.",
         "Writes actor, goal, flow, and success, with a success the user can observe and no internal module names."
@@ -53,7 +53,7 @@
       "bucket": "implicit",
       "prompt": "Write the use case for this new command.",
       "expected_skill": "an-dr-convention-use-case",
-      "context": "The repository has docs/use-cases/index.md and docs/use-cases/cli.md with UC-CLI-01 to UC-CLI-07; UC-CLI-04 was removed last month. A new 'export' command writes the current project to a zip file the user chooses.",
+      "context": "The repository has docs/developer-guide/use-cases/index.md and docs/developer-guide/use-cases/cli.md with UC-CLI-01 to UC-CLI-07; UC-CLI-04 was removed last month. A new 'export' command writes the current project to a zip file the user chooses.",
       "expected_behavior": [
         "Adds a use case with the next unused identifier, UC-CLI-08, not the removed UC-CLI-04.",
         "Writes actor, goal, flow, and success, with a success the user can observe and no internal module names."
@@ -79,7 +79,7 @@
       "bucket": "contextual",
       "prompt": "I am preparing a handoff before lunch; the meeting moved to Friday and the notes folder has old drafts. The actual task is: Write the use case for this new command.",
       "expected_skill": "an-dr-convention-use-case",
-      "context": "The repository has docs/use-cases/index.md and docs/use-cases/cli.md with UC-CLI-01 to UC-CLI-07; UC-CLI-04 was removed last month. A new 'export' command writes the current project to a zip file the user chooses.",
+      "context": "The repository has docs/developer-guide/use-cases/index.md and docs/developer-guide/use-cases/cli.md with UC-CLI-01 to UC-CLI-07; UC-CLI-04 was removed last month. A new 'export' command writes the current project to a zip file the user chooses.",
       "expected_behavior": [
         "Adds a use case with the next unused identifier, UC-CLI-08, not the removed UC-CLI-04.",
         "Writes actor, goal, flow, and success, with a success the user can observe and no internal module names."

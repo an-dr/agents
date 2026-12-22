@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.3.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-coding-principles an-dr-convention-adr an-dr-convention-use-case an-dr-dev-write-documentation
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-coding-principles an-dr-convention-adr an-dr-convention-documentation an-dr-convention-use-case an-dr-dev-write-documentation
 ---
 
 # Design
 
-Defers: design principles to `an-dr-concept-coding-principles`, ADR format to `an-dr-convention-adr`, use cases to `an-dr-convention-use-case`, writing to `an-dr-dev-write-documentation`.
+Defers: design principles to `an-dr-concept-coding-principles`, ADR format to `an-dr-convention-adr`, design pages to `an-dr-convention-documentation`, use cases to `an-dr-convention-use-case`, writing to `an-dr-dev-write-documentation`.
 
 ## Process
 
@@ -32,8 +32,7 @@ Reversibility and blast radius weigh most: a cheap reversible choice needs littl
 
 ## Design docs
 
-- `docs/design/<topic>.md`, lowercase topic, created on first use; one living document per topic.
-- Opens with a one-line summary linking the deciding ADRs, then the current design in present tense, gaps marked `TODO`.
+- One living page per subsystem, created on first use, placed and shaped by `an-dr-convention-documentation`; it states the current design.
 - Rejected options go in the ADR's *Rejected alternatives*, not here.
 
 ## Rules

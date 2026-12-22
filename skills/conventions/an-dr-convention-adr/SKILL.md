@@ -18,7 +18,7 @@ metadata:
 
 ## Location and name
 
-- `docs/adr/ADR-NNN-<slug>.md`, numbered contiguously from `001`.
+- `docs/developer-guide/architecture/adr/ADR-NNN-<slug>.md`, numbered contiguously from `001`. A repository that already keeps its ADRs in another folder continues there.
 - A deliverable, committed as ordinary repository content.
 
 ## Template
@@ -46,4 +46,4 @@ Every section is short.
 
 ## Script
 
-- `scripts/adr-new.py` creates `docs/adr/ADR-NNN-<slug>.md` with the next free number and the section skeleton.
+- `scripts/adr-new.py` creates `ADR-NNN-<slug>.md` in the folder that holds the repository's ADRs, or in the one above when there is none, with the next free number and the section skeleton.
