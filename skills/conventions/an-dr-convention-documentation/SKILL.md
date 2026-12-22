@@ -54,6 +54,7 @@ docs/
 - Every folder of `developer-guide/` that holds pages has an `index.md`, except `adr/` and `adr/archived/`, where the numbered file names are the list. The guide's own index links to those indexes instead of repeating their lists.
 - Every page is linked from an `index.md` in its folder or a folder above; a link to a folder without an `index.md` lists the pages directly in it.
 - File and folder names are lowercase kebab-case, except ADRs.
+- A page's title is its name for everything outside `docs/`: unique among the pages, and changed only together with each place that uses it. An entry with an ID (`ADR-NNN`, `UC-AREA-NN`, `BUG-NNN`) is named by the ID, which never changes.
 - A repository that arranged its documentation before adopting this convention keeps its arrangement until it is restructured as a whole; a new page sits beside the pages of its kind.
 
 ## Where a fact goes
