@@ -56,13 +56,22 @@ python <skill>/scripts/check-weakening.py [--reference <base>] [--staged]
 
 ## Judge
 
-Quick → follow [references/quick.md](references/quick.md). Multipass → follow [references/multipass.md](references/multipass.md). In both:
+Quick → follow [references/quick.md](references/quick.md). Multipass → follow [references/multipass.md](references/multipass.md). Both judge by these topics, each with its criteria in its own file:
+
+| Topic                                               | Question                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| [Correctness](references/review-correctness.md)     | Does it break, or open a security hole?                    |
+| [Completeness](references/review-completeness.md)   | What did the change leave wrong or unprotected?            |
+| [Structure](references/review-structure.md)         | Is each part in the right place and shape?                 |
+| [Conventions](references/review-conventions.md)     | Does it follow this repository's rules and current idioms? |
+| [Understanding](references/review-understanding.md) | Is what a reader needs there, and clear?                   |
+| [Overload](references/review-overload.md)           | Must a reader take in more than the task needs?            |
+
+In both modes:
 
 - Every finding: tight file location and concrete recommendation.
 - Report defects, scope errors, missing tests or docs; not writing preferences or taste.
-- A commit over the size of `an-dr-convention-commit`, or with more than one purpose, is a structure finding naming how to split it.
-- A change that leaves callers, names, tests, or documentation it made wrong is a finding; so is rewriting code the change did not make wrong.
-- Host conventions override general preferences.
+- Rewriting code the change did not make wrong is a finding.
 - Confirmed slop → the `slop` section, never improvements, with the line and its cost to a reader; priority `high`. Slop that also hides a defect or wrong claim → `critical` or `high` finding instead.
 
 ## Record sections
@@ -80,7 +89,7 @@ python <skill>/scripts/review-note.py --review-path <json> \
 
 - Finding sections `critical`, `high`, `slop`, `improvement` get IDs `CR.N`, `HI.N`, `SL.N`, `IM.N`; positives `PO.N`.
 - `--section summary` takes only `--text`; summary and verdict are singletons, updated rather than appended.
-- Before attaching a diagram with `--diagram` or `--diagram-path`, read [references/checklist.md](references/checklist.md).
+- Before attaching a diagram with `--diagram` or `--diagram-path`, read [references/diagrams.md](references/diagrams.md).
 
 ## Doubt a decision
 
