@@ -123,7 +123,7 @@ Skill names start with `an-dr-`, and a concept's or convention's name carries `c
 
 `an-dr-dev-follow-workflow` sits on top of every other skill. It may name any skill; no other skill names it, a flow, a stage, or its state, or depends on it. Flow-specific behaviour on top of a general skill is written in the workflow skill, which references the general one.
 
-ADRs are immutable once integrated; supersede them instead of editing them, and give the superseded ADR only its "Superseded by" line. Immutability protects a decision others have read, so it begins at integration: an ADR written on the current feature branch is still a draft, and a later decision on that same branch edits it — or collapses two into one — rather than adding an ADR that corrects one nobody has seen. Use ADRs only for lasting architectural decisions, not tactical or tooling choices.
+ADRs are immutable once integrated; supersede them whole instead of editing them, and change the superseded ADR only by its "Superseded by" line and its move to `archived/`. Immutability protects a decision others have read, so it begins at integration: an ADR written on the current feature branch is still a draft, and a later decision on that same branch edits it — or collapses two into one — rather than adding an ADR that corrects one nobody has seen. Use ADRs only for lasting architectural decisions, not tactical or tooling choices.
 
 ## Commit scopes
 

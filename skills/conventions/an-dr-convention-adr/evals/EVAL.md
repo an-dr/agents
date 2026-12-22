@@ -3,6 +3,7 @@
 Preserve these task-specific outcomes and regression boundaries:
 
 - **BASE-001.** Proposes a new superseding ADR that links the integrated decision.
+- **PARTIAL-CHANGE.** Replaces the whole decision when only a part of it changes, and moves the old ADR to `archived/`.
 
 The discovery cases reuse the first task with implicit and noisy phrasing so activation can be compared separately from execution. The negative case checks that a nearby request does not load the target or create unsolicited artifacts. Existing case IDs and their evidence remain stable.
 

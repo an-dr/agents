@@ -44,6 +44,12 @@ class AdrCreationTests(unittest.TestCase):
             self.assertEqual(subprocess.run(command, cwd=root, capture_output=True, check=False).returncode, 0)
             self.assertTrue((root / "docs/adr/ADR-008-next.md").is_file())
 
+            archived = root / "docs/adr/archived/ADR-011-dropped.md"
+            archived.parent.mkdir()
+            archived.write_text("# ADR-011: Dropped\n", encoding="utf-8")
+            self.assertEqual(subprocess.run(command, cwd=root, capture_output=True, check=False).returncode, 0)
+            self.assertTrue((root / "docs/adr/ADR-012-next.md").is_file())
+
             second = root / "docs/developer-guide/architecture/adr/ADR-001-new.md"
             second.parent.mkdir(parents=True)
             second.write_text("# ADR-001: New\n", encoding="utf-8")

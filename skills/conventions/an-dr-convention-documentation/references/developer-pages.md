@@ -8,7 +8,7 @@ The reading order for a newcomer: use cases, structure, concepts, runtime, then 
 
 ## A folder's `index.md`
 
-One or two sentences on what the folder answers, then its pages, each with a line that says when to read it. `architecture/index.md` also links the `adr/` folder.
+One or two sentences on what the folder answers, then its pages, each with a line that says when to read it. `architecture/index.md` also links the `adr/` folder, which covers `adr/archived/`.
 
 ## `architecture/structure.md`
 

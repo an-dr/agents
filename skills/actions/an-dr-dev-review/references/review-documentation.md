@@ -19,6 +19,7 @@
 - a changed behaviour, interface, setting, or main flow whose page does not say so;
 - a newcomer question about the changed part that only the code answers;
 - a new part that structure, runtime, or design pages should name and do not;
+- an ADR superseded in part, or archived without its successor or reason;
 - a missing ADR for a new public contract or ADR exception;
 - a fact stated in two places, or a plan described as if it existed;
 - a finding of the documentation check on a page the change adds, moves, or links.
