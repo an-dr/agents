@@ -20,6 +20,18 @@ Defers: systematic bug hunts to `an-dr-dev-implement-adversarial-ut`, finding le
 3. Cover happy path, boundary values, failure cases, and no-op safety for changed public interfaces.
 4. Bug fix → reproduce the failure with a test first; keep it as the regression anchor.
 
+### Critical behaviours
+
+Always tested, whatever the size of the change:
+
+- what can lose, overwrite, or corrupt data, or cannot be undone;
+- security: permissions, secrets, and untrusted input;
+- formats, commands, and interfaces other programs rely on;
+- order and timing: late, repeated, or cancelled events;
+- what the user is left with when a step fails.
+
+A coverage report finds code no test runs; a percentage proves nothing and is no goal unless the project sets one.
+
 ## Match CI
 
 Local green should predict CI green.

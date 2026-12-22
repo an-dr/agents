@@ -22,6 +22,7 @@ flowchart TD
 
 - Local runs cover only the affected tests; the full suite runs locally only when you ask for it. Before a release or after a shared build or dependency change, the agent advises a full run and asks. A check of a whole branch covers everything it touched, and the report says which tests ran locally and which are left to CI.
 - The local run is checked against the CI configuration: same commands, flags, versions, and checks, narrowed to the affected tests. What cannot be reproduced locally is named as left to CI, and a divergence between local setup and CI is reported.
+- Critical behaviours are always tested: data loss, security, formats others rely on, timing, and failures. Coverage shows what no test runs; it is not a score to reach.
 - Assertions are never weakened, failing tests never skipped, and an unrelated green suite is never treated as evidence.
 
 ## What you get

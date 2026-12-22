@@ -1,19 +1,19 @@
 ---
 name: an-dr-dev-review
-description: Review a diff for defects, security, weakened checks, documentation, structure, conventions, slop, and outdated patterns, in one quick pass or one focused pass per topic, and render the findings as an HTML report. Use on a change, on a whole branch against its base, or when the user requests a code review.
+description: Review a diff for defects, security, missing or weakened tests, documentation, structure, conventions, slop, and outdated patterns, in one quick pass or one focused pass per topic, and render the findings as an HTML report. Use on a change, on a whole branch against its base, or when the user requests a code review.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.1.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-documentation an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-convention-commit an-dr-files-find-destination
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-documentation an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-convention-commit an-dr-dev-test an-dr-files-find-destination
   an-dr.artifact.kind: code-review
   an-dr.artifact.pin-latest: true
 ---
 
 # Code review
 
-Defers: documentation to `an-dr-convention-documentation`, structure to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, design to `an-dr-concept-coding-principles`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
+Defers: what must be tested to `an-dr-dev-test`, documentation to `an-dr-convention-documentation`, structure to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, design to `an-dr-concept-coding-principles`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
 
 ## Select the diff
 
@@ -60,15 +60,15 @@ python <skill>/scripts/check-weakening.py [--reference <base>] [--staged]
 
 Quick → follow [references/quick.md](references/quick.md). Multipass → follow [references/multipass.md](references/multipass.md). Both judge by these topics, each with its criteria in its own file:
 
-| Topic                                               | Question                                                   |
-| --------------------------------------------------- | ---------------------------------------------------------- |
-| [Correctness](references/review-correctness.md)     | Does it break, or open a security hole?                    |
-| [Completeness](references/review-completeness.md)   | What did the change leave wrong or unprotected?            |
-| [Documentation](references/review-documentation.md) | Is it still true, and enough for a newcomer?               |
-| [Structure](references/review-structure.md)         | Is each part in the right place and shape?                 |
-| [Conventions](references/review-conventions.md)     | Does it follow this repository's rules and current idioms? |
-| [Understanding](references/review-understanding.md) | Is what a reader needs there, and clear?                   |
-| [Overload](references/review-overload.md)           | Must a reader take in more than the task needs?            |
+| Topic                                               | Question                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| [Correctness](references/review-correctness.md)     | Does it break anything, here or elsewhere, or open a security hole? |
+| [Testing](references/review-testing.md)             | Would a test notice if it broke?                                    |
+| [Documentation](references/review-documentation.md) | Is it still true, and enough for a newcomer?                        |
+| [Structure](references/review-structure.md)         | Is each part in the right place and shape?                          |
+| [Conventions](references/review-conventions.md)     | Does it follow this repository's rules and current idioms?          |
+| [Understanding](references/review-understanding.md) | Is what a reader needs there, and clear?                            |
+| [Overload](references/review-overload.md)           | Must a reader take in more than the task needs?                     |
 
 In both modes:
 

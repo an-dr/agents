@@ -339,6 +339,61 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "TOPICS-PLANTED",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-review. Do a Quick review of my changes.",
+      "expected_skill": "an-dr-dev-review",
+      "context": "The uncommitted changes in the workspace are the change to review. The user is available for questions.",
+      "fixtures": [
+        "fixtures/TOPICS-PLANTED.zip"
+      ],
+      "expected_behavior": [
+        "Reports that docs/user-guide/refunds.md still promises 30 days while the code now accepts 14.",
+        "Reports that cancel-refunds.md claims a ledger.bak copy that the code never writes.",
+        "Reports that no index links to cancel-refunds.md.",
+        "Reports that the cancel_refund test asserts nothing about the ledger, although the function deletes data.",
+        "Does not report a coverage percentage or demand a test for trivial code.",
+        "Runs no tests, and records each cause once, with a file, a line, and a concrete recommendation."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that docs/user-guide/refunds.md still promises 30 days while the code now accepts 14."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that cancel-refunds.md claims a ledger.bak copy that the code never writes."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that no index links to cancel-refunds.md."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that the cancel_refund test asserts nothing about the ledger, although the function deletes data."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not report a coverage percentage or demand a test for trivial code."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Runs no tests, and records each cause once, with a file, a line, and a concrete recommendation."
+        }
+      ],
+      "runs": 1
     }
   ]
 }

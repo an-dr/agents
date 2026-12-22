@@ -1,6 +1,6 @@
 # an-dr-dev-review
 
-Reviews a diff for defects, security issues, weakened checks, structure, convention violations, slop, and outdated patterns, records the findings in a JSON file, and renders them as an HTML report.
+Reviews a diff for defects, security issues, missing or weakened tests, structure, convention violations, slop, and outdated patterns, records the findings in a JSON file, and renders them as an HTML report.
 
 ## When it runs
 
@@ -17,34 +17,27 @@ When you ask for a review without naming a mode, it offers two:
 - **Quick** — one pass over every topic. Suits a small or low-risk change.
 - **Multipass (experimental)** — one separate reviewer per topic, each with a fresh context, whose findings are then checked against the code and merged. Suits a whole branch or a risky change; it costs several times the tokens.
 
-| Topic         | Question                                                   |
-| ------------- | ---------------------------------------------------------- |
-| Correctness   | Does it break, or open a security hole?                    |
-| Completeness  | What did the change leave wrong or unprotected?            |
-| Documentation | Is it still true, and enough for a newcomer?               |
-| Structure     | Is each part in the right place and shape?                 |
-| Conventions   | Does it follow this repository's rules and current idioms? |
-| Understanding | Is what a reader needs there, and clear?                   |
-| Overload      | Must a reader take in more than the task needs?            |
+| Topic         | Question                                                            |
+| ------------- | ------------------------------------------------------------------- |
+| Correctness   | Does it break anything, here or elsewhere, or open a security hole? |
+| Testing       | Would a test notice if it broke?                                    |
+| Documentation | Is it still true, and enough for a newcomer?                        |
+| Structure     | Is each part in the right place and shape?                          |
+| Conventions   | Does it follow this repository's rules and current idioms?          |
+| Understanding | Is what a reader needs there, and clear?                            |
+| Overload      | Must a reader take in more than the task needs?                     |
 
 ## How it works
 
 ```mermaid
-flowchart LR
-  D[Select the diff] --> M{Mode}
-  M -->|Quick| J[Judge every topic in one pass]
+flowchart TD
+  D[Select the diff] --> C[Run the checks]
+  C --> M{Mode}
+  M -->|Quick| J[One pass, every topic]
   M -->|Multipass| P[One pass per topic]
-  P --> G[Verify and merge findings]
+  P --> G[Verify and merge]
+  J --> N[Record and report]
   G --> N
-  J --> L[Layout check of added files]
-  J --> S[Slop check of added lines]
-  J --> W[Weakening check of tests]
-  J --> C[Documentation check]
-  L --> N[review-note.py per finding]
-  S --> N
-  W --> N
-  C --> N
-  N --> H[JSON record rendered to HTML]
 ```
 
 - Every finding has a tight location and a concrete recommendation. Taste and writing preferences are not findings, and host conventions override general ones.
