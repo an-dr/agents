@@ -46,11 +46,11 @@ The formatter prints each file it changed; the checkers exit non-zero on a viola
 - `check-docs.py`: a finding on a page this change adds, moves, or links → fix it; elsewhere → report it as existing documentation debt.
 - Update every reference to a moved page, also in code, scripts, and agent instructions.
 - Check claims against the layer above: architecture against ADRs and user intent, design against architecture, code against design.
-- Newcomer test: answer from the documentation alone, for the parts this change touches, or for the whole project when its documentation is new or restructured. An answer that needs the code is a gap: fill it, or report it.
-  - What is it for, and for whom?
-  - What are the parts, and what is each responsible for?
-  - What happens, part by part, in each main flow, and when a step fails?
-  - Where would I make a given change?
-- New or restructured documentation of a whole project: offer the user a run of the newcomer test by a fresh agent that reads only the documentation, because the writer already knows the answers.
+- Newcomer test: answer the newcomer questions of `an-dr-convention-documentation` for the parts this change touches, or for the whole project when its documentation is new or restructured. An answer that needs the code is a gap: fill it, or report it.
+- New or restructured documentation of a whole project: offer the user a run of the newcomer test by a fresh agent, because the writer already knows the answers.
+  - Give it a copy that holds only the documentation, so that it cannot read the code.
+  - Beside the newcomer questions, ask five to eight concrete tasks from this project: a change to make, a fault to trace, where a piece of state is kept.
+  - Have it mark each answer as stated, inferred, or not found, and list contradictions.
+  - Check its concrete answers against the code before reporting: a confident wrong answer means that a page is wrong or misleading.
 - Check counts and field layouts; no two documents state one fact differently.
 - Behaviour contract and code disagree → report the contradiction with evidence of which may be stale; never silently pick a side; ask the user through `an-dr-ai-use-user-interface` when the decision is needed. The written contract normally governs, but abandoned documentation may be stale.

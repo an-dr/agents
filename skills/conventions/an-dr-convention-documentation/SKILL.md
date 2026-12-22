@@ -81,6 +81,11 @@ docs/
 ## How much is enough
 
 - **Goal**: a newcomer, human or AI, learns from the documentation alone what the project is for, what its parts are, how they behave, and how they work together. They read code to change it, not to find out how the system works.
+- **Newcomer questions**, each answered from the documentation alone:
+  - What is it for, and for whom?
+  - What are the parts, and what is each responsible for?
+  - What happens, part by part, in each main flow, and when a step fails?
+  - Where would I make a given change?
 - **Limit**: pages describe behaviour, responsibilities, and reasons, not what one function or file already shows.
 
 ## Developer pages
