@@ -110,6 +110,12 @@ def is_blank(value: object) -> bool:
     return value is None or not str(value).strip()
 
 
+def done_conditions(items: list[str] | None) -> str | list[str] | None:
+    """One condition stays a text; more make a list."""
+    found = [item.strip() for item in items or [] if item.strip()]
+    return found if len(found) > 1 else "".join(found) or None
+
+
 def as_int(value: object) -> int | None:
     try:
         return int(value)
@@ -663,7 +669,7 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
         "requirements": {
             "goal": args.goal,
             "constraints": args.constraints,
-            "done": args.done,
+            "done": done_conditions(args.done),
             "outOfScope": args.out_of_scope,
         },
         "currentIncrementId": None,
@@ -796,11 +802,16 @@ def command_set_requirement(args: argparse.Namespace, context: Context) -> None:
     assert_workflow_branch(state)
     if is_blank(args.field):
         raise WorkflowError("-Field is required for set-requirement.")
-    if is_blank(args.value):
-        raise WorkflowError("-Value is required for set-requirement; never record an invented fact.")
+    if args.items and args.field != "done":
+        raise WorkflowError("-Items is for the done field only; the other facts take one text through -Value.")
+    if args.items and args.value is not None:
+        raise WorkflowError("Pass the done field through -Value or -Items, not both.")
+    value = done_conditions(args.items) if args.items else args.value
+    if is_blank(value):
+        raise WorkflowError("-Value, or -Items for done, is required for set-requirement; never record an invented fact.")
     if not isinstance(state.get("requirements"), dict):
         state["requirements"] = {}
-    state["requirements"][args.field] = args.value
+    state["requirements"][args.field] = value
     add_history_entry(state, "set-requirement", f"Set {args.field}.")
     save_state(context, state)
     show_status(state)
@@ -1347,7 +1358,7 @@ def main() -> int:
     parser.add_argument("--flow", "-Flow", choices=FLOWS)
     parser.add_argument("--goal", "-Goal")
     parser.add_argument("--constraints", "-Constraints")
-    parser.add_argument("--done", "-Done")
+    parser.add_argument("--done", "-Done", nargs="+")
     parser.add_argument("--out-of-scope", "-OutOfScope")
     parser.add_argument("--field", "-Field", choices=REQUIREMENT_FIELDS)
     parser.add_argument("--value", "-Value")

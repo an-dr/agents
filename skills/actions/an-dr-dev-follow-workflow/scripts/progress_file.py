@@ -84,6 +84,12 @@ def whole(value: object) -> str:
     return " ".join(lines(value))
 
 
+def conditions(value: object) -> str | list[str] | None:
+    """One condition as a line, several as a list, the way transparent-agent keeps them."""
+    found = lines(value)
+    return found if len(found) > 1 else "".join(found) or None
+
+
 def build_flow(state: dict) -> list[dict]:
     """The high-level workflow lifecycle stages for the `an-dr-agents` extension."""
     phase = state.get("phase")
@@ -135,7 +141,7 @@ def build_progress(state: dict) -> dict:
         "task": whole(requirements.get("goal"))
         or whole(handoff.get("goal"))
         or "Goal not recorded yet",
-        "doneWhen": whole(requirements.get("done")),
+        "doneWhen": conditions(requirements.get("done")),
         "state": "waiting" if waiting else "working",
         "waitingFor": waiting,
         "decisions": lines(handoff.get("decisions")),
@@ -275,7 +281,7 @@ def update(root: Path, state: dict | None, skill: Path) -> None:
         old = None  # another flow's report, so this one starts afresh
     facts = ["--task", new["task"]]
     if "doneWhen" in new:
-        facts += ["--done-when", new["doneWhen"]]
+        facts += ["--done-when", *lines(new["doneWhen"])]
     changed = old is not None and any(old.get(name) != new.get(name) for name in ("task", "doneWhen"))
     if old is None:
         # Every flow's instructions already lead to its progress, and its clean-tree

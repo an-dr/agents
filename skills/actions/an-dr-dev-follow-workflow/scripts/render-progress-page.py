@@ -209,7 +209,12 @@ def render(root: Path, skill_folder: Path) -> None:
         goal = "not yet defined"
     goal_html = f"<p>{html_encode(goal)}</p>"
     if requirements.get("done"):
-        goal_html += f"<p><b>Done when:</b> {html_encode(requirements['done'])}</p>"
+        done = requirements["done"]
+        if isinstance(done, list):
+            listed = "".join(f"<li>{html_encode(condition)}</li>" for condition in done)
+            goal_html += f"<p><b>Done when:</b></p><ul>{listed}</ul>"
+        else:
+            goal_html += f"<p><b>Done when:</b> {html_encode(done)}</p>"
     body.append(f"<section><h2>Goal</h2>{goal_html}</section>")
 
     increments = state.get("increments") or []

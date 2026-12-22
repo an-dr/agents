@@ -98,6 +98,16 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(progress["doneWhen"], " ".join(["word"] * 100))
         self.assertEqual(progress["decisions"], ["Copy files"])
 
+    def test_conditions_are_a_list_only_when_there_are_several(self) -> None:
+        for done, expected in (
+            ("Works", "Works"),
+            (["Works"], "Works"),
+            (["Works,\nand fast", "Documented", " "], ["Works, and fast", "Documented"]),
+        ):
+            with self.subTest(done=done):
+                state = flow_state("Spec", "BUILD", requirements={"goal": "Add a window", "done": done})
+                self.assertEqual(progress_file.build_progress(state)["doneWhen"], expected)
+
 
 class ExtensionTests(unittest.TestCase):
     def test_items_show_flow_progress_and_metadata(self) -> None:
@@ -230,6 +240,23 @@ class ControllerTests(unittest.TestCase):
         passed("working", "Build")
         build_step = next(step for step in self.extension()["items"][0]["steps"] if step["name"] == "Build")
         self.assertEqual(build_step["status"], "Implementation")
+
+    def test_done_conditions_reach_the_progress_file_and_the_page(self) -> None:
+        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--done", "X works", "X is documented")
+        self.assertEqual(self.progress()["doneWhen"], ["X works", "X is documented"])
+        self.run_workflow("set-requirement", "--field", "done", "--items", "X works", "X is <fast>")
+        self.assertEqual(self.progress()["doneWhen"], ["X works", "X is <fast>"])
+        self.assertIn("No problems", self.official("check"))
+        page = (self.repo / "tmp-agent-progress.html").read_text(encoding="utf-8")
+        self.assertIn("<li>X works</li><li>X is &lt;fast&gt;</li>", page)
+        self.run_workflow("set-requirement", "--field", "done", "--value", "X works")
+        self.assertEqual(self.progress()["doneWhen"], "X works")
+
+    def test_only_the_done_fact_takes_several_entries(self) -> None:
+        self.run_workflow("start", "--flow", "Spec")
+        for arguments in (("goal", "--items", "A", "B"), ("done", "--items", "A", "--value", "B"), ("done", "--items", " ")):
+            with self.subTest(arguments=arguments):
+                self.run_workflow("set-requirement", "--field", *arguments, code=1)
 
     def test_decisions_follow_the_handoff(self) -> None:
         self.run_workflow("start", "--flow", "Spec")

@@ -6,12 +6,14 @@
 - Requests exist only during `INTAKE`; afterwards new scope is a build iteration.
 - Leaving `INTAKE` needs at least one request and all four requirement fields set; Supervised also needs the scope approved.
 - The four facts distil the whole request list, including the exclusions it implies; never invent one, ask it as a question.
+- `done` takes one `--items` entry per condition: something that will be true and can be checked, not a plan or a later branch.
 - The list stays in state so `SUMMARY` checks the branch against it.
 
 ```sh
 python <script> add-request --text '<something the user wants from this branch>'
 python <script> remove-request --number 3
 python <script> set-requirement --field goal --value '<the problem>'
+python <script> set-requirement --field done --items '<condition>' '<condition>'
 ```
 
 ## Design
