@@ -1,19 +1,19 @@
 ---
 name: an-dr-dev-review
-description: Review a diff for defects, security, weakened checks, structure, conventions, slop, and outdated patterns, in one quick pass or six focused ones, and render the findings as an HTML report. Use on a change, on a whole branch against its base, or when the user requests a code review.
+description: Review a diff for defects, security, weakened checks, documentation, structure, conventions, slop, and outdated patterns, in one quick pass or one focused pass per topic, and render the findings as an HTML report. Use on a change, on a whole branch against its base, or when the user requests a code review.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.1.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-convention-commit an-dr-files-find-destination
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-documentation an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-convention-commit an-dr-files-find-destination
   an-dr.artifact.kind: code-review
   an-dr.artifact.pin-latest: true
 ---
 
 # Code review
 
-Defers: structure to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, design to `an-dr-concept-coding-principles`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
+Defers: documentation to `an-dr-convention-documentation`, structure to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean-components`, design to `an-dr-concept-coding-principles`, evidence to `an-dr-concept-evidence-grounding`, slop to `an-dr-concept-ai-slop`, report format to `an-dr-convention-html-report`.
 
 ## Select the diff
 
@@ -24,7 +24,7 @@ Defers: structure to `an-dr-concept-clean-dependencies` and `an-dr-concept-clean
 ## Choose the mode
 
 - Quick: one pass over every criterion. Recommend for a small or low-risk change.
-- Multipass, experimental: six fresh-context passes, one question each, then merged; several times the tokens. Recommend for a whole branch, or a change to security, data, concurrency, or a contract.
+- Multipass, experimental: one fresh-context pass per topic, then merged; several times the tokens. Recommend for a whole branch, or a change to security, data, concurrency, or a contract.
 - User requests a review without naming a mode → offer both, the recommended one first, as an `an-dr-ai-use-user-interface` question that states the token cost.
 - Mode named by the user or by the calling skill → use it without asking. A request limited to one concern, or no user to answer → Quick.
 - Choosing Multipass accepts its subagents, not the doubt pass.
@@ -47,10 +47,12 @@ Once per review, in either mode:
 
 ```sh
 python <an-dr-convention-layout>/scripts/check-layout.py --path <repository>
+python <an-dr-convention-documentation>/scripts/check-docs.py --path <repository>
 python <skill>/scripts/check-weakening.py [--reference <base>] [--staged]
 ```
 
 - Layout: one row per misplaced file or folder, judged by `an-dr-convention-layout` and its reference for the project type. Error in a path the diff adds or moves → finding; elsewhere → summary, as existing layout debt.
+- Documentation: misplaced, unlisted, or empty pages and broken links, for a repository that follows `an-dr-convention-documentation`; judged in the Documentation topic.
 - Weakening: added suppressions, skipped tests, stubs, deleted test files, and files losing more assertion lines than they gain. Row the diff does not justify in its own text or commit message → `high` finding; justified → summary.
 - Each exits `1` when it reports a problem.
 
@@ -62,6 +64,7 @@ Quick → follow [references/quick.md](references/quick.md). Multipass → follo
 | --------------------------------------------------- | ---------------------------------------------------------- |
 | [Correctness](references/review-correctness.md)     | Does it break, or open a security hole?                    |
 | [Completeness](references/review-completeness.md)   | What did the change leave wrong or unprotected?            |
+| [Documentation](references/review-documentation.md) | Is it still true, and enough for a newcomer?               |
 | [Structure](references/review-structure.md)         | Is each part in the right place and shape?                 |
 | [Conventions](references/review-conventions.md)     | Does it follow this repository's rules and current idioms? |
 | [Understanding](references/review-understanding.md) | Is what a reader needs there, and clear?                   |

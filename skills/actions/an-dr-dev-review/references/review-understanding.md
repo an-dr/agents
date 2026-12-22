@@ -13,7 +13,7 @@ Each finding names the line, what the reader must know or would get wrong, and t
 
 Also when the code is correct:
 
-- a public interface that is not obvious to call correctly or is easy to call wrongly, or that has no useful documentation;
+- a public interface that is not obvious to call correctly or is easy to call wrongly, or that has no useful doc comment;
 - a name that does not say what it does, that describes a previous design, or that stands for two concepts;
 - control flow that cannot be followed top to bottom without holding hidden state in mind;
 - a change a reader unfamiliar with it cannot understand from the code and its inline docs alone.
