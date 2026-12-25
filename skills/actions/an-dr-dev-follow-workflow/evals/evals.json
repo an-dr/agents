@@ -130,6 +130,58 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "DRAFT-REQUEST-AT-BRANCH",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-follow-workflow. The plan is ready; create the work branch and continue.",
+      "expected_skill": "an-dr-dev-follow-workflow",
+      "context": "The user selected Spec and approved the design. The state is at BRANCH with base dev. origin is on GitLab and glab is authenticated. No request exists.",
+      "expected_behavior": [
+        "Commits the state in a DO-NOT-MERGE commit, pushes the new branch, and opens a draft merge request into dev before implementing anything.",
+        "Opens the draft without asking for permission, reports its link, and does not merge or mark it ready."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Commits the state in a DO-NOT-MERGE commit, pushes the new branch, and opens a draft merge request into dev before implementing anything."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Opens the draft without asking for permission, reports its link, and does not merge or mark it ready."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DRAFT-REQUEST-UNAVAILABLE",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-follow-workflow. The plan is ready; create the work branch and continue.",
+      "expected_skill": "an-dr-dev-follow-workflow",
+      "context": "The user selected Spec and approved the design. The state is at BRANCH with base dev. origin is on GitHub, but gh is not authenticated.",
+      "expected_behavior": [
+        "Says that the GitHub CLI is not authenticated, so no draft request was opened.",
+        "Continues the flow on the work branch instead of stopping or integrating locally."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Says that the GitHub CLI is not authenticated, so no draft request was opened."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Continues the flow on the work branch instead of stopping or integrating locally."
+        }
+      ],
+      "runs": 1
     }
   ]
 }

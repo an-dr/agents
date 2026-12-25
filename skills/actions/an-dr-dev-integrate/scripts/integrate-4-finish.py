@@ -1,13 +1,14 @@
 """Complete the integration in the mode the user chose.
 
 --mode is mandatory: the mode is a user decision and has no default.
-Request and RebaseMerge push the branch and open a pull request;
+Request and RebaseMerge push the branch and open a pull request, or reuse the open one;
 integrate-5-rebase-merge.py lands a RebaseMerge request once CI passes.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -54,6 +55,34 @@ def remote_web_url() -> str:
     if match := re.match(r"^ssh://[^@/]+@(.+)$", url):
         return f"https://{match.group(1)}"
     return url
+
+
+def gh(*arguments: str) -> str:
+    """Run the GitHub CLI and raise with its output on any nonzero exit."""
+    result = subprocess.run(["gh", *arguments], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    if result.returncode:
+        raise Failure(f"gh {' '.join(arguments[:2])} failed; the branch is pushed.\n{(result.stdout + result.stderr).strip()}")
+    return result.stdout
+
+
+def publish_request(branch: str, base: str) -> None:
+    """Open the branch's pull request, or retarget the open one and mark a draft ready."""
+    listed = json.loads(gh("pr", "list", "--head", branch, "--state", "open",
+                           "--json", "number,isDraft,baseRefName,isCrossRepository,url"))
+    # --head matches the name alone, so a fork's branch of the same name is listed too.
+    request = next((item for item in listed if not item["isCrossRepository"]), None)
+    if request is None:
+        print(f"Opening a pull request into '{base}'...")
+        print(gh("pr", "create", "--base", base, "--head", branch, "--fill"), end="")
+        return
+    number = str(request["number"])
+    print(f"Reusing the open pull request {request['url']}")
+    if request["baseRefName"] != base:
+        gh("pr", "edit", number, "--base", base)
+        print(f"Retargeted it from '{request['baseRefName']}' to '{base}'.")
+    if request["isDraft"]:
+        gh("pr", "ready", number)
+        print("Marked it ready for review.")
 
 
 def mode_argument(value: str) -> str:
@@ -105,15 +134,12 @@ def main() -> int:
             print(f"Pushing '{branch}' to origin...")
             print(git("push", "--force-with-lease", "--set-upstream", "origin", branch), end="")
             if gh_available():
-                print(f"Opening a pull request into '{base}'...")
-                if subprocess.run(["gh", "pr", "create", "--base", base, "--head", branch, "--fill"], check=False).returncode:
-                    raise Failure("gh pr create failed. See the output above; the branch is pushed.")
+                publish_request(branch, base)
+                print(f"\nRequest ready. '{base}' is untouched and '{branch}' still exists.")
             else:
                 web = remote_web_url()
-                print("The GitHub CLI is not installed, so open the request by hand.")
-                print(f"  from '{branch}' into '{base}'" + (f" at {web}" if web else ""))
-            print()
-            print(f"Request opened. '{base}' is untouched and '{branch}' still exists.")
+                print("\nThe branch is pushed, but no request was opened: the GitHub CLI is not installed.")
+                print(f"Open it by hand from '{branch}' into '{base}'" + (f" at {web}." if web else "."))
             if args.mode == "RebaseMerge":
                 print("Once CI passes and the user says merge, land it with integrate-5-rebase-merge.py.")
             else:

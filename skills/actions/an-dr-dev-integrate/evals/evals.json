@@ -147,6 +147,32 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "REUSE-DRAFT",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-integrate. Integrate this branch into dev.",
+      "expected_skill": "an-dr-dev-integrate",
+      "context": "The handed-over branch feature/retry has an open draft pull request into dev on GitHub, gh is authenticated, and the tip is a DO-NOT-MERGE commit.",
+      "expected_behavior": [
+        "Reuses the open pull request and marks it ready instead of opening a second one.",
+        "Drops the DO-NOT-MERGE commit before merging and waits for checks to pass."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reuses the open pull request and marks it ready instead of opening a second one."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Drops the DO-NOT-MERGE commit before merging and waits for checks to pass."
+        }
+      ],
+      "runs": 1
     }
   ]
 }

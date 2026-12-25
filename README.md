@@ -151,11 +151,12 @@ stateDiagram-v2
 | Verify    | Tests for what changed and a review of the diff, with findings fixed before anyone sees the part.                                                                                                        |
 | Commit    | A commit in the repository's own message style, Conventional Commits when it has none, pushed automatically to the work branch.                                                                          |
 | Approval  | You approve the result, ask for more, or drop it.                                                                                                                                                        |
-| Handover  | Commits regrouped, leftovers removed, work files stripped, and the state kept in one `DO-NOT-MERGE:` commit at the tip: a clean branch ready to integrate.                                               |
+| Handover  | Commits regrouped, leftovers removed, work files stripped, and the state kept in one `DO-NOT-MERGE:` commit at the tip: a clean branch ready to integrate, its request still a draft.                    |
 
 Rules that hold in every flow:
 
 - **Iterations are checkpoints.** Each one ends committed and pushed, so a long build resumes from the last finished part, on another session or machine, and a failing check points at one part.
+- **Progress is shared early.** The work branch gets a draft pull or merge request as soon as it exists, on GitHub, GitLab, or a similar platform, instead of staying on one machine. Without a remote, platform CLI, or login, the agent says so and goes on.
 - **Flows don't integrate.** Handover prepares the branch to be integrated. When you ask, `an-dr-dev-integrate` lands it onto its base.
 - **Work state travels with the branch.** `.transparent-agent/progress.an-dr-agents.json` holds the flow, step, base branch, plan, and handoff; `tmp-agent-progress.html` shows it live, and `.transparent-agent/progress.json` gives it to any tool that reads the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard. The standard's own skill writes that file; it is a submodule here and is installed with the other skills.
 

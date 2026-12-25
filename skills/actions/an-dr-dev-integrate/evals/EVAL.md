@@ -3,6 +3,7 @@
 Preserve these task-specific outcomes and regression boundaries:
 
 - **BASE-001.** Asks for the integration mode before changing branches or history.
+- **REUSE-DRAFT.** An open draft request is marked ready and merged, never duplicated.
 
 The discovery cases reuse the first task with implicit and noisy phrasing so activation can be compared separately from execution. The negative case checks that a nearby request does not load the target or create unsolicited artifacts. Existing case IDs and their evidence remain stable.
 

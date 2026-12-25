@@ -6,11 +6,16 @@ lands on the right base.
 
 from __future__ import annotations
 
+import importlib.util
+import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -138,6 +143,54 @@ class LandingTests(unittest.TestCase):
             branch.hand_over()
             branch.commit("debug.txt", "local only", "DO-NOT-MERGE: keep a debug switch")
         self.assert_refused(build, "changes files beyond work files")
+
+
+class RequestTests(unittest.TestCase):
+    """The finish step opens a request only when the branch has none."""
+
+    def publish(self, listed: list[dict]) -> list[tuple[str, ...]]:
+        with mock.patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+            spec = importlib.util.spec_from_file_location("integrate_finish", SCRIPTS / "integrate-4-finish.py")
+            finish = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(finish)
+        calls: list[tuple[str, ...]] = []
+
+        def fake_gh(*arguments: str) -> str:
+            calls.append(arguments)
+            return json.dumps(listed) if arguments[:2] == ("pr", "list") else ""
+
+        with mock.patch.object(finish, "gh", fake_gh), mock.patch("builtins.print"):
+            finish.publish_request("feature/x", "dev")
+        return calls[1:]
+
+    @staticmethod
+    def request(**changes: object) -> dict:
+        return {"number": 7, "isDraft": False, "baseRefName": "dev", "isCrossRepository": False, "url": "u", **changes}
+
+    def test_no_request_opens_one(self) -> None:
+        opened = [("pr", "create", "--base", "dev", "--head", "feature/x", "--fill")]
+        self.assertEqual(self.publish([]), opened)
+        self.assertEqual(self.publish([self.request(isCrossRepository=True)]), opened, "A fork's request was reused.")
+
+    def test_draft_is_retargeted_and_marked_ready(self) -> None:
+        calls = self.publish([self.request(isDraft=True, baseRefName="main")])
+        self.assertEqual(calls, [("pr", "edit", "7", "--base", "dev"), ("pr", "ready", "7")])
+
+    def test_without_the_cli_no_request_is_reported(self) -> None:
+        folders = [folder for folder in os.environ["PATH"].split(os.pathsep) if not shutil.which("gh", path=folder)]
+        if not shutil.which("git", path=os.pathsep.join(folders)):
+            self.skipTest("git and gh share a folder, so gh cannot be hidden")
+        with tempfile.TemporaryDirectory(prefix="integrate-nogh-") as temporary:
+            branch = Branch(temporary)
+            branch.commit("feature.txt", "feature", "feat: add the feature")
+            with mock.patch.dict(os.environ, {"PATH": os.pathsep.join(folders)}):
+                code, output = branch.step("integrate-4-finish.py", "--mode", "RebaseMerge", "--base-branch", "dev")
+            self.assertEqual(code, 0, output)
+            self.assertIn("no request was opened", output)
+            self.assertNotIn("Request ready", output)
+
+    def test_ready_request_is_left_alone(self) -> None:
+        self.assertEqual(self.publish([self.request()]), [])
 
 
 if __name__ == "__main__":
