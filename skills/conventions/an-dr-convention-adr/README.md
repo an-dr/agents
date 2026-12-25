@@ -21,7 +21,7 @@ stateDiagram-v2
   Active --> Archived: replaced, cancelled
 ```
 
-An integrated ADR is immutable, because others have read it. A changed decision is a new ADR that replaces the old one whole and restates what still holds, so a reader never combines two ADRs to learn what applies. Both link to each other, and the old one gains its "Superseded by" line and moves to `adr/archived/` in the same commit.
+An integrated ADR is immutable except for its status line, because others have read it. A changed decision is a new ADR that replaces the old one whole and restates what still holds, so a reader never combines two ADRs to learn what applies. Both link to each other, and the old one gains its "Superseded by" line and moves to `adr/archived/` in the same commit.
 
 Cancelled decisions and rejected proposals go to the same folder, each with its reason, so nobody proposes them again unaware. The main folder then holds only what applies or is still being considered.
 

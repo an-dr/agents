@@ -42,13 +42,13 @@ Every section is short.
 
 ## Lifecycle
 
-- An ADR under consideration has the line `Proposed.` under its title and binds nobody. Accepting it removes the line.
+- An ADR under consideration has the line `Proposed.` under its title and binds nobody. Accepting it removes the line; an integrated proposal changes in nothing else.
 - Any other ADR is active or archived, never partly either: active means all of it applies, archived means none of it does.
 - An archived ADR has one line under its title that says why:
   - `Superseded by ADR-NNN.`, linked: another ADR replaced it;
   - `Cancelled: <reason>`: it applied, and was dropped without a replacement;
   - `Rejected: <reason>`: it was proposed and never applied.
-- An integrated ADR is immutable; a changed decision is a new ADR that supersedes it.
+- An integrated ADR is immutable except for its status line and the move to `archived/`; a changed decision is a new ADR that supersedes it.
 - An ADR is superseded whole. When only a part changes, the new ADR decides the whole subject again and restates what still holds; one new ADR may supersede several.
 - Archiving is one commit: the ADR gains its line, moves to `archived/`, and changes nowhere else except in relative links the move breaks; pages that link to it follow the move or link to the successor. A successor states `Supersedes ADR-NNN.` under its title, linked.
 - An ADR still on the current feature branch is a draft, since no one else has read it: a later decision on the branch edits it in place.
