@@ -49,7 +49,7 @@ COMMANDS = (
 FLOWS = ("Vibe", "Spec", "Supervised")
 GATES = ("scope-approved", "design-approved", "plan-approved", "step-approved", "result-approved")
 REQUIREMENT_FIELDS = ("goal", "constraints", "done", "outOfScope")
-HANDOFF_FIELDS = ("goal", "done", "next", "openQuestions", "decisions", "files")
+HANDOFF_FIELDS = ("goal", "done", "next", "openQuestions", "decisions", "ownDecisions", "files")
 # Lab-notebook entry kinds (an-dr-concept-lab-notebook). The notebook only
 # grows: no command edits or removes an entry, and a correction names the
 # entry it corrects instead of rewriting it.

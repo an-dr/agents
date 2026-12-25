@@ -151,7 +151,9 @@ def build_progress(state: dict) -> dict:
         "doneWhen": conditions(requirements.get("done")),
         "state": "waiting" if waiting else "working",
         "waitingFor": waiting,
-        "decisions": lines(handoff.get("decisions")),
+        # The standard lists what the agent chose without the user; what was
+        # settled with them stays in the handoff.
+        "decisions": lines(handoff.get("ownDecisions")),
         "plan": [{name: part[name] for name in ("name", "state", "status") if name in part} for part in state.get("plan") or []],
         "step": step.get("text"),
     }

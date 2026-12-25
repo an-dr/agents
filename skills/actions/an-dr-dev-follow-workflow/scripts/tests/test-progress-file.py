@@ -98,7 +98,7 @@ class FormatTests(unittest.TestCase):
             "Spec",
             "BUILD",
             requirements={"goal": "Add a window,\ne.g. for setup. More detail.", "done": "word " * 100},
-            handoff={"decisions": ["Copy\nfiles", " "]},
+            handoff={"ownDecisions": ["Copy\nfiles", " "]},
         )
         progress = progress_file.build_progress(state)
         self.assertEqual(progress["task"], "Add a window, e.g. for setup. More detail.")
@@ -288,19 +288,23 @@ class ControllerTests(unittest.TestCase):
             with self.subTest(arguments=arguments):
                 self.run_workflow("set-requirement", "--field", *arguments, code=1)
 
-    def test_decisions_follow_the_handoff(self) -> None:
+    def test_only_own_decisions_are_reported(self) -> None:
         self.run_workflow("start", "--flow", "Spec", "--plan", "Plan it")
-        self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Copy | Keep both")
+        self.run_workflow("set-handoff", "--handoff-field", "ownDecisions", "--items", "Copy | Keep both")
+        self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "The user wants a justfile")
         self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Copy", "Keep both"])
-        self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Move")
+        self.run_workflow("set-handoff", "--handoff-field", "ownDecisions", "--items", "Move")
         self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Move"])
+        page = (self.repo / "tmp-agent-progress.html").read_text(encoding="utf-8")
+        self.assertIn("<h2>Decisions and why</h2><ul><li>The user wants a justfile</li></ul>", page)
+        self.assertIn("<h2>Decided by the agent on its own</h2><ul><li>Move</li></ul>", page)
 
     def test_another_machine_tells_the_same_from_the_state(self) -> None:
         self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--plan", "Plan it")
         self.run_workflow("add-question", "--text", "Which one?")
         self.run_workflow("set-step", "--status", "Analysis", "--text", "Reads the code")
         self.run_workflow("present")
-        self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Copy")
+        self.run_workflow("set-handoff", "--handoff-field", "ownDecisions", "--items", "Copy")
         before, state = self.progress(), (self.repo / STATE_FILE).read_bytes()
         self.file.unlink()
         self.run_workflow("status")

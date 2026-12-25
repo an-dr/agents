@@ -90,7 +90,7 @@ python <script> finish
 
 - An increment is a build iteration.
 - Every command, `status` included, renders `tmp-agent-progress.html` at the host root, excluded from git and removed at `finish` and when no state exists. Never write it by hand.
-- `set-handoff` replaces one handoff field whole: `goal` takes one text; `done`, `next`, `openQuestions`, `decisions`, and `files` take entries separated by ` | ` or newlines.
+- `set-handoff` replaces one handoff field whole: `goal` takes one text; `done`, `next`, `openQuestions`, `decisions`, `ownDecisions`, and `files` take entries separated by ` | ` or newlines.
 - `add-note` appends to the branch notebook, kept by `an-dr-concept-lab-notebook`: kinds `hypothesis`, `result`, `dead-end`, `decision`, `correction`; `--number` names the hypothesis a result tests and is required for the entry a correction corrects; `--items` names evidence. Write entries at the handoff's checkpoints, a hypothesis before each verification run and its result after it, and a dead end whenever an approach is dropped. Nothing edits an entry; the notebook closes at `finish` and ends with the branch. Status shows the last three entries; a resuming session reads them with the handoff.
 - `advance` rejects a plan without an unfinished step, missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.
 - `return-to-build` resumes `BUILD` for the same iteration and drops its step approval.
@@ -105,7 +105,8 @@ The controller runs the `transparent-agent` skill's script on every command; nev
 - `set-plan` when the steps that are left change: it replaces your unfinished steps and keeps finished ones; without `--items` it drops them while build iterations are left. During a build iteration, its steps go after the iterations.
 - Each build iteration is a step the controller adds, orders, and completes. Your steps before the first one must be done or dropped before building starts.
 - `present` in the reply that puts an approval or the open questions to the user, as its last command but `set-handoff` and `add-note`. Until then the work shows as working, and any other change to the state ends the wait.
-- A question goes through `add-question`, and a decision through `set-handoff --handoff-field decisions`.
+- A question goes through `add-question`.
+- A decision goes into one handoff field, by who made it. `ownDecisions`: what you chose without the user where they might have chosen otherwise, shown to them as decided on your own. `decisions`: what the user decided, asked for, or approved.
 - The `an-dr-agents` extension is the state file itself: its items show the workflow `flow` stages, build-iteration `progress`, next steps, approvals given, and the page, and its `sections` belong to `an-dr-ai-use-wip-data`.
 - Warning that the progress file describes other work → tell the user and leave the file.
 

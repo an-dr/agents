@@ -81,6 +81,7 @@ HANDOFF_SECTIONS = (
     ("done", "Done"),
     ("openQuestions", "Open questions"),
     ("decisions", "Decisions and why"),
+    ("ownDecisions", "Decided by the agent on its own"),
     ("files", "Files in play"),
 )
 
