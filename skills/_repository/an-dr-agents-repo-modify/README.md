@@ -18,6 +18,7 @@ flowchart LR
   A --> G[Commit and push dev; host pointer stays on main]
 ```
 
+- **Visible progress.** Every modification is reported through [Transparent Agent](https://github.com/an-dr/transparent-agent), so you can follow it and see when it waits for you.
 - **Evidence first.** Each change names what the agent did, which instruction caused it, and what it should do; without evidence it is a preference and yours to decide.
 - **No duplication.** Rules stated twice are cut back to one owner; the READMEs are updated with any changed behaviour.
 - **Context cost visible.** A size report shows how many tokens every session now loads; growth needs a matching cut or a stated reason.
