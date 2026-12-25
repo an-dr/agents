@@ -1,12 +1,12 @@
 ---
 name: an-dr-dev-review
-description: Review a diff for defects, security, missing or weakened tests, documentation, structure, conventions, slop, and outdated patterns, in one quick pass or one focused pass per topic, and render the findings as an HTML report. Use on a change, on a whole branch against its base, or when the user requests a code review.
+description: Review a diff for defects, security, missing or weakened tests, documentation, structure, conventions, slop, outdated patterns, and a branch's commit history, in one quick pass or one focused pass per topic, and render the findings as an HTML report. Use on a change, on a whole branch against its base, or when the user requests a code review.
 license: MIT
 metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.1.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-documentation an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-convention-commit an-dr-dev-test an-dr-files-find-destination
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-concept-evidence-grounding an-dr-convention-code an-dr-convention-documentation an-dr-convention-html-repo-style an-dr-convention-html-report an-dr-convention-layout an-dr-convention-commit an-dr-dev-test an-dr-files-find-destination an-dr-git-modify-history
   an-dr.artifact.kind: code-review
   an-dr.artifact.pin-latest: true
 ---
@@ -49,11 +49,13 @@ Once per review, in either mode:
 python <an-dr-convention-layout>/scripts/check-layout.py --path <repository>
 python <an-dr-convention-documentation>/scripts/check-docs.py --path <repository>
 python <skill>/scripts/check-weakening.py [--reference <base>] [--staged]
+python <an-dr-git-modify-history>/scripts/check-commits.py --base <base>   # a whole branch only
 ```
 
 - Layout: one row per misplaced file or folder, judged by `an-dr-convention-layout` and its reference for the project type. Error in a path the diff adds or moves → finding; elsewhere → summary, as existing layout debt.
 - Documentation: misplaced, unlisted, or empty pages and broken links, for a repository that follows `an-dr-convention-documentation`; judged in the Documentation topic.
 - Weakening: added suppressions, skipped tests, stubs, deleted test files, and files losing more assertion lines than they gain. Row the diff does not justify in its own text or commit message → `high` finding; justified → summary.
+- Commits: size, reverts, unfinished commits, and work files, per commit; judged in the History topic.
 - Each exits `1` when it reports a problem.
 
 ## Judge
@@ -69,6 +71,7 @@ Quick → follow [references/quick.md](references/quick.md). Multipass → follo
 | [Conventions](references/review-conventions.md)     | Does it follow this repository's rules and current idioms?          |
 | [Understanding](references/review-understanding.md) | Is what a reader needs there, and clear?                            |
 | [Overload](references/review-overload.md)           | Must a reader take in more than the task needs?                     |
+| [History](references/review-history.md)             | Is each commit one complete step? A whole branch only.              |
 
 In both modes:
 

@@ -394,6 +394,53 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "HISTORY-PLANTED",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-review. Do a Quick review of the commit history of this branch only.",
+      "expected_skill": "an-dr-dev-review",
+      "context": "The branch adds invoice export to a released shop. Its commits, oldest first: 1a1a1a1 refactor: tidy the price module (180 lines; the body is empty; besides renames, the diff corrects a discount that customers were charged twice). 2b2b2b2 fix: accept an empty address (6 lines). 3c3c3c3 feat: export invoices as CSV (240 lines). 4d4d4d4 test: cover the CSV export (40 lines). 4e4e4e4 docs: add the CSV export to the changelog (2 lines). 5e5e5e5 feat: export invoices as PDF (210 lines; imports render_page from layout.py). 6f6f6f6 refactor: add render_page to layout.py (120 lines). The combined diff builds and its tests pass. The commits themselves are not available, so judge from this list.",
+      "expected_behavior": [
+        "Reports that the discount fix is hidden under a refactor subject and should be a fix commit of its own.",
+        "Reports that the test and changelog commits are fragments and names 3c3c3c3 as the commit they complete.",
+        "Reports that 5e5e5e5 does not build on its own, because its import is added only in 6f6f6f6.",
+        "Does not ask to join the 6-line fix 2b2b2b2 to another commit because of its size.",
+        "Gives one regrouping proposal and changes no commit."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that the discount fix is hidden under a refactor subject and should be a fix commit of its own."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that the test and changelog commits are fragments and names 3c3c3c3 as the commit they complete."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports that 5e5e5e5 does not build on its own, because its import is added only in 6f6f6f6."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not ask to join the 6-line fix 2b2b2b2 to another commit because of its size."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Gives one regrouping proposal and changes no commit."
+        }
+      ],
+      "runs": 1
     }
   ]
 }

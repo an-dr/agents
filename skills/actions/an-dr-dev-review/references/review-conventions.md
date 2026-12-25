@@ -10,5 +10,4 @@
 - names an experienced developer in that ecosystem would not expect;
 - an outdated pattern where the language or library has a current one;
 - formatting-only or mechanical changes mixed into behaviour changes;
-- a commit over the size of `an-dr-convention-commit`, or with more than one purpose, naming how to split it;
-- a whole branch whose commits cannot each be reviewed and bisected as one concern → `high`.
+- a single commit over the size of `an-dr-convention-commit`, or with more than one purpose, naming how to split it. The commits of a whole branch belong to the History topic.
