@@ -62,7 +62,7 @@ While progress exists, begin every response with the controller's emitted workfl
 
 ## Human-friendly commits
 
-Every commit and build iteration is one a person can review, by `an-dr-convention-commit`, in every flow and outside one: one clear purpose, and at most 1000 changed lines. Plan, split, and regroup to stay within it. The size limits come from published review guidance, named in its README.
+Every commit and build iteration is one a person can review, by `an-dr-convention-commit`, in every flow and outside one: one clear, complete purpose, and at most 1000 changed lines. Plan, split, and regroup to stay within it. The size limits come from published review guidance, named in its README.
 
 ## Clean, not minimal
 

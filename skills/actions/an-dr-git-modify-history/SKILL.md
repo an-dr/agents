@@ -30,10 +30,11 @@ Unpushed commits are `git log --oneline @{u}..HEAD`; without an upstream, the me
 - Fold a fix, a follow-up, or a "WIP" into the commit it corrects.
 - Fold every `DO-NOT-MERGE:` commit into one at the tip, holding only what must not land; work never shares a commit with it.
 - Drop add-then-remove pairs: a change and its revert, or a line added and later deleted, leave no trace in history.
-- Merge small commits in the same area into one commit that names each change as a Changes entry.
+- List the commits with `python <skill>/scripts/check-commits.py --base <base>`; clear every problem and answer every question it prints.
+- For each commit it calls small, join a fragment to the commit it completes and name it as a Changes entry; keep a commit with its own purpose. `an-dr-convention-commit` defines both.
 - Keep unrelated concerns apart; a formatting-only change and a mechanical rename stay their own commits.
-- A commit is too small when it cannot be understood or reverted on its own.
 - Every regrouped commit stays within `an-dr-convention-commit`: never merge past its commit limit, and split a commit over it.
+- Compare the tree before and after: a regroup changes no file. Then build every commit whose own tree is new, and run the tests of every joined one, in a separate clone; a moved commit can break the ones between. Fix a break by moving the lines it needs, never by a commit on top.
 - Never rewrite a commit pushed to any other branch. Each regrouped commit's message goes through Commit's checker.
 
 ## Commit

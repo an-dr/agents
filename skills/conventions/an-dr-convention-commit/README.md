@@ -8,7 +8,8 @@ A convention is read, never run. Skills load it when planning, splitting, compos
 
 ## How it works
 
-- **Reviewable by a person.** A commit has one clear purpose and at most 1000 changed lines, added plus deleted, without generated, lock, vendored, and fixture files; it aims for 100. One mechanical change that cannot be split, such as a rename, is exempt.
+- **Reviewable by a person.** A commit has one clear purpose and at most 1000 changed lines, added plus deleted, without generated, lock, vendored, and fixture files. The usual size is 100 to 400 lines. One mechanical change that cannot be split, such as a rename, is exempt.
+- **No fragments, no minimum.** A test, a documentation page, or a correction that only makes sense with another commit belongs in that commit. A small change with its own purpose, such as a fix, stays separate, because it can be understood, reverted, and found by `git bisect` on its own.
 - **Why these sizes.** [Google Engineering Practices, "Small CLs"](https://google.github.io/eng-practices/review/developer/small-cls.html): "100 lines is usually a reasonable size for a CL, and 1000 lines is usually too large". [SmartBear, "Best Practices for Code Review"](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), from its study of a Cisco team (a vendor study): review "no more than 200 to 400 lines of code (LOC) at a time", since "beyond 400 LOC, the ability to find defects diminishes".
 - **Informative and concise.** The message says what the diff cannot:
 
