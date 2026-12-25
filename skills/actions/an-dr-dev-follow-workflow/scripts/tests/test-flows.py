@@ -79,7 +79,7 @@ class FlowTests(unittest.TestCase):
     # Spec: the design approved, the plan the agent's, agent-verified
     # iterations, the result approved, then finish removes the state.
     def test_spec_with_handover(self) -> None:
-        self.assert_pass("spec start", "start", "--flow", "Spec")
+        self.assert_pass("spec start", "start", "--flow", "Spec", "--plan", "Plan the work")
         self.assertTrue((self.repo / "tmp-agent-progress.html").is_file(), "Progress page was not rendered at start.")
         self.assertEqual(
             self.git("status", "--porcelain", "--", "tmp-agent-progress.html"),
@@ -102,6 +102,7 @@ class FlowTests(unittest.TestCase):
         self.assert_fail("spec has no plan gate", ("approve", "--gate", "plan-approved", "--note", "x"), "no approval gate")
         self.assert_pass("spec add increment", "add-increment", "--scope", "core", "--description", "does X")
         self.assert_pass("spec split->branch", "advance")
+        self.assert_pass("spec planning done", "next-step")
         self.assert_fail("spec branch refuses base", ("advance",), "feature branch")
         self.git("switch", "-q", "-c", "feature/x")
         self.assert_pass("spec branch->docs", "advance")
@@ -120,6 +121,8 @@ class FlowTests(unittest.TestCase):
         legacy["flow"], legacy["phase"] = "SpecDriven", "FINAL_REVIEW"
         legacy["approvals"] = [{"gate": "accept", "phase": "FINAL_REVIEW", "note": "approve", "approvedAt": legacy["createdAt"]}]
         self.set_state(legacy)
+        self.assert_fail("an all-done plan stops the flow", ("advance",), "no unfinished step")
+        self.assert_pass("spec plan handover", "set-plan", "--items", "Hand the branch over")
         self.assert_pass("spec summary->handover on a migrated approval", "advance")
         # A state written at the retired INTEGRATE phase resumes at HANDOVER.
         legacy = self.state()
@@ -134,12 +137,13 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(state["baseBranch"], "main", "The handed-over state lost its base.")
 
     def reach_spec_summary(self) -> None:
-        self.assert_pass("start", "start", "--flow", "Spec")
+        self.assert_pass("start", "start", "--flow", "Spec", "--plan", "Plan the work")
         self.set_intake()
         self.assert_pass("intake->design", "advance")
         self.assert_pass("design approved", "approve", "--gate", "design-approved", "--note", "yes")
         self.assert_pass("design->split", "advance")
         self.assert_pass("add increment", "add-increment", "--scope", "core", "--description", "does X")
+        self.assert_pass("planning done", "next-step")
         self.assert_pass("split->branch", "advance")
         self.git("switch", "-q", "-c", "feature/x")
         self.assert_pass("branch->docs", "advance")
@@ -184,7 +188,7 @@ class FlowTests(unittest.TestCase):
 
     # Supervised: scope, design, plan, and each build iteration approved.
     def test_supervised(self) -> None:
-        self.assert_pass("supervised start", "start", "--flow", "Supervised")
+        self.assert_pass("supervised start", "start", "--flow", "Supervised", "--plan", "Plan the work")
         self.set_intake()
         self.assert_fail("supervised intake needs gate", ("advance",), "scope-approved")
         self.assert_pass("supervised scope", "approve", "--gate", "scope-approved", "--note", "that's all")
@@ -195,6 +199,7 @@ class FlowTests(unittest.TestCase):
         self.assert_pass("supervised add increment", "add-increment", "--scope", "core", "--description", "does X")
         self.assert_fail("supervised plan needs gate", ("advance",), "plan-approved")
         self.assert_pass("supervised plan", "approve", "--gate", "plan-approved", "--note", "go")
+        self.assert_pass("supervised planning done", "next-step")
         self.assert_pass("supervised split->branch", "advance")
         self.git("switch", "-q", "-c", "feature/x")
         self.assert_pass("supervised branch->docs", "advance")
@@ -203,7 +208,7 @@ class FlowTests(unittest.TestCase):
 
     # Retired flows: Detailed Auto and Spec-driven resume as Spec, Quick is refused.
     def test_retired_flows(self) -> None:
-        self.assert_pass("legacy start", "start", "--flow", "Spec")
+        self.assert_pass("legacy start", "start", "--flow", "Spec", "--plan", "Plan the work")
         state = self.state()
         for old in ("DetailedAuto", "SpecDriven"):
             state["flow"] = old
@@ -219,7 +224,7 @@ class FlowTests(unittest.TestCase):
     # Vibe: one gate, the result approved at HANDOVER, then finish.
     def test_vibe(self) -> None:
         self.git("switch", "-q", "-c", "dev")
-        self.assert_pass("vibe start", "start", "--flow", "Vibe")
+        self.assert_pass("vibe start", "start", "--flow", "Vibe", "--plan", "Make X", "Test X")
         state = self.state()
         if state["phase"] != "BUILD" or state["baseBranch"] != "dev":
             self.fail(f"Vibe did not start at BUILD from dev: {state['phase']} {state['baseBranch']}")
@@ -260,13 +265,73 @@ class FlowTests(unittest.TestCase):
         self.assertFalse((self.repo / "tmp-agent-progress.html").exists(), "finish left the progress page behind.")
         self.assertEqual(state["baseBranch"], "dev", "The handed-over state lost its base.")
         self.assert_fail("notebook closed at handover", ("add-note", "--kind", "decision", "--text", "y"), "notebook is closed")
+        self.assertEqual([step["state"] for step in state["plan"]], ["done", "current"], "finish completes the current step only.")
         self.assert_pass("vibe redo after handover", "return-to-build")
         self.assertIsNone(self.state().get("finishedAt"), "A redo did not reopen the work.")
         self.assertIn("Returned from HANDOVER to BUILD.", json.dumps(self.state()["history"]))
 
+    def plan(self) -> list[tuple[str, str]]:
+        return [(step["name"], step["state"]) for step in self.state()["plan"]]
+
+    def test_start_needs_a_plan(self) -> None:
+        self.assert_fail("start without a plan", ("start", "--flow", "Spec"), "--plan is required")
+        self.assert_fail("start with a blank plan", ("start", "--flow", "Spec", "--plan", " "), "at least one concrete step")
+        self.assertFalse((self.repo / STATE_FILE).exists(), "A refused start left a state.")
+
+    # A state from before the plan was kept says so and stops until it has one.
+    def test_a_stale_or_missing_plan_stops_advance(self) -> None:
+        self.assert_pass("start", "start", "--flow", "Vibe", "--plan", "Make X")
+        state = self.state()
+        del state["plan"], state["presented"]
+        self.set_state(state)
+        self.assertIn("Current step: no plan", self.output(self.run_workflow("status")))
+        self.assert_fail("no plan", ("advance",), "no unfinished step")
+        self.assert_pass("plan", "set-plan", "--items", "Make X", "Test X")
+        self.assert_pass("step", "set-step", "--status", "Testing", "--text", "Runs the suite")
+        self.assertIn("Current step: Make X (0 of 2 done) — Testing: Runs the suite", self.output(self.run_workflow("status")))
+        self.assert_fail("long status", ("set-step", "--status", "x" * 33), "1-3 words")
+        for _ in range(2):
+            self.assert_pass("next", "next-step")
+        self.assertIn("every planned step is done", self.output(self.run_workflow("status")))
+        self.assert_fail("all done", ("advance",), "no unfinished step")
+        self.assert_fail("nothing left", ("next-step",), "no unfinished step")
+        self.assert_pass("more", "set-plan", "--items", "Fix X")
+        self.assertEqual(self.plan(), [("Make X", "done"), ("Test X", "done"), ("Fix X", "current")])
+        self.assert_pass("goes on", "advance")
+
+    def test_build_iterations_are_plan_steps(self) -> None:
+        self.assert_pass("start", "start", "--flow", "Spec", "--plan", "Analyse the code", "Propose the design")
+        self.set_intake()
+        self.assert_pass("intake->design", "advance")
+        self.assert_pass("approve", "approve", "--gate", "design-approved", "--note", "yes")
+        self.assert_pass("design->split", "advance")
+        for scope in ("one", "two", "three"):
+            self.assert_pass("add", "add-increment", "--scope", scope, "--description", "does it")
+        self.assert_pass("move", "move-increment", "--number", "3", "--to", "1")
+        self.assert_pass("remove", "remove-increment", "--number", "3")
+        self.assert_pass("analysed", "next-step")
+        self.assertEqual(self.plan(), [
+            ("Analyse the code", "done"), ("Propose the design", "current"), ("three: does it", "next"), ("one: does it", "next"),
+        ])
+        self.assert_pass("split->branch", "advance")
+        self.git("switch", "-q", "-c", "feature/x")
+        self.assert_fail("planning is unfinished", ("advance",), "'Propose the design' comes before")
+        self.assert_pass("drop it", "set-plan")
+        self.assert_pass("branch->docs", "advance")
+        self.assert_fail("an iteration ends with its commit", ("next-step",), "is a build iteration")
+        self.assert_pass("a step after the iterations", "set-plan", "--items", "Try it on Linux")
+        self.complete_increment()
+        self.assert_pass("verify->commit", "advance")
+        self.git("add", STATE_FILE)
+        self.git("commit", "-q", "-m", "feat: x")
+        self.assert_pass("commit->build", "advance")
+        self.assertEqual(self.plan(), [
+            ("Analyse the code", "done"), ("three: does it", "done"), ("one: does it", "current"), ("Try it on Linux", "next"),
+        ])
+
     # A state from before the move resumes from .progress/workflow.json.
     def test_legacy_progress_path(self) -> None:
-        self.assert_pass("legacy path start", "start", "--flow", "Supervised")
+        self.assert_pass("legacy path start", "start", "--flow", "Supervised", "--plan", "Plan the work")
         (self.repo / ".progress").mkdir()
         (self.repo / ".progress" / "workflow.json").write_text(json.dumps(self.state(), indent=2), encoding="utf-8")
         (self.repo / STATE_FILE).unlink()

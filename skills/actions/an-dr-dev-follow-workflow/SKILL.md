@@ -18,11 +18,12 @@ Owns: the `workflow` section of the state file, `.transparent-agent/progress.an-
 1. From the host root, locate this skill relative to the active `AGENTS.md`; `<script>` below is `<skill>/scripts/workflow.py`. Every command also takes `--wip-data-skill <an-dr-ai-use-wip-data>` and `--transparent-agent-skill <transparent-agent>`, left out of the examples below. When `<transparent-agent>` is not installed, stop and tell the user to run `python scripts/install.py` in their clone of the agents repository.
 2. While the state file holds a `workflow` section, run `status` first in every response and present its Markdown table verbatim, as its `user-output: verbatim` markers require. That table, not the JSON file or the conversation, decides the stage, the approvals, and open questions.
 3. Command fails → quote the command and its error and stop; never reconstruct state from the file.
-4. No active state → start as soon as the flow is chosen, on the branch the work returns to; it is recorded as the base. Only `--flow` is required; pass whichever of the four facts the request makes plain.
+4. No active state → start as soon as the flow is chosen, on the branch the work returns to; it is recorded as the base. `--flow` and `--plan` are required; pass whichever of the four facts the request makes plain.
+5. `--plan` names the concrete steps the work begins with, in the user's terms (`Analyse the repository`, `Prepare the change proposals for the crate`), never the stages. `--agent` is your tool's name; pass it to the first `status` of a resuming session too.
 
 ```sh
 python <script> status
-python <script> start --flow Vibe|Spec|Supervised [--goal '<problem>']
+python <script> start --flow Vibe|Spec|Supervised --plan '<step>' '<step>' --agent '<your tool>' [--goal '<problem>']
 ```
 
 The controller's stages map onto the common path:
@@ -59,13 +60,17 @@ The controller's stages map onto the common path:
 python <script> approve --gate design-approved --note '<the user's words>'
 ```
 
-- Show what is being approved, then read the user's reply: one that plainly approves passes the gate, one that asks for changes does not; when unsure, ask one `an-dr-ai-use-user-interface` confirmation.
+- Show what is being approved, running `present` in that same reply, then read the user's reply: one that plainly approves passes the gate, one that asks for changes does not; when unsure, ask one `an-dr-ai-use-user-interface` confirmation.
 - `--note` holds the user's words that approved it. The controller records approvals and never supplies them.
 - A request recorded after the scope approval drops it. `design-approved` is refused while a question is open.
 
 ## Operate the workflow
 
 ```sh
+python <script> set-plan --items '<step>' '<step>'
+python <script> next-step
+python <script> set-step --status '<1-3 words>' --text '<what happens now>'
+python <script> present
 python <script> add-question --text '<what the user must decide>'
 python <script> answer-question --number 2 --answer '<the user's answer>'
 python <script> dismiss-question --number 3 --answer '<why it stopped mattering>'
@@ -87,17 +92,20 @@ python <script> finish
 - Every command, `status` included, renders `tmp-agent-progress.html` at the host root, excluded from git and removed at `finish` and when no state exists. Never write it by hand.
 - `set-handoff` replaces one handoff field whole: `goal` takes one text; `done`, `next`, `openQuestions`, `decisions`, and `files` take entries separated by ` | ` or newlines.
 - `add-note` appends to the branch notebook, kept by `an-dr-concept-lab-notebook`: kinds `hypothesis`, `result`, `dead-end`, `decision`, `correction`; `--number` names the hypothesis a result tests and is required for the entry a correction corrects; `--items` names evidence. Write entries at the handoff's checkpoints, a hypothesis before each verification run and its result after it, and a dead end whenever an approach is dropped. Nothing edits an entry; the notebook closes at `finish` and ends with the branch. Status shows the last three entries; a resuming session reads them with the handoff.
-- `advance` rejects missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.
+- `advance` rejects a plan without an unfinished step, missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.
 - `return-to-build` resumes `BUILD` for the same iteration and drops its step approval.
 - `set-branch` reassigns the recorded work branch, base, or both, when they are wrong (status warns when they are equal) or the user names another target; each must exist locally or on `origin`, the two must differ, and a new base moves the base commit to their merge base. It runs from any branch.
 - Before changing iterations, read [references/increments.md](references/increments.md); before `switch-flow`, read [references/switch-flow.md](references/switch-flow.md).
 
 ## Report progress
 
-Follow the `transparent-agent` skill, whose script the controller runs; a flow changes only this:
+The controller runs the `transparent-agent` skill's script on every command; never run that script yourself during a flow. The user follows the work there, so keep it true as you go:
 
-- Never run its `start`, `wait`, `decide`, `extend an-dr-agents`, or `finish`: the controller derives them from the flow's state on every command. A question goes through `add-question`, and a decision through `set-handoff --handoff-field decisions`.
-- You own the concrete work `plan` in `.transparent-agent/progress.json`: update it directly with `update --plan`, `update --next`, `update --status`, and `update --step` using specific work steps (starting empty or with discovery/design steps during Request/Design, and extending it once Design/Plan defines concrete work). Finish these updates before the last `<script>` command of a reply: each one sets the state back to working, and `status` restores a wait for the user. Also run `take-over --agent '<your tool's name>'` after `start` and in a session that resumes a flow, and `check` before a commit.
+- `next-step` as soon as a step is done, before the next begins; `set-step` when what happens in it changes and before anything longer than ten minutes.
+- `set-plan` when the steps that are left change: it replaces your unfinished steps and keeps finished ones; without `--items` it drops them while build iterations are left. During a build iteration, its steps go after the iterations.
+- Each build iteration is a step the controller adds, orders, and completes. Your steps before the first one must be done or dropped before building starts.
+- `present` in the reply that puts an approval or the open questions to the user, as its last command but `set-handoff` and `add-note`. Until then the work shows as working, and any other change to the state ends the wait.
+- A question goes through `add-question`, and a decision through `set-handoff --handoff-field decisions`.
 - The `an-dr-agents` extension is the state file itself: its items show the workflow `flow` stages, build-iteration `progress`, next steps, approvals given, and the page, and its `sections` belong to `an-dr-ai-use-wip-data`.
 - Warning that the progress file describes other work → tell the user and leave the file.
 

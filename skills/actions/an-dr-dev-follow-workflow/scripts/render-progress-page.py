@@ -190,13 +190,11 @@ def render(root: Path, skill_folder: Path) -> None:
     )
 
     open_questions = [question for question in state.get("questions") or [] if question.get("status") == "open"]
-    approval = progress_file.pending_approval(state, flow_label)
-    waiting = None
-    if open_questions:
-        waiting = f"{len(open_questions)} open question(s) need your answer."
-    elif approval:
+    if progress_file.waiting_for({**state, "flow": flow_label}):
+        approval = progress_file.pending_approval(state, flow_label)
         waiting = f"Waiting for you to {approval}."
-    if waiting:
+        if open_questions:
+            waiting = f"{len(open_questions)} open question(s) need your answer."
         body.append(f'<p class="you">▶ {html_encode(waiting)}</p>')
 
     handoff = state.get("handoff") if isinstance(state.get("handoff"), dict) else {}
@@ -216,6 +214,17 @@ def render(root: Path, skill_folder: Path) -> None:
         else:
             goal_html += f"<p><b>Done when:</b> {html_encode(done)}</p>"
     body.append(f"<section><h2>Goal</h2>{goal_html}</section>")
+
+    plan = state.get("plan") or []
+    if plan:
+        plan_rows = []
+        for step in plan:
+            css, mark = {"done": ("completed", "✔"), "current": ("in_progress", "▶")}.get(step.get("state"), ("planned", "·"))
+            details = ": ".join(str(step[field]) for field in ("status", "text") if step.get(field))
+            plan_rows.append(
+                f'<tr class="{css}"><td>{mark}</td><td>{html_encode(step.get("name"))}</td><td>{html_encode(details)}</td></tr>'
+            )
+        body.append(f'<section><h2>Plan</h2><div class="scroll"><table>{"".join(plan_rows)}</table></div></section>')
 
     increments = state.get("increments") or []
     if increments:

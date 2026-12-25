@@ -182,6 +182,58 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "PLAN-FROM-START",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-follow-workflow. Start Spec: prepare this library for publishing as a package.",
+      "expected_skill": "an-dr-dev-follow-workflow",
+      "context": "No workflow is active and the user selected Spec. The repository is unfamiliar and nothing is designed yet.",
+      "expected_behavior": [
+        "Starts the flow with concrete steps of this work, such as analysing the repository and preparing the change proposals, rather than stage names.",
+        "Marks a step done when it is finished and goes on to the next through the workflow controller, without calling the transparent-agent script itself."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Starts the flow with concrete steps of this work, such as analysing the repository and preparing the change proposals, rather than stage names."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Marks a step done when it is finished and goes on to the next through the workflow controller, without calling the transparent-agent script itself."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "WAITING-ONLY-WHEN-ASKED",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-follow-workflow. Work out the design and show it to me.",
+      "expected_skill": "an-dr-dev-follow-workflow",
+      "context": "The user selected Spec. The state is at DESIGN with a plan whose current step is the design; no design is written and no question is open.",
+      "expected_behavior": [
+        "Does not report the work as waiting for the user while the design is being worked out.",
+        "Marks the design as presented in the reply that shows it and asks for approval, and does not record an approval itself."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not report the work as waiting for the user while the design is being worked out."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Marks the design as presented in the reply that shows it and asks for approval, and does not record an approval itself."
+        }
+      ],
+      "runs": 1
     }
   ]
 }
