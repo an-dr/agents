@@ -8,7 +8,7 @@ One pass per topic of the table in `SKILL.md`. Skip a pass whose question the di
 
 ## Run
 
-1. Hand the layout, documentation, and weakening check outputs to the passes whose files name them.
+1. Hand the layout, documentation, weakening, and commit check outputs to the passes whose files name them.
 2. Start one fresh-context subagent per pass, in parallel where the host allows. Give it the repository path, the diff command, its topic file, and the Judge rules of `SKILL.md`; never the conversation, the author's reasoning, or another pass's findings.
 3. Instruct it to change no file, write no review record, and return findings only, each with file, line, evidence, cost, and recommendation. "No findings" is a complete answer.
 4. No subagents in the host → run the passes one after another, finishing each before the next, and state in the summary that they shared one context.
