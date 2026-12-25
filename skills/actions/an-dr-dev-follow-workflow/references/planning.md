@@ -21,11 +21,11 @@ python <script> set-requirement --field done --items '<condition>' '<condition>'
 - Read host `README.md`, `docs/index.md`, architecture docs, and ADRs; identify invariants and patterns; map every touch-point including docs, schemas, and tests; record unresolved choices with `add-question`.
 - New work → `an-dr-dev-write-specification` first, drafted in `tmp-specification.md` at the host root while the stages are read-only; its unclear cases become questions. Deeper decision → `an-dr-dev-design`; lasting architectural decision → `an-dr-convention-adr`.
 - Spec: the agent proposes the design. Supervised: ask the user to explain the design, then polish it with them.
-- Present the design with its answered questions before asking for the design approval.
+- Present the design with its answered questions, then ask for the design approval.
 
 ## Plan
 
 - Cut the design into build iterations, each a part that can be documented, verified, and committed on its own, each naming its documentation work.
 - New project without CI → plan an `an-dr-dev-implement-pipeline` iteration unless the user excluded it.
-- Every request covered before leaving `SPLIT`.
+- Every request covered before leaving `SPLIT`; each build iteration joins the work plan by itself, after your own planning steps.
 - Spec: the plan is the agent's. Every flow keeps each iteration within `an-dr-convention-commit`. Supervised: present the numbered plan before asking for the plan approval.

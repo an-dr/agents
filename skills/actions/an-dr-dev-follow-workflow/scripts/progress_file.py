@@ -1,9 +1,9 @@
 """Report a running flow through the official transparent-agent skill.
 
-The state kept by an-dr-ai-use-wip-data is the source. This module reports the
-workflow's high-level flow and build-iteration progress in the `an-dr-agents`
-extension while leaving `progress.json`'s concrete `plan` to the agent. The
-result is local, excluded from git, and never read back for a decision.
+The state kept by an-dr-ai-use-wip-data is the source, the concrete `plan`
+included. The workflow's high-level flow and build-iteration progress go into
+the `an-dr-agents` extension. The result is local, excluded from git, and never
+read back for a decision.
 """
 
 from __future__ import annotations
@@ -14,6 +14,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+import work_plan
+from work_plan import one_line
 
 
 FILE = ".transparent-agent/progress.json"
@@ -69,9 +72,16 @@ def pending_approval(state: dict, flow: str) -> str | None:
     return request
 
 
-def one_line(value: object) -> str:
-    # A leading hyphen would make the text an option of the command that takes it.
-    return " ".join(str(value or "").split()).lstrip("- ")
+def asked_of_user(state: dict) -> list[str]:
+    """What the user must settle in this stage: the open questions, else its approval."""
+    questions = [item.get("text") for item in state.get("questions") or [] if item.get("status") == "open"]
+    approval = pending_approval(state, state["flow"])
+    return lines(questions) or ([approval.capitalize()] if approval else [])
+
+
+def waiting_for(state: dict) -> list[str]:
+    """The same, once the agent has put it to the user; until then it is still working."""
+    return asked_of_user(state) if state.get("presented") else []
 
 
 def lines(value: object) -> list[str]:
@@ -93,9 +103,7 @@ def conditions(value: object) -> str | list[str] | None:
 def build_flow(state: dict) -> list[dict]:
     """The high-level workflow lifecycle stages for the `an-dr-agents` extension."""
     phase = state.get("phase")
-    waiting = pending_approval(state, state["flow"]) is not None or any(
-        item.get("status") == "open" for item in state.get("questions") or []
-    )
+    waiting = bool(waiting_for(state))
     if state["flow"] == "Vibe":
         parts = [*VIBE_PARTS.values(), "Approval", "Handover"]
         approved = pending_approval(state, "Vibe") is None
@@ -131,12 +139,11 @@ def build_flow(state: dict) -> list[dict]:
 
 
 def build_progress(state: dict) -> dict:
-    """What the progress file must say, without overwriting the agent's concrete plan."""
+    """What the progress file must say."""
     requirements = state.get("requirements") or {}
     handoff = state.get("handoff") or {}
-    questions = [item.get("text") for item in state.get("questions") or [] if item.get("status") == "open"]
-    approval = pending_approval(state, state["flow"])
-    waiting = lines(questions) or ([approval.capitalize()] if approval else [])
+    waiting = waiting_for(state)
+    step = work_plan.current(state) or {}
     progress = {
         "task": whole(requirements.get("goal"))
         or whole(handoff.get("goal"))
@@ -145,6 +152,8 @@ def build_progress(state: dict) -> dict:
         "state": "waiting" if waiting else "working",
         "waitingFor": waiting,
         "decisions": lines(handoff.get("decisions")),
+        "plan": [{name: part[name] for name in ("name", "state", "status") if name in part} for part in state.get("plan") or []],
+        "step": step.get("text"),
     }
     return {name: value for name, value in progress.items() if value}
 
@@ -257,7 +266,28 @@ def check_spec_version(skill: Path) -> tuple[int, int, int]:
     return found
 
 
-def update(root: Path, state: dict | None, skill: Path) -> None:
+def report_plan(reporter: Reporter, command: str, facts: list[str], new: dict) -> None:
+    """Hand over the facts and the plan; a flow from before the plan was kept has none, and its file is left as it is."""
+    plan = new.get("plan", [])
+    left = [part for part in plan if part["state"] != "done"]
+    # The standard's script takes a plan only with something left to do, so a
+    # finished one is given with its last step open, which is then completed.
+    open_steps = left or plan[-1:]
+    if not plan:
+        reporter.call(command, *facts)
+        return
+    done = plan[: len(plan) - len(open_steps)]
+    arguments = [*facts, "--plan", *(part["name"] for part in open_steps), "--done", *(part["name"] for part in done)]
+    if open_steps[0].get("status"):
+        arguments += ["--status", open_steps[0]["status"]]
+    if new.get("step"):
+        arguments += ["--step", new["step"]]
+    reporter.call(command, *arguments)
+    if not left:
+        reporter.call("update", "--next")
+
+
+def update(root: Path, state: dict | None, skill: Path, agent: str | None = None) -> None:
     """Report a running flow; end the report when none runs."""
     check_spec_version(skill)
     reporter = Reporter(skill, root)
@@ -283,13 +313,17 @@ def update(root: Path, state: dict | None, skill: Path) -> None:
     if "doneWhen" in new:
         facts += ["--done-when", *lines(new["doneWhen"])]
     changed = old is not None and any(old.get(name) != new.get(name) for name in ("task", "doneWhen"))
+    if old is not None and "plan" in new:
+        changed = changed or any(old.get(name) != new.get(name) for name in ("plan", "step"))
     if old is None:
         # Every flow's instructions already lead to its progress, and its clean-tree
         # checks would trip over a changed AGENTS.md. Replacing is safe: the file
         # is this flow's own, or there is none.
-        reporter.call("start", *facts, "--no-section", "--replace")
+        report_plan(reporter, "start", [*facts, "--no-section", "--replace"], new)
     elif new["state"] == "working" or changed:
-        reporter.call("update", *facts)
+        report_plan(reporter, "update", facts, new)
+    if agent and (old or {}).get("agent") != agent:
+        reporter.call("take-over", "--agent", agent)
     if decision_texts((old or {}).get("decisions", [])) != new.get("decisions", []):
         reporter.call("decide", "--replace", *new.get("decisions", []))
     extend(reporter, state)

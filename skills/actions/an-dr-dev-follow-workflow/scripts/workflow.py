@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import progress_file
+import work_plan
 
 
 OWNER = "an-dr-dev-follow-workflow"
@@ -25,6 +26,10 @@ COMMANDS = (
     "advance",
     "return-to-build",
     "switch-flow",
+    "set-plan",
+    "next-step",
+    "set-step",
+    "present",
     "approve",
     "add-increment",
     "move-increment",
@@ -51,6 +56,8 @@ HANDOFF_FIELDS = ("goal", "done", "next", "openQuestions", "decisions", "files")
 NOTE_KINDS = ("hypothesis", "result", "dead-end", "decision", "correction")
 NOTEBOOK_TAIL = 3
 INCREMENT_STATUSES = ("planned", "in_progress", "verified", "completed")
+# After any other change the agent works again, so nothing waits on the user.
+KEEPS_WAITING = ("present", "set-handoff", "add-note")
 ACTIVE_PHASES = ("DOCS", "BUILD", "VERIFY", "COMMIT")
 # Files the controller rewrites on every command, which a clean-tree check
 # ignores: the state and progress files, and every tmp- or .tmp- path, the page among them.
@@ -73,6 +80,8 @@ class Context:
     root: Path
     workflow_path: Path
     transparent_agent: Path
+    command: str
+    agent: str | None
 
 
 def run_git(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -254,6 +263,8 @@ def get_state(context: Context) -> dict:
     state.setdefault("handoff", {})
     state.setdefault("notebook", [])
     state.setdefault("finishedAt", None)
+    state.setdefault("plan", [])
+    state.setdefault("presented", False)
     # A workflow that stopped in START has no request list and INTAKE will not
     # release an empty one, so its goal becomes the first request. Later phases
     # are left alone: they never return to INTAKE, and an invented request would
@@ -283,6 +294,7 @@ def get_state(context: Context) -> dict:
             approvals.append({**approval, "gate": "plan-approved"})
     state["approvals"] = [approval for approval in approvals if approval.get("gate") in GATES]
     assert_state(state)
+    work_plan.sync(state)
     return state
 
 
@@ -329,6 +341,9 @@ def assert_state(state: dict) -> None:
     assert_timestamp(state.get("updatedAt"), "updatedAt")
     if run_git("cat-file", "-e", f"{state.get('baseCommit')}^{{commit}}").returncode != 0:
         raise WorkflowError(f"Workflow base commit '{state.get('baseCommit')}' does not exist in this repository.")
+    malformed = work_plan.problem(state)
+    if malformed:
+        raise WorkflowError(malformed)
     # Vibe records stages, a handoff, and its result approval only; the increment,
     # branch and gate rules below belong to the gated flows.
     if flow == "Vibe":
@@ -459,14 +474,17 @@ def update_views(context: Context, state: dict | None) -> None:
     """The page and the standard's files both follow the state; neither is ever its source."""
     update_progress_page(context.wip)
     try:
-        progress_file.update(context.root, state, context.transparent_agent)
+        progress_file.update(context.root, state, context.transparent_agent, context.agent)
     except (OSError, ValueError, progress_file.ProgressFileError) as error:
         print(f"WARNING: Progress not reported: {error}", file=sys.stderr)
 
 
 def save_state(context: Context, state: dict) -> None:
     state["updatedAt"] = utc_now()
+    if context.command not in KEEPS_WAITING:
+        state["presented"] = False
     assert_state(state)
+    work_plan.sync(state)
     context.wip.set(repository_root(), state)
     update_views(context, state)
 
@@ -541,6 +559,27 @@ def assert_increment_committed(state: dict) -> None:
         raise WorkflowError("Commit the current increment, including the state file, before advancing.")
     if run_git("status", "--porcelain").stdout.strip():
         raise WorkflowError("The working tree must be clean before advancing from COMMIT.")
+
+
+def plan_line(state: dict) -> str:
+    plan = state.get("plan") or []
+    step = work_plan.current(state)
+    if step is None:
+        return "Current step: none, every planned step is done" if plan else "Current step: no plan"
+    done = sum(1 for item in plan if item.get("state") == "done")
+    line = f"Current step: {step['name']} ({done} of {len(plan)} done)"
+    details = [step[field] for field in ("status", "text") if step.get(field)]
+    return f"{line} — {': '.join(details)}" if details else line
+
+
+def agent_hints(state: dict) -> list[str]:
+    """What the agent must still do; printed after the part shown to the user."""
+    hints = []
+    if work_plan.current(state) is None:
+        hints.append("No step is planned: run set-plan --items '<step>' with the concrete work that is left.")
+    if not state.get("presented") and progress_file.asked_of_user(state):
+        hints.append("Run present in the reply that puts the approval or the open questions to the user, not before.")
+    return hints
 
 
 def show_status(state: dict, status: str = "active") -> None:
@@ -639,8 +678,15 @@ def show_status(state: dict, status: str = "active") -> None:
     if state.get("featureBranch"):
         lines.append(f"Work branch: {state.get('featureBranch')}")
     lines.append(f"Goal: {goal}")
+    if status != "finished":
+        lines.append(plan_line(state))
+        waiting = progress_file.waiting_for(state)
+        if waiting:
+            lines.append(f"Waiting for the user: {'; '.join(waiting)}")
     lines.append(f"Updated: {state.get('updatedAt')}")
     lines.append("<!-- /user-output -->")
+    if status != "finished":
+        lines += agent_hints(state)
     print("\n".join(lines))
 
 
@@ -652,6 +698,11 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
     # that gathers it. Any that are known up front seed the state.
     if not args.flow:
         raise WorkflowError("-Flow is required when starting a workflow.")
+    if not args.plan:
+        raise WorkflowError(
+            "--plan is required when starting a workflow: name the concrete steps the work begins with, "
+            "such as --plan 'Analyse the repository' 'Prepare the change proposals'."
+        )
     if args.flow == "Vibe" and work_tree_changes():
         raise WorkflowError("Vibe starts from a clean working tree; commit or stash first.")
 
@@ -681,10 +732,13 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
         "history": [],
         "handoff": {},
         "notebook": [],
+        "plan": [],
+        "presented": False,
         "finishedAt": None,
         "createdAt": now,
         "updatedAt": now,
     }
+    work_plan.replace(state, args.plan)
     add_history_entry(state, "start", f"Started {args.flow} workflow.")
     save_state(context, state)
     show_status(state)
@@ -696,6 +750,63 @@ def command_status(args: argparse.Namespace, context: Context) -> None:
     state = get_state(context)
     update_views(context, state)
     show_status(state)
+
+
+# The plan is the concrete work, in the agent's words; the phases say only how
+# far the flow is. It lives in the state, so it travels with the branch.
+def command_set_plan(args: argparse.Namespace, context: Context) -> None:
+    state = get_state(context)
+    work_plan.replace(state, args.items)
+    add_history_entry(state, "set-plan", "Planned the steps that are left.")
+    save_state(context, state)
+    show_status(state)
+
+
+def command_next_step(args: argparse.Namespace, context: Context) -> None:
+    state = get_state(context)
+    name = work_plan.finish_current(state)
+    add_history_entry(state, "next-step", f"Finished step: {name}")
+    save_state(context, state)
+    show_status(state)
+
+
+def command_set_step(args: argparse.Namespace, context: Context) -> None:
+    state = get_state(context)
+    work_plan.describe_current(state, args.status, args.text)
+    save_state(context, state)
+    show_status(state)
+
+
+# Entering a phase with an approval does not mean there is anything to approve
+# yet; the work waits on the user only once the agent has asked.
+def command_present(args: argparse.Namespace, context: Context) -> None:
+    state = get_state(context)
+    asked = progress_file.asked_of_user(state)
+    if state.get("finishedAt") or not asked:
+        raise WorkflowError(
+            f"Nothing in {state.get('phase')} waits on the user; record what they must decide with add-question first."
+        )
+    state["presented"] = True
+    add_history_entry(state, "present", f"Asked the user: {'; '.join(asked)}")
+    save_state(context, state)
+    show_status(state)
+
+
+def plan_problem(state: dict) -> str | None:
+    """The plan must say what happens now, and planning ends before building begins."""
+    if work_plan.current(state) is None:
+        return (
+            "The plan has no unfinished step, so nobody can see what happens next. "
+            "Name what is left with set-plan --items '<step>' before advancing."
+        )
+    left = work_plan.own_steps_left(state)
+    starts_building = state.get("phase") == "BRANCH" or (state.get("phase") == "SPLIT" and state.get("featureBranch"))
+    if starts_building and left:
+        return (
+            f"'{left[0]['name']}' comes before the build iterations and is unfinished. "
+            "Run next-step if it is done, or set-plan without --items to drop it; once an iteration runs, set-plan adds steps after the iterations."
+        )
+    return None
 
 
 def command_approve(args: argparse.Namespace, context: Context) -> None:
@@ -1017,11 +1128,15 @@ def command_advance(args: argparse.Namespace, context: Context) -> None:
     state = get_state(context)
     assert_workflow_branch(state)
     previous_phase = state.get("phase")
+    # Judged on the plan as it stands, and reported after what the phase itself lacks.
+    unplanned = plan_problem(state)
     if state.get("flow") == "Vibe":
         phases = workflow_phases("Vibe")
         at = phases.index(previous_phase)
         if at >= len(phases) - 1:
             raise WorkflowError("HANDOVER is the last stage: run finish; an-dr-dev-integrate lands the branch only when the user asks.")
+        if unplanned:
+            raise WorkflowError(unplanned)
         # The work branch is the one the first stage was built on.
         branch = current_branch()
         if not state.get("featureBranch") and branch and branch != state.get("baseBranch"):
@@ -1094,6 +1209,8 @@ def command_advance(args: argparse.Namespace, context: Context) -> None:
         state["phase"] = "HANDOVER"
     else:
         raise WorkflowError(f"Phase {phase} cannot advance.")
+    if unplanned:
+        raise WorkflowError(unplanned)
     add_history_entry(state, "advance", f"Advanced from {previous_phase} to {state['phase']}.")
     save_state(context, state)
     show_status(state)
@@ -1293,6 +1410,8 @@ def command_finish(args: argparse.Namespace, context: Context) -> None:
     # DO-NOT-MERGE commit: it names the base for an-dr-dev-integrate on any
     # machine, which drops that commit before the branch lands.
     state["finishedAt"] = utc_now()
+    if work_plan.current(state) is not None:
+        work_plan.finish_current(state)
     add_history_entry(state, "finish", "Handed over; waiting for integration.")
     save_state(context, state)
     show_status(state, "finished")
@@ -1308,6 +1427,10 @@ HANDLERS = {
     "advance": command_advance,
     "return-to-build": command_return_to_build,
     "switch-flow": command_switch_flow,
+    "set-plan": command_set_plan,
+    "next-step": command_next_step,
+    "set-step": command_set_step,
+    "present": command_present,
     "approve": command_approve,
     "add-increment": command_add_increment,
     "move-increment": command_move_increment,
@@ -1342,7 +1465,7 @@ def operate(args: argparse.Namespace) -> None:
         move_legacy_state(wip, root)
         lock = WorkflowLock(root)
     try:
-        HANDLERS[args.command](args, Context(wip, root, workflow_path, args.transparent_agent_skill))
+        HANDLERS[args.command](args, Context(wip, root, workflow_path, args.transparent_agent_skill, args.command, args.agent))
     finally:
         if lock is not None:
             lock.release()
@@ -1356,6 +1479,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("--flow", "-Flow", choices=FLOWS)
+    parser.add_argument("--plan", nargs="+")
+    parser.add_argument("--status")
+    parser.add_argument("--agent")
     parser.add_argument("--goal", "-Goal")
     parser.add_argument("--constraints", "-Constraints")
     parser.add_argument("--done", "-Done", nargs="+")

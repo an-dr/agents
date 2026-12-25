@@ -47,7 +47,6 @@ class FormatTests(unittest.TestCase):
             self.assertTrue(text.strip() and "\n" not in text, f"Not one filled line: {text!r}")
         self.assertEqual(progress["state"] == "waiting", bool(progress.get("waitingFor")))
         self.assertIn(progress["state"], ("working", "waiting"))
-        self.assertNotIn("plan", progress)
         self.assertEqual([part["state"] for part in flow].count("current"), 1)
 
     def test_every_stage(self) -> None:
@@ -74,7 +73,7 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(build_step["status"], "Review")
 
     def test_an_approval_ends_the_waiting(self) -> None:
-        state = flow_state("Vibe", "HANDOVER")
+        state = flow_state("Vibe", "HANDOVER", presented=True)
         self.assertEqual(progress_file.build_progress(state)["waitingFor"], ["Approve the result"])
         self.assertEqual(self.flow_states(state)["Approval"], "current")
         state["approvals"] = [{"gate": "result-approved"}]
@@ -82,9 +81,17 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(self.flow_states(state)["Handover"], "current")
 
     def test_a_step_approval_counts_for_its_own_iteration(self) -> None:
-        state = flow_state("Supervised", "VERIFY", increments=ITERATIONS, currentIncrementId="b")
+        state = flow_state("Supervised", "VERIFY", increments=ITERATIONS, currentIncrementId="b", presented=True)
         state["approvals"] = [{"gate": "step-approved", "incrementId": "a"}]
         self.assertEqual(progress_file.build_progress(state)["waitingFor"], ["Approve this build iteration"])
+
+    def test_waits_only_for_what_was_presented(self) -> None:
+        state = flow_state("Spec", "DESIGN", questions=[{"status": "open", "text": "Which one?"}])
+        self.assertEqual(progress_file.build_progress(state)["state"], "working")
+        self.assertNotIn("status", progress_file.build_flow(state)[1])
+        state["presented"] = True
+        self.assertEqual(progress_file.build_progress(state)["waitingFor"], ["Which one?"])
+        self.assertEqual(progress_file.build_flow(state)[1]["status"], "Waiting")
 
     def test_long_texts_stay_whole_on_one_line(self) -> None:
         state = flow_state(
@@ -167,26 +174,38 @@ class ControllerTests(unittest.TestCase):
     def progress(self) -> dict:
         return json.loads(self.file.read_text(encoding="utf-8"))
 
-    def test_follows_the_flow_until_finish_without_overwriting_agent_plan(self) -> None:
-        self.run_workflow("start", "--flow", "Vibe", "--goal", "Make X")
+    def plan(self) -> list[tuple]:
+        return [(part["name"], part["state"], part.get("status")) for part in self.progress()["plan"]]
+
+    def test_the_controller_reports_the_plan_until_finish(self) -> None:
+        self.run_workflow("start", "--flow", "Vibe", "--goal", "Make X", "--plan", "Implement A", "- Test A", "--agent", "Some Agent")
+        self.assertEqual(self.progress()["agent"], "Some Agent")
         self.assertEqual((self.progress()["task"], self.progress()["state"]), ("Make X", "working"))
-        self.assertNotIn("plan", self.progress())
+        self.assertEqual(self.plan(), [("Implement A", "current", None), ("Test A", "next", None)])
         self.assertEqual(self.git("status", "--porcelain").split(), ["??", ".transparent-agent/"])
 
-        # Agent writes its own concrete plan and agent name; workflow commands keep both intact.
-        self.official("take-over", "--agent", "Some Agent")
-        self.official("update", "--plan", "Implement A", "Test A", "Implement B")
+        self.run_workflow("set-step", "--status", "Testing", "--text", "Runs it")
+        self.assertEqual((self.plan()[0], self.progress()["step"]), (("Implement A", "current", "Testing"), "Runs it"))
+        self.run_workflow("next-step")
+        self.assertNotIn("step", self.progress())
+        self.run_workflow("set-plan", "--items", "Test A", "Implement B")
         written = {**self.progress(), "updatedAt": "2026-01-01T00:00:00Z"}
         self.file.write_text(json.dumps(written), encoding="utf-8")
         self.run_workflow("status")
         self.assertEqual(self.progress()["agent"], "Some Agent")
-        self.assertEqual([part["name"] for part in self.progress()["plan"]], ["Implement A", "Test A", "Implement B"])
+        expected = [("Implement A", "done", None), ("Test A", "current", None), ("Implement B", "next", None)]
+        self.assertEqual(self.plan(), expected)
         self.assertNotEqual(self.progress()["updatedAt"], "2026-01-01T00:00:00Z")
 
         self.git("switch", "-q", "-c", "feature/x")
         for _ in range(3):
             self.run_workflow("advance")
-        self.assertEqual([part["name"] for part in self.progress()["plan"]], ["Implement A", "Test A", "Implement B"])
+        self.assertEqual(self.plan(), expected)
+        self.run_workflow("next-step")
+        self.run_workflow("next-step")
+        self.assertEqual({state for _, state, _ in self.plan()}, {"done"})
+        self.run_workflow("status", "--agent", "Another Agent")
+        self.assertEqual(self.progress()["agent"], "Another Agent")
         self.run_workflow("approve", "--gate", "result-approved", "--note", "fine")
         self.run_workflow("finish")
         self.assertEqual(self.progress()["state"], "finished", "finish did not mark the progress file finished.")
@@ -205,7 +224,8 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(flow["kind"], "flow")
             self.assertEqual([part["name"] for part in flow["steps"] if part["state"] == "current"], [current_stage])
 
-        self.run_workflow("start", "--flow", "Supervised", "--goal", "Make X", "--done", "X works")
+        self.run_workflow("start", "--flow", "Supervised", "--goal", "Make X", "--done", "X works", "--plan", "Plan it")
+        self.run_workflow("present")
         passed("waiting", "Request")
         for field in ("constraints", "outOfScope"):
             self.run_workflow("set-requirement", "--field", field, "--value", "None")
@@ -213,11 +233,18 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("approve", "--gate", "scope-approved", "--note", "ok")
         passed("working", "Request")
         self.run_workflow("advance")
+        passed("working", "Design")
+        self.run_workflow("present")
         passed("waiting", "Design")
+        self.run_workflow("set-handoff", "--handoff-field", "goal", "--items", "Make X")
+        passed("waiting", "Design")
+        self.run_workflow("set-step", "--text", "Reworks the design")
+        passed("working", "Design")
         self.run_workflow("approve", "--gate", "design-approved", "--note", "ok")
         self.run_workflow("advance")
         self.run_workflow("add-increment", "--scope", "core", "--description", "The core")
         self.run_workflow("add-increment", "--scope", "window", "--description", "The window")
+        self.run_workflow("present")
         passed("waiting", "Plan")
         self.run_workflow("set-handoff", "--handoff-field", "next", "--items", "Build it")
         self.run_workflow("approve", "--gate", "plan-approved", "--note", "ok")
@@ -232,9 +259,12 @@ class ControllerTests(unittest.TestCase):
         )
         self.run_workflow("advance")
         passed("working", "Build")
+        self.assertIn("Nothing in BRANCH waits", self.run_workflow("present", code=1))
+        self.run_workflow("next-step")
         self.git("switch", "-q", "-c", "feature/x")
         for _ in range(3):
             self.run_workflow("advance")
+        self.run_workflow("present")
         passed("waiting", "Build")
         self.run_workflow("return-to-build")
         passed("working", "Build")
@@ -242,7 +272,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(build_step["status"], "Implementation")
 
     def test_done_conditions_reach_the_progress_file_and_the_page(self) -> None:
-        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--done", "X works", "X is documented")
+        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--done", "X works", "X is documented", "--plan", "Plan it")
         self.assertEqual(self.progress()["doneWhen"], ["X works", "X is documented"])
         self.run_workflow("set-requirement", "--field", "done", "--items", "X works", "X is <fast>")
         self.assertEqual(self.progress()["doneWhen"], ["X works", "X is <fast>"])
@@ -253,21 +283,23 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.progress()["doneWhen"], "X works")
 
     def test_only_the_done_fact_takes_several_entries(self) -> None:
-        self.run_workflow("start", "--flow", "Spec")
+        self.run_workflow("start", "--flow", "Spec", "--plan", "Plan it")
         for arguments in (("goal", "--items", "A", "B"), ("done", "--items", "A", "--value", "B"), ("done", "--items", " ")):
             with self.subTest(arguments=arguments):
                 self.run_workflow("set-requirement", "--field", *arguments, code=1)
 
     def test_decisions_follow_the_handoff(self) -> None:
-        self.run_workflow("start", "--flow", "Spec")
+        self.run_workflow("start", "--flow", "Spec", "--plan", "Plan it")
         self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Copy | Keep both")
         self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Copy", "Keep both"])
         self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Move")
         self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Move"])
 
     def test_another_machine_tells_the_same_from_the_state(self) -> None:
-        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X")
+        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--plan", "Plan it")
         self.run_workflow("add-question", "--text", "Which one?")
+        self.run_workflow("set-step", "--status", "Analysis", "--text", "Reads the code")
+        self.run_workflow("present")
         self.run_workflow("set-handoff", "--handoff-field", "decisions", "--items", "Copy")
         before, state = self.progress(), (self.repo / STATE_FILE).read_bytes()
         self.file.unlink()
@@ -282,7 +314,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_a_missing_skill_stops_with_how_to_install_it(self) -> None:
         result = subprocess.run(
-            [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--wip-data-skill", str(WIP_DATA_SKILL),
+            [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--plan", "Plan it", "--wip-data-skill", str(WIP_DATA_SKILL),
              "--transparent-agent-skill", str(self.repo / "gone")],
             cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
@@ -291,7 +323,7 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse((self.repo / STATE_FILE).exists())
 
     def test_status_ends_the_report_when_the_state_is_gone(self) -> None:
-        self.run_workflow("start", "--flow", "Spec")
+        self.run_workflow("start", "--flow", "Spec", "--plan", "Plan it")
         kept = self.file.parent / "progress.other.json"
         kept.write_text('{"title": "Other", "keep": true}', encoding="utf-8")
         (self.repo / STATE_FILE).unlink()
@@ -300,7 +332,7 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(kept.is_file(), "An extension its owner keeps was removed.")
 
     def test_a_running_flow_moves_its_state_from_the_old_place(self) -> None:
-        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X")
+        self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--plan", "Plan it")
         old = self.repo / "tmp-agent-wip.json"
         (self.repo / STATE_FILE).replace(old)
         self.file.unlink()
@@ -319,7 +351,7 @@ class ControllerTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.file.write_text(text, encoding="utf-8")
                 (self.repo / STATE_FILE).unlink(missing_ok=True)
-                self.assertIn("describes other work", self.run_workflow("start", "--flow", "Spec"))
+                self.assertIn("describes other work", self.run_workflow("start", "--flow", "Spec", "--plan", "Plan it"))
                 self.assertEqual(self.file.read_text(encoding="utf-8"), text)
 
     def test_spec_version_check_accepts_1x_and_warns_on_deviations(self) -> None:
@@ -346,7 +378,7 @@ class ControllerTests(unittest.TestCase):
 
         (fake_skill / "SKILL.md").write_text('---\nmetadata:\n  spec-version: "0.9.0"\n---\n', encoding="utf-8")
         result = subprocess.run(
-            [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--wip-data-skill", str(WIP_DATA_SKILL),
+            [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--plan", "Plan it", "--wip-data-skill", str(WIP_DATA_SKILL),
              "--transparent-agent-skill", str(fake_skill)],
             cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )

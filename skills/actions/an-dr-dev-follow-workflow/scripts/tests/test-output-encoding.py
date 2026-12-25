@@ -35,10 +35,11 @@ class OutputEncodingTests(unittest.TestCase):
             self.new_repository(folder)
             command = (sys.executable, str(SCRIPTS / "workflow.py"))
             skills = ("--wip-data-skill", str(WIP), "--transparent-agent-skill", str(TRANSPARENT))
-            self.run_in(folder, *command, "start", "--flow", "Vibe", "--goal", TEXT, *skills)
+            self.run_in(folder, *command, "start", "--flow", "Vibe", "--goal", TEXT, "--plan", TEXT, *skills)
             output = self.run_in(folder, *command, "status", *skills)
             self.assertIn("| Vibe | active | \u2014 |", output)
             self.assertIn(f"Goal: {TEXT}", output)
+            self.assertIn(f"Current step: {TEXT}", output)
 
 
 if __name__ == "__main__":

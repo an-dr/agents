@@ -10,7 +10,7 @@ The workflow controller: it keeps every flow's state in one file, `.transparent-
 
 ## How it works
 
-Every flow walks the common path described in the [root README](../../../README.md#-how-the-flows-work): Request → Design → Plan → build iterations (Implement → Verify → Commit) → Approval → Handover. The controller is one script, `scripts/workflow.py`. Each command reads the state, checks that the transition is legal — approval present, right branch, iteration committed, no open question before the design is approved — writes the new state, and refuses anything else, so the agent cannot skip an approval by forgetting it.
+Every flow walks the common path described in the [root README](../../../README.md#-how-the-flows-work): Request → Design → Plan → build iterations (Implement → Verify → Commit) → Approval → Handover. The controller is one script, `scripts/workflow.py`. Each command reads the state, checks that the transition is legal — approval present, right branch, iteration committed, no open question before the design is approved, a plan that says what happens next — writes the new state, and refuses anything else, so the agent cannot skip an approval by forgetting it.
 
 Whatever the agent cannot settle alone becomes a recorded question. It keeps exploring and brings the questions to you together.
 
@@ -27,8 +27,8 @@ You approve in your own words; the agent records them with the controller.
 ## What you get
 
 - `.transparent-agent/progress.an-dr-agents.json` at the repository root — the state, including the base branch the work returns to and the handoff; committed with the work branch so another machine can resume it.
-- `tmp-agent-progress.html` at the repository root — a live page, grouped by the common path, with the current stage marked, what waits on you, build iterations, questions, the handoff, and recent steps. It never enters git, and `finish` removes it.
-- `.transparent-agent/progress.json` — the same progress in short, written by the official [Transparent Agent](https://github.com/an-dr/transparent-agent) skill, which is installed with this one. The agent owns the concrete work `plan` in `progress.json`, while the controller writes the high-level workflow `flow` stages, build-iteration `progress`, next steps, and approvals into the `an-dr-agents` extension (`progress.an-dr-agents.json`). It is local and temporary like the page, and a file that other work left there is never overwritten.
+- `tmp-agent-progress.html` at the repository root — a live page, grouped by the common path, with the current stage marked, what waits on you, the work plan, build iterations, questions, the handoff, and recent steps. It never enters git, and `finish` removes it.
+- `.transparent-agent/progress.json` — the same progress in short, with the concrete steps of the work and the current one, written by the official [Transparent Agent](https://github.com/an-dr/transparent-agent) skill, which is installed with this one. The controller writes the plan, which the agent names and which build iterations join by themselves, and puts the stages, build-iteration progress, next steps, and approvals into the `an-dr-agents` extension (`progress.an-dr-agents.json`). It says that the work waits for you only once the agent has asked you something. It is local and temporary like the page, and a file that other work left there is never overwritten.
 - A draft pull or merge request, opened as soon as the work branch exists, so progress is visible on the platform from the start; it stays a draft until you ask for a review or integration. Without a remote, platform CLI, or login, the agent says what is missing and works without it.
 - At the end, a handed-over branch: commits regrouped, work files stripped, and the state in one `DO-NOT-MERGE:` commit at the tip, ready to integrate when you ask.
 
