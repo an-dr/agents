@@ -1,6 +1,6 @@
 ---
 name: an-dr-dev-integrate
-description: Integrate a branch into its base — the branch it started from, else the default branch — through its pull or merge request with the repository's merge method, or locally by rebasing and keeping, regrouping, or squashing its commits when no platform is available. Use only when the user explicitly asks to integrate, merge, or land a branch, or to open a request or address its review comments.
+description: Integrate a branch into its base — the branch it started from, else the default branch — through its pull or merge request with the repository's merge method, or locally by rebasing and keeping, regrouping, or squashing its commits when no platform is available. Use only when the user explicitly asks to integrate, merge, or land a branch, or to open a request or address its review comments, or when a new work branch is published as a draft request.
 license: MIT
 allowed-tools: Read Grep Glob Bash Python
 metadata:
@@ -20,11 +20,11 @@ Defers: questions to `an-dr-ai-use-user-interface`; the state to `an-dr-ai-use-w
 - It integrates whatever branch it is given. The base is `-BaseBranch` when given, else `workflow.baseBranch` of the handed-over state read through `an-dr-ai-use-wip-data`, else the branch config `branch.<name>.an-dr-base` that step 3 writes before dropping the state, else the default branch.
 - It changes no commit to make a branch landable. Step 3 drops the `DO-NOT-MERGE:` commits at the tip by moving the branch back past them; steps 2, 4, and 5 refuse while any remains.
 - Steps 1 and 3 refuse a branch the handover did not leave clean: a revert (`Revert "…"`, a `revert:` type, or a `This reverts commit` line), a `DO-NOT-MERGE:` commit below work that lands or changing files beyond work files, or a work file in a commit that lands: anything in `.transparent-agent/`, or a `tmp-`/`.tmp-` path. Report the refusal; the fix belongs to the branch's owner.
-- Opening a request and addressing review comments need only the user's ask for them: they change nothing on the base.
+- Opening a request, marking it ready, and addressing review comments change nothing on the base and need no confirmation: the user's ask is enough, and publishing a new work branch includes its draft request.
 
 ## Through the request
 
-A branch with a pull or merge request integrates through it whenever the platform allows. Its title and description follow `an-dr-convention-pull-request`. Read [references/pull-request.md](references/pull-request.md) when opening one, when the user says to address the comments, and at integration.
+A branch with a pull or merge request integrates through it whenever the platform allows. Its title and description follow `an-dr-convention-pull-request`. Read [references/pull-request.md](references/pull-request.md) when opening one, marking it ready, retargeting or closing it, when the user says to address the comments, and at integration.
 
 ## Ask the local mode
 
@@ -48,7 +48,7 @@ Scripts are in `<skill>/scripts/`; each exits non-zero on failure. `<an-dr-conve
 | 4 — finish                            | `python integrate-4-finish.py --mode <Commits\|Squash\|Request\|RebaseMerge> [--message '<msg>' --commit-message-skill <an-dr-convention-commit>] [--base-branch <name>]` |
 | 5 — rebase-merge (`RebaseMerge` only) | `python integrate-5-rebase-merge.py --tested-commit <sha> [--base-branch <name>]`                                                                                         |
 
-1. Run step 1, then `python <an-dr-git-modify-history>/scripts/check-commits.py --base <base>`. Fragments or problems → propose the regrouping to the user before the request is opened or the base moves; after that the history is published.
+1. Run step 1, then `python <an-dr-git-modify-history>/scripts/check-commits.py --base <base>`. Fragments or problems → propose the regrouping to the user before the request is marked ready or the base moves; after that the history is published.
 2. Run step 3 (drop the `DO-NOT-MERGE:` tip, fetch, rebase); fix conflicts where it pauses.
 3. WIP commits at the tip → step 2 squash, `<hash>` = the commit before the first WIP, with a clean message.
 4. Run step 1 again, then:

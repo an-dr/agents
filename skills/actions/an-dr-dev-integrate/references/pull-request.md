@@ -6,21 +6,33 @@ The default integration for a branch on a supported platform. "Request" means a 
 
 - `gh auth status` succeeds and `origin` is on GitHub → GitHub through `gh`.
 - `glab auth status` succeeds and `origin` is on GitLab → GitLab through `glab`.
-- Anything else (no remote, no CLI, no authentication, another platform) → name what is missing and use the local modes instead.
+- Another platform with an authenticated CLI, such as Gitea or Forgejo → that CLI's equivalent of each command below; a platform without a draft state marks one with the title prefix it recognizes, such as `WIP:`, added after the title check.
+- Anything else (no remote, no CLI, no authentication) → name what is missing. When integrating, use the local modes instead; when publishing a draft, go on without it.
 
 ## Open it
 
-- When the user asks to integrate the branch, or to open a request for it, write the title and the description to a temporary file in the format `an-dr-convention-pull-request` defines, covering the whole branch, and run its `check-pull-request.py --title '<title>' --body-path <file>` until it passes.
-- Open it: `gh pr create --base <base> --title '<title>' --body-file <file>` or `glab mr create --target-branch <base> --title '<title>' --description "$(cat <file>)"`; link any change report under Notes.
+- One request per branch: look for an open one first (`gh pr list --head <branch>`, `glab mr list --source-branch <branch>`) and reuse it.
+- Open it as a draft when publishing a branch in progress, and ready when the user asks for a review or integration. Write the title and the description to a temporary file in the format `an-dr-convention-pull-request` defines, covering the whole branch — for a draft, the problem and the planned changes — and run its `check-pull-request.py --title '<title>' --body-path <file>` until it passes.
+- Open it: `gh pr create --base <base> --title '<title>' --body-file <file>` or `glab mr create --target-branch <base> --title '<title>' --description "$(cat <file>)" --yes`, each with `--draft` for a draft; link any change report under Notes.
+- A branch needs at least one commit beyond the base before a request can exist.
 - Later edits to the title or description pass the same check before `gh pr edit` or `glab mr update`.
-- One request per branch; later commits are pushed to it, so platform CI runs on each.
+- Later commits are pushed to it, so platform CI runs on each.
+- A draft's history may be regrouped, but only after its unresolved threads are addressed: a regroup detaches them from their lines.
+- Base changed → `gh pr edit --base <base>` or `glab mr update --target-branch <base>`. Branch dropped → `gh pr close` or `glab mr close`.
+
+## Mark it ready
+
+Only when the user asks for a review or for integration; finished work alone does not make it ready.
+
+1. Update the title and description to the finished branch. While the tip is a `DO-NOT-MERGE:` commit, say under Notes that this commit must be dropped before merging, since the draft state no longer blocks the platform's merge button.
+2. `gh pr ready` or `glab mr update --ready`.
 
 ## Address review comments
 
 When the user says to address the comments:
 
 1. Read every unresolved thread (`gh pr view --comments`, or `gh api` for review threads; `glab mr note list`).
-2. Fix each one with a new commit; never rewrite history while the request is open, so the threads stay attached to the lines they discuss.
+2. Fix each one with a new commit; never rewrite the work commits once the request is ready, so the threads stay attached to the lines they discuss. A `DO-NOT-MERGE:` tip stays last: from a clean tree note its hash, `git reset --keep HEAD^`, commit the fixes, `git cherry-pick <hash>`, and push with `--force-with-lease`.
 3. Reply to each thread with what changed, or why it was not changed, and resolve the ones that are fixed.
 4. Push, then tell the user which threads were fixed, answered, or left open.
 
@@ -28,7 +40,7 @@ When the user says to address the comments:
 
 Only on the user's explicit request to integrate:
 
-1. Run steps 1 and 3 of the skill (check, then drop the `DO-NOT-MERGE:` tip and rebase); if the history is still a work log, regroup once as in [regroup.md](regroup.md). Push with `--force-with-lease`.
+1. Run steps 1 and 3 of the skill (check, then drop the `DO-NOT-MERGE:` tip and rebase); if the history is still a work log, regroup once as in [regroup.md](regroup.md). Push with `--force-with-lease`, remove the Notes line about the dropped commit, and mark a request that is still a draft ready.
 2. Wait for checks to pass on the pushed commit; a failing check goes back to the user, never merged around.
 3. Merge with the repository's own merge method:
    - GitLab: `glab mr merge --remove-source-branch` applies the project's configured method.

@@ -29,10 +29,11 @@ You approve in your own words; the agent records them with the controller.
 - `.transparent-agent/progress.an-dr-agents.json` at the repository root — the state, including the base branch the work returns to and the handoff; committed with the work branch so another machine can resume it.
 - `tmp-agent-progress.html` at the repository root — a live page, grouped by the common path, with the current stage marked, what waits on you, build iterations, questions, the handoff, and recent steps. It never enters git, and `finish` removes it.
 - `.transparent-agent/progress.json` — the same progress in short, written by the official [Transparent Agent](https://github.com/an-dr/transparent-agent) skill, which is installed with this one. The agent owns the concrete work `plan` in `progress.json`, while the controller writes the high-level workflow `flow` stages, build-iteration `progress`, next steps, and approvals into the `an-dr-agents` extension (`progress.an-dr-agents.json`). It is local and temporary like the page, and a file that other work left there is never overwritten.
+- A draft pull or merge request, opened as soon as the work branch exists, so progress is visible on the platform from the start; it stays a draft until you ask for a review or integration. Without a remote, platform CLI, or login, the agent says what is missing and works without it.
 - At the end, a handed-over branch: commits regrouped, work files stripped, and the state in one `DO-NOT-MERGE:` commit at the tip, ready to integrate when you ask.
 
 ## Related skills
 
-- [an-dr-dev-integrate](../an-dr-dev-integrate/README.md) — integrates the handed-over branch when you ask.
+- [an-dr-dev-integrate](../an-dr-dev-integrate/README.md) — opens the draft request, and integrates the handed-over branch when you ask.
 - [an-dr-git-modify-history](../an-dr-git-modify-history/README.md) — every commit and its automatic push.
 - [an-dr-convention-branch-name](../../conventions/an-dr-convention-branch-name/README.md) — how the work branch is named.

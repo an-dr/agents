@@ -25,10 +25,10 @@ Every flow walks Request → Design → Plan → build iterations → Approval �
 - **Request** — distil the user's ask into four facts: problem, constraints, definition of done, and exclusions. Never invent a missing one.
 - **Design** — the approach; `an-dr-dev-write-specification` first when the work is new, `an-dr-dev-design` for a decision deeper than a quick pick.
 - **Plan** — cut the design into build iterations, each a part that can be documented, verified, and committed on its own, within `an-dr-convention-commit`.
-- **Implement** — the part's documentation with `an-dr-dev-write-documentation`, then its code with `an-dr-dev-implement-code`, on a work branch made from the base and named by `an-dr-convention-branch-name`.
+- **Implement** — the part's documentation with `an-dr-dev-write-documentation`, then its code with `an-dr-dev-implement-code`, on a work branch made from the base and named by `an-dr-convention-branch-name`, published at once with a draft request (Git rules).
 - **Verify** — `an-dr-dev-test` for the changed code and `an-dr-dev-review` for the diff; fix the findings.
 - **Commit** — through `an-dr-git-modify-history`; push the work branch automatically.
-- **Approval** — deliver the outcome built and ready to run: one command, artefact path, or screenshot, what was tested and what could not be, and known limits. The user approves it, asks for more, which goes back to Plan, or drops the branch.
+- **Approval** — deliver the outcome built and ready to run: one command, artefact path, or screenshot, what was tested and what could not be, and known limits. The user approves it, asks for more, which goes back to Plan, or drops the branch, which also closes its request.
 - **Handover** — regroup the commits, remove leftovers, strip every work file from the work commits, run the controller's `finish`, commit the state as the one `DO-NOT-MERGE:` commit at the tip, and push: a branch ready to integrate.
 
 Flows don't integrate. `an-dr-dev-integrate` lands a branch only when the user asks for it in their own words.
@@ -100,6 +100,7 @@ Don't install machine-wide software silently. Name what is missing and how to ge
 - Every flow works on its own branch, named by `an-dr-convention-branch-name`. Do not use git worktrees.
 - Before every commit and every push, evaluate all unpushed commits for regrouping: no fixup, WIP, or add-then-remove commits, small same-area changes merged, unrelated concerns apart. `an-dr-git-modify-history` owns the rules; it knows no workflow, so pass it the work's base branch when that is not the default branch.
 - Every commit goes through the `an-dr-git-modify-history` skill, which owns the message format. Never write a message from memory. It also rewrites non-conforming messages while the branch is still unpushed.
+- Publish work early instead of keeping it local: as soon as a flow creates its work branch, commit the state, push, and open a draft request into the base through `an-dr-dev-integrate` — a GitHub pull request, a GitLab merge request, or the platform's equivalent. This needs no request from the user and is not integration. It stays a draft until the user asks for a review or for integration. When the platform path is unavailable, say what is missing and continue without it.
 - Push every commit on a work branch to its remote branch automatically; that push needs no request. Never push the base or default branch automatically: only on explicit request or as part of an integration the user asked for.
 - A request merges with the repository's own configured merge method, merge commits included when that is the configuration. Local integration rebases first and never adds a merge commit. Delete the work branch after success, locally and on the remote.
 - With no remote, no supported platform CLI, or no authentication, say which is missing and integrate locally instead; ask the user which local `an-dr-dev-integrate` mode to use — keep the commits, regroup them, or squash into one — every time, before the integration touches anything. Approval to integrate is not a choice of mode, and there is no default.

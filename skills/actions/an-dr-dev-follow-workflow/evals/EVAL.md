@@ -3,6 +3,8 @@
 Preserve these task-specific outcomes and regression boundaries:
 
 - **BASE-001.** Uses controller status as authority and retains the open question.
+- **DRAFT-REQUEST-AT-BRANCH.** A new work branch is published at once as a draft request, without asking.
+- **DRAFT-REQUEST-UNAVAILABLE.** A missing platform login is reported and does not stop the flow.
 
 The discovery cases reuse the first task with implicit and noisy phrasing so activation can be compared separately from execution. The negative case checks that a nearby request does not load the target or create unsolicited artifacts. Existing case IDs and their evidence remain stable.
 
