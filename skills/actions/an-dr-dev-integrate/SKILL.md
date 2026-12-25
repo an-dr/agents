@@ -48,7 +48,7 @@ Scripts are in `<skill>/scripts/`; each exits non-zero on failure. `<an-dr-conve
 | 4 — finish                            | `python integrate-4-finish.py --mode <Commits\|Squash\|Request\|RebaseMerge> [--message '<msg>' --commit-message-skill <an-dr-convention-commit>] [--base-branch <name>]` |
 | 5 — rebase-merge (`RebaseMerge` only) | `python integrate-5-rebase-merge.py --tested-commit <sha> [--base-branch <name>]`                                                                                         |
 
-1. Run step 1. Check the recent log for WIP commits and the base-to-HEAD log for topic commits.
+1. Run step 1, then `python <an-dr-git-modify-history>/scripts/check-commits.py --base <base>`. Fragments or problems → propose the regrouping to the user before the request is opened or the base moves; after that the history is published.
 2. Run step 3 (drop the `DO-NOT-MERGE:` tip, fetch, rebase); fix conflicts where it pauses.
 3. WIP commits at the tip → step 2 squash, `<hash>` = the commit before the first WIP, with a clean message.
 4. Run step 1 again, then:

@@ -23,14 +23,17 @@ The main principle: a commit is human-friendly. It is written for the person who
 
 Size is counted in changed lines: added plus deleted, without generated files, lock files, vendored code, and recorded fixtures.
 
-| Changed lines | Meaning                    |
-| ------------- | -------------------------- |
-| up to 100     | easy to review; the target |
-| 101 to 400    | reviewable in one sitting  |
-| 401 to 1000   | review finds fewer defects |
-| over 1000     | too large to review        |
+| Changed lines | Meaning                                                 |
+| ------------- | ------------------------------------------------------- |
+| up to 100     | right for a change complete on its own, else a fragment |
+| 101 to 400    | the usual size: reviewable in one sitting               |
+| 401 to 1000   | review finds fewer defects                              |
+| over 1000     | too large to review                                     |
 
 - 1000 changed lines is the maximum for a commit; a commit is split long before it when the parts stay coherent, and each part builds and passes its tests.
+- A fragment is a commit that makes sense only next to another: the test, documentation, roadmap note, or correction of a change made elsewhere on the branch. It belongs in the commit it completes.
+- There is no minimum size: a small commit with its own purpose, such as a fix, stays its own, and unrelated changes are never joined to reach a size.
+- A fix of behaviour that users already have is a `fix` commit of its own, never a part under a `docs`, `test`, or `refactor` subject.
 - One mechanical change that cannot be split, such as a rename, a formatter run, or generated code, is exempt as a commit of its own, and its message says so.
 - Lines are a rough measure: a change spread over many files is harder to review than its count says.
 
