@@ -133,6 +133,11 @@ class RegistrationTests(unittest.TestCase):
         (self.root / "lib/Shared.py").write_text("# shared", encoding="utf-8")
         self.assert_check("root code", 1, "code outside skills/")
 
+    def test_progress_folder_is_ignored(self) -> None:
+        (self.root / ".transparent-agent").mkdir()
+        (self.root / ".transparent-agent/open-progress.py").write_text("# viewer", encoding="utf-8")
+        self.assert_check("progress folder", 0, "Registration check passed")
+
     def test_required_tests(self) -> None:
         self.assert_check("all skills have test suites, including concepts", 0, "Registration check passed", "--require-tests")
 

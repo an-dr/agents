@@ -7,7 +7,7 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.3.1"
   an-dr.type: action
-  an-dr.dependencies: an-dr-agents-repo-build-release an-dr-agents-repo-convention-skills an-dr-agents-repo-install an-dr-agents-repo-verify-installation an-dr-ai-review-instruction an-dr-ai-use-user-interface an-dr-ai-skill-implement-test an-dr-ai-skill-test an-dr-ai-write-instruction an-dr-convention-agent-skill an-dr-convention-markdown an-dr-convention-script an-dr-git-modify-history
+  an-dr.dependencies: an-dr-agents-repo-build-release an-dr-agents-repo-convention-skills an-dr-agents-repo-install an-dr-agents-repo-verify-installation an-dr-ai-review-instruction an-dr-ai-use-user-interface an-dr-ai-skill-implement-test an-dr-ai-skill-test an-dr-ai-write-instruction an-dr-convention-agent-skill an-dr-convention-markdown an-dr-convention-script an-dr-git-modify-history transparent-agent
 ---
 
 # Modify the agents repository
@@ -43,6 +43,14 @@ python <an-dr-agents-repo-build-release>/scripts/check-main-staleness.py --root 
 - Stale → tell the user and offer promotion through `an-dr-agents-repo-build-release`; promotion is never part of an amendment's commit.
 - No `dev` branch (exit 2) → create it from `main` once the user approves.
 - Not on `dev` → switch to it before editing; a clone with unrelated uncommitted changes is asked about, not swept in.
+
+## Report progress
+
+Always report the modification with the `transparent-agent` skill, however small the change, with `--workspace <root>` on every command:
+
+- `start --no-section` once the user approves the intended change, before the first edit; `--no-section` keeps its section out of the policy file.
+- Finished progress already there makes `start` refuse. It is the user's data: name it in the question that approves the intended change, and use `start --replace` only when the user agrees to lose it; otherwise ask where to keep a copy first. Never replace unfinished work this way.
+- `wait` when the summary is presented, `update` after the answer, and `finish` after the push or when the change is dropped.
 
 ## Change it
 

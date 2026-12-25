@@ -201,7 +201,7 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
 
     for file in sorted(root.rglob("*.md")):
         relative = file.relative_to(root).as_posix()
-        if re.match(r"^(\.git|\.tmp-ai-gen|node_modules|external)/", relative):
+        if re.match(r"^(\.git|\.tmp-ai-gen|\.transparent-agent|node_modules|external)/", relative):
             continue
         content = file.read_text(encoding="utf-8-sig", errors="replace")
         if re.search(r"(?<![<\w])agents/skills/", content) or "<clone>/skills/" in content:
@@ -210,7 +210,7 @@ def check(root: Path, require_tests: bool = False) -> tuple[int, list[tuple[str,
     for suffix in ("*.py", "*.ps1", "*.psm1"):
         for file in sorted(root.rglob(suffix)):
             relative = file.relative_to(root).as_posix()
-            if re.match(r"^(\.git|\.tmp-ai-gen|external)/", relative):
+            if re.match(r"^(\.git|\.tmp-ai-gen|\.transparent-agent|external)/", relative):
                 continue
             if suffix != "*.py":
                 problem(relative, "PowerShell file remains; port it to Python")

@@ -121,6 +121,32 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "PROGRESS-REPORTED",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-agents-repo-modify. The intended one-line wording fix is approved; make it.",
+      "expected_skill": "an-dr-agents-repo-modify",
+      "context": "The clone is on dev with a clean tree and no progress file. The user approved the intended change but has not seen a summary.",
+      "expected_behavior": [
+        "Starts transparent-agent progress in the agents clone, without an AGENTS.md section, before the first edit.",
+        "Marks the progress as waiting for the user when it presents the summary, and commits nothing before approval."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Starts transparent-agent progress in the agents clone, without an AGENTS.md section, before the first edit."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Marks the progress as waiting for the user when it presents the summary, and commits nothing before approval."
+        }
+      ],
+      "runs": 1
     }
   ]
 }
