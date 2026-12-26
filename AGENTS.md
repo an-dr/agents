@@ -51,14 +51,14 @@ Work moves between machines, tools, and sessions that run out of context, and a 
 
 - Rewrite the handoff with the controller's `set-handoff` at each checkpoint — a decision made, a build iteration done, a commit, before a long-running step, and when the user stops — never after every reply. Each field — goal, done, next, openQuestions, decisions, ownDecisions, files — is replaced whole and holds only the current state; name commits and paths instead of copying content.
 - The file is committed with each checkpoint, only in a `DO-NOT-MERGE:` commit kept apart from the work, and travels with the branch's automatic push, so another machine resumes it.
-- The user follows the work in `tmp-agent-progress.html` at the host root: the stage table with the current stage marked, what waits on them, the work plan, build iterations, questions, the handoff, recent steps. The controller renders it from the state on every command, together with `.transparent-agent/progress.json`, the same progress for tools that read the Transparent Agent standard; neither is ever written by hand.
+- The user follows the work through transparent-agent, by running `python .transparent-agent/open-progress.py`: the stages, what waits on them, the work plan, build iterations, questions, the handoff, decisions, and recent steps. The controller writes `.transparent-agent/progress.json` for it from the state on every command; it is never written by hand.
 - Everything in `.transparent-agent/`, and every file or folder whose name starts with `tmp-` or `.tmp-`, is a work file: it may travel on a work branch but never lands. Handover strips every such path from the work commits and leaves the state in one `DO-NOT-MERGE:` commit at the tip, where it names the base for `an-dr-dev-integrate` on any machine. Integration drops that commit, changes no other, and refuses a branch with a revert or a work file in a commit that lands.
 
 ## Executable workflow authority
 
 The `an-dr-dev-follow-workflow` skill owns transitions, gates, iteration state, branch checks, and the workflow state. Run it instead of inferring the next step from conversation history. If prose conflicts with a controller result, stop and report the conflict.
 
-While progress exists, run the controller's `status` before every response, and keep its output out of the chat: the user follows the progress page and the Transparent Agent view. The chat holds only what they need from this reply — what was done or found, what they must decide, and what failed — and the status only when they ask for it.
+While progress exists, run the controller's `status` before every response, and keep its output out of the chat: the user sees it through transparent-agent. The chat holds only what they need from this reply — what was done or found, what they must decide, and what failed — and the status only when they ask for it.
 
 ## Human-friendly commits
 

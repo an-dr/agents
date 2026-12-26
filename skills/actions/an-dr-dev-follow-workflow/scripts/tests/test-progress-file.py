@@ -123,9 +123,14 @@ class ExtensionTests(unittest.TestCase):
             "BUILD",
             increments=ITERATIONS,
             currentIncrementId="b",
-            handoff={"next": ["Write\nthe window", "- Test it"]},
+            handoff={"next": ["Write\nthe window", "- Test it"], "goal": "Finish it", "done": ["Core"], "openQuestions": ["Which OS?"], "decisions": ["A justfile"], "files": ["app.py"]},
             approvals=[{"gate": "design-approved"}],
-            notebook=[{"kind": "result", "text": "kept on the page only"}],
+            notebook=[{"kind": "result", "text": str(number)} for number in range(9)],
+            history=[{"at": f"2026-12-16T10:0{number}:00Z", "detail": f"Step {number}"} for number in range(9)],
+            requirements={"goal": "Make X"},
+            baseBranch="dev",
+            featureBranch="feature/x",
+            questions=[{"status": "open", "text": "Which one?"}, {"status": "answered", "text": "Old?", "answer": "Yes"}],
         )
         items = progress_file.extension_items(state)
         self.assertEqual(items[0]["kind"], "flow")
@@ -134,12 +139,23 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(
             items[2:],
             [
+                {"label": "Branch", "text": "feature/x onto dev"},
+                {"label": "Goal", "text": "Finish it"},
+                {"label": "Question", "text": "Which one?"},
+                {"label": "Question", "text": "Which OS?"},
+                {"label": "Answered", "text": "Old? → Yes"},
+                {"label": "Done", "text": "Core"},
                 {"label": "Next", "text": "Write the window"},
                 {"label": "Next", "text": "Test it"},
+                {"label": "User decided", "text": "A justfile"},
                 {"label": "Approved", "text": "design"},
-                {"label": "Page", "text": "tmp-agent-progress.html"},
+                {"label": "File", "text": "app.py"},
+                *({"label": "Notebook", "text": f"result: {number}"} for number in range(1, 9)),
+                *({"label": "Recent", "text": f"10:0{number} UTC Step {number}"} for number in range(8, 0, -1)),
             ],
         )
+        state["presented"] = True
+        self.assertNotIn({"label": "Question", "text": "Which one?"}, progress_file.extension_items(state))
 
 
 class ControllerTests(unittest.TestCase):
@@ -249,12 +265,12 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("set-handoff", "--handoff-field", "next", "--items", "Build it")
         self.run_workflow("approve", "--gate", "plan-approved", "--note", "ok")
         self.assertEqual(
-            self.extension()["items"][1:],
+            [item for item in self.extension()["items"][1:] if item.get("label") != "Recent"],
             [
                 {"kind": "progress", "label": "Build iterations", "done": 0, "total": 2},
+                {"label": "Branch", "text": "none yet, starts from main"},
                 {"label": "Next", "text": "Build it"},
                 *({"label": "Approved", "text": name} for name in ("scope", "design", "plan")),
-                {"label": "Page", "text": "tmp-agent-progress.html"},
             ],
         )
         self.run_workflow("advance")
@@ -271,14 +287,12 @@ class ControllerTests(unittest.TestCase):
         build_step = next(step for step in self.extension()["items"][0]["steps"] if step["name"] == "Build")
         self.assertEqual(build_step["status"], "Implementation")
 
-    def test_done_conditions_reach_the_progress_file_and_the_page(self) -> None:
+    def test_done_conditions_reach_the_progress_file(self) -> None:
         self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--done", "X works", "X is documented", "--plan", "Plan it")
         self.assertEqual(self.progress()["doneWhen"], ["X works", "X is documented"])
         self.run_workflow("set-requirement", "--field", "done", "--items", "X works", "X is <fast>")
         self.assertEqual(self.progress()["doneWhen"], ["X works", "X is <fast>"])
         self.assertIn("No problems", self.official("check"))
-        page = (self.repo / "tmp-agent-progress.html").read_text(encoding="utf-8")
-        self.assertIn("<li>X works</li><li>X is &lt;fast&gt;</li>", page)
         self.run_workflow("set-requirement", "--field", "done", "--value", "X works")
         self.assertEqual(self.progress()["doneWhen"], "X works")
 
@@ -295,9 +309,13 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Copy", "Keep both"])
         self.run_workflow("set-handoff", "--handoff-field", "ownDecisions", "--items", "Move")
         self.assertEqual(progress_file.decision_texts(self.progress()["decisions"]), ["Move"])
-        page = (self.repo / "tmp-agent-progress.html").read_text(encoding="utf-8")
-        self.assertIn("<h2>Decisions and why</h2><ul><li>The user wants a justfile</li></ul>", page)
-        self.assertIn("<h2>Decided by the agent on its own</h2><ul><li>Move</li></ul>", page)
+        self.assertIn({"label": "User decided", "text": "The user wants a justfile"}, self.extension()["items"])
+
+    def test_the_page_of_an_older_controller_is_removed(self) -> None:
+        page = self.repo / "tmp-agent-progress.html"
+        page.write_text("old", encoding="utf-8")
+        self.run_workflow("start", "--flow", "Spec", "--plan", "Plan it")
+        self.assertFalse(page.exists())
 
     def test_another_machine_tells_the_same_from_the_state(self) -> None:
         self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--plan", "Plan it")

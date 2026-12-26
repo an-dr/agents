@@ -60,7 +60,7 @@ INCREMENT_STATUSES = ("planned", "in_progress", "verified", "completed")
 KEEPS_WAITING = ("present", "set-handoff", "add-note")
 ACTIVE_PHASES = ("DOCS", "BUILD", "VERIFY", "COMMIT")
 # Files the controller rewrites on every command, which a clean-tree check
-# ignores: the state and progress files, and every tmp- or .tmp- path, the page among them.
+# ignores: the state and progress files, and every tmp- or .tmp- path.
 TMP_EXCLUDE = (
     ":(exclude,glob)**/tmp-*",
     ":(exclude,glob)**/tmp-*/**",
@@ -454,25 +454,10 @@ def add_history_entry(state: dict, action: str, detail: str) -> None:
     state["history"] = [*(state.get("history") or []), {"at": utc_now(), "action": action, "detail": detail}]
 
 
-def update_progress_page(wip: Wip) -> None:
-    """The browser page is derived from the same state; a failure never blocks a change."""
-    script = Path(__file__).resolve().parent / "render-progress-page.py"
-    try:
-        result = subprocess.run(
-            [sys.executable, str(script), "--repository-root", str(repository_root()), "--wip-data-skill", str(wip.folder)],
-            capture_output=True,
-            text=True, encoding="utf-8", errors="replace",
-            check=False,
-        )
-        if result.returncode != 0:
-            raise WorkflowError(result.stderr.strip() or f"exit {result.returncode}")
-    except (OSError, WorkflowError) as error:
-        print(f"WARNING: Progress page not rendered: {error}", file=sys.stderr)
-
-
 def update_views(context: Context, state: dict | None) -> None:
-    """The page and the standard's files both follow the state; neither is ever its source."""
-    update_progress_page(context.wip)
+    """The standard's files follow the state and are never its source."""
+    # The page an older controller rendered here would only go stale.
+    (context.root / "tmp-agent-progress.html").unlink(missing_ok=True)
     try:
         progress_file.update(context.root, state, context.transparent_agent, context.agent)
     except (OSError, ValueError, progress_file.ProgressFileError) as error:
@@ -584,7 +569,7 @@ def agent_hints(state: dict) -> list[str]:
 
 def show_status(state: dict, status: str = "active") -> None:
     # Printed for the agent, so without user-output markers: the user follows the
-    # same facts on the progress page.
+    # same facts through transparent-agent.
     flow_label = state.get("flow")
     if state.get("finishedAt"):
         status = "finished"
@@ -746,7 +731,7 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
 
 def command_status(args: argparse.Namespace, context: Context) -> None:
     # Status opens every response, which keeps the progress file from looking
-    # stale while a stage runs, and rebuilds both views on another machine.
+    # stale while a stage runs, and rebuilds the view on another machine.
     state = get_state(context)
     update_views(context, state)
     show_status(state)
