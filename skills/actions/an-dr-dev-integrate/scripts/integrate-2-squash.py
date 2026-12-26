@@ -9,12 +9,11 @@ from integrate_common import (
     assert_ancestor,
     assert_clean_tree,
     assert_feature_branch,
+    assert_landable,
     assert_squash_reviewable,
     check_message,
-    DO_NOT_MERGE,
     Failure,
     git,
-    land_tip,
     resolve_base,
 )
 
@@ -35,8 +34,7 @@ def main() -> int:
         base = resolve_base(args.base_branch, args.wip_data_skill)
         assert_feature_branch(base)
         assert_clean_tree()
-        if land_tip(base) != git("rev-parse", "HEAD").strip():
-            raise Failure(f"The branch ends in {DO_NOT_MERGE} commits; run integrate-3-rebase.py to drop them first.")
+        assert_landable(base, args.wip_data_skill)
         git("rev-parse", "--verify", f"{args.hash}^{{commit}}")
         assert_ancestor(args.hash, "HEAD")
         assert_squash_reviewable(args.hash)

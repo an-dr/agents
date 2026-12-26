@@ -103,9 +103,12 @@ def conditions(value: object) -> str | list[str] | None:
 def build_flow(state: dict) -> list[dict]:
     """The high-level workflow lifecycle stages for the `an-dr-agents` extension."""
     phase = state.get("phase")
-    waiting = bool(waiting_for(state))
+    finished = bool(state.get("finishedAt"))
+    waiting = False if finished else bool(waiting_for(state))
     if state["flow"] == "Vibe":
         parts = [*VIBE_PARTS.values(), "Approval", "Handover"]
+        if finished:
+            return [{"name": name, "state": "done"} for name in parts]
         approved = pending_approval(state, "Vibe") is None
         current = VIBE_PARTS.get(phase, "Handover" if approved else "Approval")
         position = parts.index(current)
@@ -118,6 +121,8 @@ def build_flow(state: dict) -> list[dict]:
         return steps
 
     parts = ["Request", "Design", "Plan", "Build", "Approval", "Handover"]
+    if finished:
+        return [{"name": name, "state": "done"} for name in parts]
     if phase in BEFORE:
         current = BEFORE[phase]
     elif phase in STEPS:
@@ -298,6 +303,8 @@ def update(root: Path, state: dict | None, skill: Path, agent: str | None = None
     if state is None or state.get("finishedAt"):
         try:
             if read_own(root / FILE) is not None:
+                if state is not None and (root / EXTENSION_FILE).is_file():
+                    extend(reporter, state)
                 reporter.call("finish")
                 if state is None:
                     reporter.call("clear")

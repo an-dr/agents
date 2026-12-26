@@ -13,5 +13,5 @@ One script, `scripts/wip.py`, is the only way in. Its register, `scripts/section
 
 ## What you get
 
-- `.transparent-agent/progress.an-dr-agents.json` — committed on a work branch so another machine can resume the work, and kept at handover in the branch's one `DO-NOT-MERGE:` commit, which integration drops.
-- [an-dr-dev-integrate](../an-dr-dev-integrate/README.md) — reads the base branch from it and drops the commit that holds it before landing.
+- `.transparent-agent/progress.an-dr-agents.json` — travels on a work branch in `DO-NOT-MERGE:` checkpoints while work is in progress; handover strips it from commits and keeps it local (untracked) for local integration.
+- [an-dr-dev-integrate](../an-dr-dev-integrate/README.md) — reads the base branch and handover status (`phase`, `finishedAt`) from it and refuses to land a branch whose handover has not finished.

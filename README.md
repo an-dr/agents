@@ -142,16 +142,16 @@ stateDiagram-v2
   COMMIT --> [*]: last
 ```
 
-| Step      | What always happens                                                                                                                                                                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Request   | You say what you want. The agent turns it into four facts: problem, constraints, definition of done, and exclusions.                                                                                     |
-| Design    | The approach: options weighed, decisions taken, and a specification when the work is new.                                                                                                                |
-| Plan      | The design cut into build iterations, each a part that can be documented, verified, and committed on its own.                                                                                            |
-| Implement | The part's documentation first, then its code, on a work branch made from the base branch, named in the repository's own style, [Conventional Branch](https://conventionalbranch.org/) when it has none. |
-| Verify    | Tests for what changed and a review of the diff, with findings fixed before anyone sees the part.                                                                                                        |
-| Commit    | A commit in the repository's own message style, Conventional Commits when it has none, pushed automatically to the work branch.                                                                          |
-| Approval  | You approve the result, ask for more, or drop it.                                                                                                                                                        |
-| Handover  | Commits regrouped, leftovers removed, work files stripped, and the state kept in one `DO-NOT-MERGE:` commit at the tip: a clean branch ready to integrate, its request still a draft.                    |
+| Step      | What always happens                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Request   | You say what you want. The agent turns it into four facts: problem, constraints, definition of done, and exclusions.                                                                                                                        |
+| Design    | The approach: options weighed, decisions taken, and a specification when the work is new.                                                                                                                                                   |
+| Plan      | The design cut into build iterations, each a part that can be documented, verified, and committed on its own.                                                                                                                               |
+| Implement | The part's documentation first, then its code, on a work branch made from the base branch, named in the repository's own style, [Conventional Branch](https://conventionalbranch.org/) when it has none.                                    |
+| Verify    | Tests for what changed and a review of the diff, with findings fixed before anyone sees the part.                                                                                                                                           |
+| Commit    | A commit in the repository's own message style, Conventional Commits when it has none, pushed automatically to the work branch.                                                                                                             |
+| Approval  | You approve the result, ask for more, or drop it.                                                                                                                                                                                           |
+| Handover  | Commits regrouped into their final state, leftovers removed, work files stripped, every `DO-NOT-MERGE:` commit dropped, state kept local only, request marked ready, and readiness verified: ready to merge by anyone, even without agents. |
 
 Rules that hold in every flow:
 

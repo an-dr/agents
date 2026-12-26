@@ -22,9 +22,9 @@ The default integration for a branch on a supported platform. "Request" means a 
 
 ## Mark it ready
 
-Only when the user asks for a review or for integration; finished work alone does not make it ready.
+Run at handover once the branch is clean (zero `DO-NOT-MERGE:` commits, work files stripped), or when the user asks for a review or for integration.
 
-1. Update the title and description to the finished branch. While the tip is a `DO-NOT-MERGE:` commit, say under Notes that this commit must be dropped before merging, since the draft state no longer blocks the platform's merge button.
+1. Update the title and description to the finished branch.
 2. `gh pr ready` or `glab mr update --ready`.
 
 ## Address review comments
@@ -32,7 +32,7 @@ Only when the user asks for a review or for integration; finished work alone doe
 When the user says to address the comments:
 
 1. Read every unresolved thread (`gh pr view --comments`, or `gh api` for review threads; `glab mr note list`).
-2. Fix each one with a new commit; never rewrite the work commits once the request is ready, so the threads stay attached to the lines they discuss. A `DO-NOT-MERGE:` tip stays last: from a clean tree note its hash, `git reset --keep HEAD^`, commit the fixes, `git cherry-pick <hash>`, and push with `--force-with-lease`.
+2. Fix each one with a new commit; never rewrite the work commits once the request is ready, so the threads stay attached to the lines they discuss. On an in-progress draft that still carries a `DO-NOT-MERGE:` checkpoint tip, keep that tip last: from a clean tree note its hash, `git reset --keep HEAD^`, commit the fixes, `git cherry-pick <hash>`, and push with `--force-with-lease`.
 3. Reply to each thread with what changed, or why it was not changed, and resolve the ones that are fixed.
 4. Push, then tell the user which threads were fixed, answered, or left open.
 
@@ -40,7 +40,7 @@ When the user says to address the comments:
 
 Only on the user's explicit request to integrate:
 
-1. Run steps 1 and 3 of the skill (check, then drop the `DO-NOT-MERGE:` tip and rebase); if the history is still a work log, regroup once as in [regroup.md](regroup.md). Push with `--force-with-lease`, remove the Notes line about the dropped commit, and mark a request that is still a draft ready.
+1. Run steps 1 and 3 of the skill (verify handover finished and branch is clean, then fetch and rebase); if the history is still a work log, regroup once as in [regroup.md](regroup.md). Push with `--force-with-lease` if history changed, and mark a request that is still a draft ready.
 2. Wait for checks to pass on the pushed commit; a failing check goes back to the user, never merged around.
 3. Merge with the repository's own merge method:
    - GitLab: `glab mr merge --remove-source-branch` applies the project's configured method.

@@ -69,7 +69,7 @@ BREAKING CHANGE: what breaks
 
 - `type(scope)!: summary`; `!` marks a breaking change.
 - Type: `feat`, `fix`, `docs`, `refactor`, `test`, `style`, `chore`, `build`, `ci`, `perf`, `revert`, nothing else. Two types means two commits.
-- `DO-NOT-MERGE: summary`, without scope or `!`, marks a commit that never lands, such as the workflow state; integration drops these commits at the branch tip.
+- `DO-NOT-MERGE: summary`, without scope or `!`, marks a temporary checkpoint commit during work (such as workflow state) that handover removes before the branch is ready to merge; integration refuses any branch that still carries one.
 - Scope required when the change is confined to one component, omitted when genuinely cross-cutting.
 - Only scopes listed under `## Commit scopes` in the host's root `AGENTS.md`; a new scope is added to that list first, never per commit.
 - Imperative mood, lowercase first word, no trailing period, at most 72 characters including type, scope, and the ` (#N)` a squash merge appends: GitHub cuts a longer subject and moves the rest into the body.

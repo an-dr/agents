@@ -1,7 +1,6 @@
-"""A handed-over branch lands without its DO-NOT-MERGE tip, and a branch that was not handed over cleanly is refused.
+"""A handed-over branch lands cleanly, and any branch without finished handover or with DO-NOT-MERGE commits is refused.
 
-The base is read from the state in the DO-NOT-MERGE commit, so a fresh clone with no branch config
-lands on the right base.
+The base and handover status are read from the local untracked state file.
 """
 
 from __future__ import annotations
@@ -21,7 +20,14 @@ from unittest import mock
 SCRIPTS = Path(__file__).resolve().parents[1]
 WIP_DATA_SKILL = str(SCRIPTS.parents[1] / "an-dr-ai-use-wip-data")
 STATE_FILE = ".transparent-agent/progress.an-dr-agents.json"
-STATE = '{ "schemaVersion": 1, "sections": { "workflow": { "flow": "Vibe", "baseBranch": "dev" } } }'
+STATE = (
+    '{ "schemaVersion": 1, "sections": { "workflow": '
+    '{ "flow": "Vibe", "phase": "HANDOVER", "baseBranch": "dev", "finishedAt": "2026-12-26T00:00:00Z" } } }'
+)
+UNFINISHED_STATE = (
+    '{ "schemaVersion": 1, "sections": { "workflow": '
+    '{ "flow": "Vibe", "phase": "HANDOVER", "baseBranch": "dev", "finishedAt": null } } }'
+)
 
 
 class Branch:
@@ -51,8 +57,10 @@ class Branch:
         self.git("add", "-f", "--", path)
         self.git("commit", "-q", "-m", message)
 
-    def hand_over(self, file: str = STATE_FILE) -> None:
-        self.commit(file, STATE, "DO-NOT-MERGE: record workflow state")
+    def hand_over(self, file: str = STATE_FILE, content: str = STATE) -> None:
+        full = self.work / file
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text(content, encoding="utf-8")
 
     def step(self, script: str, *arguments: str) -> tuple[int, str]:
         command = [sys.executable, str(SCRIPTS / script), "--wip-data-skill", WIP_DATA_SKILL, *arguments]
@@ -76,15 +84,10 @@ class LandingTests(unittest.TestCase):
 
             code, output = branch.step("integrate-1-check.py")
             self.assertEqual(code, 0, output)
-            self.assertIn("Base branch: dev", output, "The base was not read from the handed-over state.")
-            self.assertIn("DO-NOT-MERGE: record workflow state", output, "The check did not list the commit to drop.")
-
-            code, output = branch.step("integrate-4-finish.py", "--mode", "Commits")
-            self.assertNotEqual(code, 0, f"finish landed a DO-NOT-MERGE commit: {output}")
+            self.assertIn("Base branch: dev", output, "The base was not read from the local handed-over state.")
 
             code, output = branch.step("integrate-3-rebase.py")
             self.assertEqual(code, 0, output)
-            self.assertFalse((branch.work / file).exists(), "The state file stayed on disk.")
             self.assertEqual(branch.git("config", "--get", "branch.feature/x.an-dr-base").stdout.strip(), "dev")
 
             code, output = branch.step("integrate-4-finish.py", "--mode", "Commits")
@@ -92,7 +95,6 @@ class LandingTests(unittest.TestCase):
             self.assertEqual(branch.git("branch", "--show-current").stdout.strip(), "dev")
             subjects = branch.git("log", "--format=%s", "main..dev").stdout.splitlines()
             self.assertIn("feat: add the feature", subjects)
-            self.assertNotIn("DO-NOT-MERGE: record workflow state", subjects)
             self.assertTrue((branch.work / "src/tmp_buffer.txt").exists(), "A file that only contains tmp was lost.")
 
     def assert_refused(self, build, expected: str) -> None:
@@ -131,18 +133,30 @@ class LandingTests(unittest.TestCase):
             branch.hand_over("tmp-agent-wip.json")
         self.assert_refused(build, "carry work files")
 
+    def test_unfinished_handover_is_refused(self) -> None:
+        def build(branch: Branch) -> None:
+            branch.commit("feature.txt", "feature", "feat: add the feature")
+            branch.hand_over(content=UNFINISHED_STATE)
+        self.assert_refused(build, "Handover has not finished")
+
+    def test_do_not_merge_at_tip_is_refused(self) -> None:
+        def build(branch: Branch) -> None:
+            branch.commit("feature.txt", "feature", "feat: add the feature")
+            branch.commit(STATE_FILE, STATE, "DO-NOT-MERGE: record workflow state")
+        self.assert_refused(build, "is marked DO-NOT-MERGE:")
+
     def test_do_not_merge_below_work_is_refused(self) -> None:
         def build(branch: Branch) -> None:
-            branch.hand_over()
+            branch.commit(STATE_FILE, STATE, "DO-NOT-MERGE: record workflow state")
             branch.commit("feature.txt", "feature", "feat: add the feature")
-        self.assert_refused(build, "below work that lands")
+        self.assert_refused(build, "is marked DO-NOT-MERGE:")
 
     def test_do_not_merge_with_real_changes_is_refused(self) -> None:
         def build(branch: Branch) -> None:
             branch.commit("feature.txt", "feature", "feat: add the feature")
-            branch.hand_over()
             branch.commit("debug.txt", "local only", "DO-NOT-MERGE: keep a debug switch")
-        self.assert_refused(build, "changes files beyond work files")
+            branch.hand_over()
+        self.assert_refused(build, "is marked DO-NOT-MERGE:")
 
 
 class RequestTests(unittest.TestCase):

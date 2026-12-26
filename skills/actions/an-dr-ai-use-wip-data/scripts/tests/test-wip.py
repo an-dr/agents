@@ -30,6 +30,8 @@ class WipTests(unittest.TestCase):
             self.assertEqual(run("set", *owner, "--json-path", str(state)).returncode, 0)
             self.assertTrue((root / FILE).is_file())
             self.assertEqual(run("get", "--section", "workflow", "--field", "phase", "--reader", "an-dr-agents-repo-verify-installation").stdout.strip(), '"BUILD"')
+            self.assertEqual(run("get", "--section", "workflow", "--field", "phase", "--reader", "an-dr-dev-integrate").stdout.strip(), '"BUILD"')
+            self.assertEqual(run("get", "--section", "workflow", "--field", "finishedAt", "--reader", "an-dr-dev-integrate").stdout.strip(), "null")
             whole = json.loads(run("get", "--section", "workflow", "--reader", "an-dr-dev-follow-workflow").stdout)
             self.assertEqual(whole["phase"], "BUILD")
 

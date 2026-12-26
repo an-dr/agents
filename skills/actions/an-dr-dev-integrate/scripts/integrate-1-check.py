@@ -8,10 +8,9 @@ import sys
 from integrate_common import (
     assert_clean_tree,
     assert_feature_branch,
-    DO_NOT_MERGE,
+    assert_landable,
     Failure,
     git,
-    land_tip,
     resolve_base,
 )
 
@@ -39,11 +38,7 @@ def main() -> int:
         print(f"Commits on '{branch}' since '{base}':")
         print(git("log", "--oneline", f"{base}..HEAD"), end="")
         print()
-        tip = land_tip(base)
-        if tip != git("rev-parse", "HEAD").strip():
-            print(f"{DO_NOT_MERGE} commits at the tip, dropped by step 3:")
-            print(git("log", "--oneline", f"{tip}..HEAD"), end="")
-            print()
+        assert_landable(base, args.wip_data_skill)
         print("Preconditions OK.")
     except (OSError, ValueError, Failure) as error:
         print(error, file=sys.stderr)

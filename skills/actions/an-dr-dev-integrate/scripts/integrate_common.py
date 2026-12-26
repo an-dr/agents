@@ -14,8 +14,8 @@ from pathlib import Path
 # everything in .transparent-agent/, at any depth. They may travel on a branch and never land.
 TMP_PATHSPEC = (":(glob)**/tmp-*", ":(glob)**/tmp-*/**", ":(glob)**/.tmp-*", ":(glob)**/.tmp-*/**",
                 ":(glob)**/.transparent-agent/**")
-# Subject prefix of commits that never land: the handover keeps the workflow
-# state in one at the tip, and step 3 drops them before anything lands.
+# Subject prefix of checkpoint commits that never land: handover drops every
+# one before pushing, so integration refuses any branch that still carries one.
 DO_NOT_MERGE = "DO-NOT-MERGE:"
 REVERT_SUBJECT = re.compile(r'^(Revert "|revert(\([^)]*\))?!?: )')
 REVERT_BODY = re.compile(r"^This reverts commit [0-9a-f]{7,}", re.M)
@@ -52,33 +52,25 @@ def git_tolerant(*arguments: str) -> tuple[int, str]:
 
 
 def land_tip(base: str) -> str:
-    """The commit the branch lands at: HEAD without its trailing DO-NOT-MERGE commits.
+    """Verify the branch is clean to land and return HEAD.
 
-    Refuses a branch that carries a revert, a DO-NOT-MERGE commit below work
-    that lands, one that changes anything but work files, or a work file in a
-    commit that lands: the handover leaves none of these, so each means the
-    branch was not handed over cleanly.
+    Refuses a branch that carries a revert, any DO-NOT-MERGE commit (anywhere,
+    including at the tip), or a work file in any commit that lands: handover
+    leaves none of these, so each means handover did not finish cleanly.
     """
     merge_base = git("merge-base", base, "HEAD").strip()
     commits = git("rev-list", "--reverse", f"{merge_base}..HEAD").split()
+    if not commits:
+        raise Failure("The branch has no commits beyond its base; there is nothing to land.")
     for commit in commits:
         subject = git("show", "-s", "--format=%s", commit).strip()
         if REVERT_SUBJECT.match(subject) or REVERT_BODY.search(git("show", "-s", "--format=%b", commit)):
             raise Failure(f"Commit {commit[:9]} ('{subject}') is a revert; a branch with reverts does not land. "
                           "Drop the revert and the commit it undoes, then integrate again.")
-    marked = [git("show", "-s", "--format=%s", commit).startswith(DO_NOT_MERGE) for commit in commits]
-    keep = len(commits)
-    while keep and marked[keep - 1]:
-        keep -= 1
-    if any(marked[:keep]):
-        raise Failure(f"A {DO_NOT_MERGE} commit sits below work that lands; move it to the tip or drop it.")
-    for commit in commits[keep:]:
-        if git("diff", "--name-only", f"{commit}^", commit, "--", ".", *EXCLUDE_TMP).strip():
-            raise Failure(f"Commit {commit[:9]} is marked {DO_NOT_MERGE} but changes files beyond work files; "
-                          "move that work into a commit that lands.")
-    if not keep:
-        raise Failure("The branch holds nothing but DO-NOT-MERGE commits; there is nothing to land.")
-    tip = commits[keep - 1]
+        if subject.startswith(DO_NOT_MERGE):
+            raise Failure(f"Commit {commit[:9]} ('{subject}') is marked {DO_NOT_MERGE}; "
+                          "finish handover and remove all DO-NOT-MERGE commits before integrating.")
+    tip = commits[-1]
     carried = sorted({p for p in git("log", "--format=", "--name-only", f"{merge_base}..{tip}", "--", *TMP_PATHSPEC).splitlines() if p})
     if carried:
         raise Failure(f"Commits that land carry work files ({', '.join(carried)}); a handover strips them with "
@@ -99,17 +91,35 @@ def current_branch() -> str:
     return branch
 
 
-def workflow_base_branch(wip_data_skill: str) -> str:
-    """workflow.baseBranch of the state, read through an-dr-ai-use-wip-data; empty when absent."""
+def workflow_field(wip_data_skill: str, field: str) -> str:
+    """One field of the workflow section, read through an-dr-ai-use-wip-data; empty when absent."""
     script = Path(wip_data_skill) / "scripts" / "wip.py"
     if not script.is_file():
         raise Failure(f"--wip-data-skill must be an-dr-ai-use-wip-data's folder; '{script}' does not exist.")
     result = subprocess.run(
-        [sys.executable, str(script), "get", "--section", "workflow", "--field", "baseBranch", "--reader", "an-dr-dev-integrate"],
+        [sys.executable, str(script), "get", "--section", "workflow", "--field", field, "--reader", "an-dr-dev-integrate"],
         capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     text = (result.stdout if result.returncode == 0 else "").strip()
     value = json.loads(text) if text else None
     return "" if value is None else str(value)
+
+
+def workflow_base_branch(wip_data_skill: str) -> str:
+    """workflow.baseBranch of the state, read through an-dr-ai-use-wip-data; empty when absent."""
+    return workflow_field(wip_data_skill, "baseBranch")
+
+
+def assert_handover_finished(wip_data_skill: str) -> None:
+    """Refuse to integrate a branch whose local workflow state has not finished handover."""
+    phase = workflow_field(wip_data_skill, "phase")
+    if not phase:
+        return
+    finished_at = workflow_field(wip_data_skill, "finishedAt")
+    if phase != "HANDOVER" or not finished_at:
+        raise Failure(
+            f"Handover has not finished (workflow phase is {phase}); "
+            "complete HANDOVER and run finish before integrating."
+        )
 
 
 def resolve_base(requested: str, wip_data_skill: str) -> str:
@@ -208,10 +218,10 @@ def assert_ancestor(ancestor: str, descendant: str) -> None:
         raise Failure(f"'{ancestor}' is not an ancestor of '{descendant}'.")
 
 
-def assert_landable(base: str) -> None:
-    """Refuse a branch that still carries anything that must not land."""
-    if land_tip(base) != git("rev-parse", "HEAD").strip():
-        raise Failure(f"The branch still ends in {DO_NOT_MERGE} commits; run integrate-3-rebase.py first.")
+def assert_landable(base: str, wip_data_skill: str) -> None:
+    """Refuse a branch whose handover has not finished or that carries anything that must not land."""
+    assert_handover_finished(wip_data_skill)
+    land_tip(base)
 
 
 def gh_available() -> bool:

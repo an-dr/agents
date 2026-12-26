@@ -123,10 +123,19 @@ class FlowTests(unittest.TestCase):
         result = self.run_workflow("status")
         if result.returncode != 0 or not re.search(r"HANDOVER \| current", self.output(result)):
             self.fail(f"INTEGRATE did not resume as HANDOVER: {self.output(result)}")
+        self.assert_fail("finish refuses work file in commit", ("finish",), "still carry work files")
+        self.git("reset", "--quiet", "--soft", "HEAD~1")
+        self.git("reset", "--quiet", "HEAD", "--", STATE_FILE)
+        self.git("commit", "-q", "-m", "feat: x")
+        self.git("add", "-f", "--", STATE_FILE)
+        self.git("commit", "-q", "-m", "DO-NOT-MERGE: checkpoint")
+        self.assert_fail("finish refuses DO-NOT-MERGE commit", ("finish",), "is marked DO-NOT-MERGE:")
+        self.git("reset", "--quiet", "--mixed", "HEAD~1")
         self.assert_pass("spec finish", "finish")
         state = self.state()
         self.assertTrue(state.get("finishedAt"), "finish did not mark the state handed over.")
         self.assertEqual(state["baseBranch"], "main", "The handed-over state lost its base.")
+        self.assertEqual(self.git("config", "--get", "branch.feature/x.an-dr-base"), "main")
 
     def reach_spec_summary(self) -> None:
         self.assert_pass("start", "start", "--flow", "Spec", "--plan", "Plan the work")

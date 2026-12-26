@@ -28,8 +28,8 @@ You approve in your own words; the agent records them with the controller.
 
 - `.transparent-agent/progress.an-dr-agents.json` at the repository root — the state, including the base branch the work returns to and the handoff; committed with the work branch so another machine can resume it.
 - `.transparent-agent/progress.json` — the live progress, with the concrete steps of the work and the current one; `python .transparent-agent/open-progress.py` shows it in a terminal. It is written by the official [Transparent Agent](https://github.com/an-dr/transparent-agent) skill, which is installed with this one. The controller writes the plan, which the agent names and which build iterations join by themselves, and puts the stages, build-iteration progress, the branch, questions with their answers, the handoff, your decisions and approvals, and the latest notebook entries and steps into the `an-dr-agents` extension (`progress.an-dr-agents.json`). It says that the work waits for you only once the agent has asked you something. It is local and never enters git, and a file that other work left there is never overwritten.
-- A draft pull or merge request, opened as soon as the work branch exists, so progress is visible on the platform from the start; it stays a draft until you ask for a review or integration. Without a remote, platform CLI, or login, the agent says what is missing and works without it.
-- At the end, a handed-over branch: commits regrouped, work files stripped, and the state in one `DO-NOT-MERGE:` commit at the tip, ready to integrate when you ask.
+- A draft pull or merge request, opened as soon as the work branch exists, so progress is visible on the platform from the start; handover cleans the branch and marks it ready. Without a remote, platform CLI, or login, the agent says what is missing and works without it.
+- At the end, a handed-over branch and request ready to merge by anyone, even without agents: commits regrouped into their final state, work files stripped, every `DO-NOT-MERGE:` commit dropped, local state kept untracked on disk only, and readiness verified.
 
 ## Related skills
 

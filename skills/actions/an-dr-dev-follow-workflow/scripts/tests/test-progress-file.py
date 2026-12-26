@@ -226,6 +226,8 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("finish")
         self.assertEqual(self.progress()["state"], "finished", "finish did not mark the progress file finished.")
         self.assertIn("finishedAt", self.progress(), "finish did not record finishedAt.")
+        flow = self.extension()["items"][0]
+        self.assertEqual([part["state"] for part in flow["steps"]], ["done"] * len(flow["steps"]), "finish left a stage unfinished in the flow.")
         self.assertIn("No problems", self.official("check"))
         self.assertTrue((self.repo / STATE_FILE).is_file(), "finish removed the state that integration reads.")
 

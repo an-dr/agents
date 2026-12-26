@@ -49,7 +49,7 @@ def main() -> int:
         base = resolve_base(args.base_branch, args.wip_data_skill)
         branch = assert_feature_branch(base)
         assert_clean_tree()
-        assert_landable(base)
+        assert_landable(base, args.wip_data_skill)
 
         tested = git("rev-parse", args.tested_commit).strip()
         head = git("rev-parse", "HEAD").strip()

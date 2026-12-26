@@ -1,4 +1,4 @@
-"""Drop the DO-NOT-MERGE commits at the tip, then fetch the base and rebase onto it."""
+"""Verify the branch is handed over and clean, then fetch the base and rebase onto it."""
 
 from __future__ import annotations
 
@@ -8,28 +8,11 @@ import sys
 from integrate_common import (
     assert_clean_tree,
     assert_feature_branch,
-    DO_NOT_MERGE,
+    assert_landable,
     Failure,
     git,
-    land_tip,
     resolve_base,
 )
-
-
-def drop_do_not_merge(branch: str, base: str) -> None:
-    """Move the branch back past its DO-NOT-MERGE tip; no other commit changes.
-
-    The state those commits held named the base, so the base is copied to the
-    branch config first for the steps that follow.
-    """
-    tip = land_tip(base)
-    git("config", f"branch.{branch}.an-dr-base", base)
-    if tip == git("rev-parse", "HEAD").strip():
-        return
-    dropped = git("log", "--oneline", f"{tip}..HEAD")
-    git("reset", "--quiet", "--hard", tip)
-    print(f"Dropped the {DO_NOT_MERGE} commits at the tip:")
-    print(dropped, end="")
 
 
 def main() -> int:
@@ -45,7 +28,8 @@ def main() -> int:
         base = resolve_base(args.base_branch, args.wip_data_skill)
         branch = assert_feature_branch(base)
         assert_clean_tree()
-        drop_do_not_merge(branch, base)
+        assert_landable(base, args.wip_data_skill)
+        git("config", f"branch.{branch}.an-dr-base", base)
 
         print(f"Fetching 'origin/{base}'...")
         print(git("fetch", "origin", base), end="")

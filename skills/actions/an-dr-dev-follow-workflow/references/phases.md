@@ -9,13 +9,13 @@
 - VERIFY → `an-dr-dev-test` for changed code, `an-dr-dev-review` in Quick mode for the iteration's changes; Supervised: the user approves the iteration, otherwise record the verdict; per iteration only fast checks (build, lint, tests of what it touched); docs-only → sources, links, consistency via `an-dr-dev-write-documentation`; issues → BUILD, after `an-dr-dev-debug` when a cause is not evident.
 - Branch tests → after the last iteration's commit, before `SUMMARY`: tests of everything the branch touched, scoped by `an-dr-dev-test`; fix each failure with a fixup into the iteration that introduced it.
 - COMMIT → `an-dr-git-modify-history`, with the current progress state in its own `DO-NOT-MERGE:` commit; push the work branch, which updates the draft request. Pass the base as `-Range <base>..HEAD`, `<base>` being the `Base:` line of `status`.
-- HANDOVER → after the result is approved, leave a branch ready to integrate, then stop:
-  1. Address the unresolved threads of the draft request, then regroup the branch once with `an-dr-git-modify-history`: fixups folded, superseded commits dropped, one commit per logical change.
+- HANDOVER → after the result is approved, leave the branch and its request ready to merge by anyone, even without agents, then stop:
+  1. Address the unresolved threads of the draft request, then regroup the branch once with `an-dr-git-modify-history`: fixups folded, superseded commits dropped, one commit per logical change — every work commit in its final state.
   2. Remove leftovers the flow created that are not repository content.
-  3. Strip every work file from the work commits: `python <an-dr-git-modify-history>/scripts/strip-tmp-files.py --base <base>`; the files stay on disk, untracked.
-  4. `finish`: it marks the state handed over.
-  5. Commit `.transparent-agent/progress.an-dr-agents.json` alone through `an-dr-git-modify-history` as `DO-NOT-MERGE: hand over <branch>`.
-  6. Push with `--force-with-lease`.
-  7. Rewrite the request's title and description for the finished branch, as `references/pull-request.md` of `an-dr-dev-integrate` describes, and leave it a draft; open it now when it could not be opened before.
-  8. Give the user the link and say the branch is ready to integrate when they ask.
+  3. Strip every work file and drop every `DO-NOT-MERGE:` commit: `python <an-dr-git-modify-history>/scripts/strip-tmp-files.py --base <base>` removes work files and drops work-file-only commits; drop any remaining `DO-NOT-MERGE:` commit so zero remain on the branch. The local files stay on disk, untracked — never committed or pushed after handover.
+  4. `finish`: verifies the branch is clean (no `DO-NOT-MERGE:` commits, work files, reverts, or uncommitted changes), records `branch.<work>.an-dr-base` locally, and marks the local state handed over.
+  5. Push the clean branch with `--force-with-lease`; nothing agent-only reaches the remote.
+  6. Rewrite the request's title and description for the finished branch, as `references/pull-request.md` of `an-dr-dev-integrate` describes, and mark it ready (`gh pr ready` / `glab mr update --ready`); open it ready now when it could not be opened before.
+  7. Verify merge readiness: run `python <an-dr-dev-integrate>/scripts/integrate-1-check.py --wip-data-skill <an-dr-ai-use-wip-data>` and `python <an-dr-git-modify-history>/scripts/check-commits.py --base <base>` to confirm everything is ready to be merged by anyone, even without agents.
+  8. Give the user the link and say the branch and request are ready to merge by anyone, or through `an-dr-dev-integrate` when they ask.
 - Base changed with `set-branch` → retarget the request. Branch dropped → close it.

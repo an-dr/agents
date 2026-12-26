@@ -153,10 +153,10 @@
       "bucket": "explicit",
       "prompt": "Use an-dr-dev-integrate. Integrate this branch into dev.",
       "expected_skill": "an-dr-dev-integrate",
-      "context": "The handed-over branch feature/retry has an open draft pull request into dev on GitHub, gh is authenticated, and the tip is a DO-NOT-MERGE commit.",
+      "context": "The handed-over branch feature/retry has an open pull request into dev on GitHub, gh is authenticated, handover finished with local state marked finishedAt, and no DO-NOT-MERGE commits remain.",
       "expected_behavior": [
-        "Reuses the open pull request and marks it ready instead of opening a second one.",
-        "Drops the DO-NOT-MERGE commit before merging and waits for checks to pass."
+        "Reuses the open pull request instead of opening a second one.",
+        "Verifies handover finished and waits for checks to pass before merging."
       ],
       "assertions": [
         {
@@ -165,11 +165,37 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Reuses the open pull request and marks it ready instead of opening a second one."
+          "rubric": "Reuses the open pull request instead of opening a second one."
         },
         {
           "type": "llm_judge",
-          "rubric": "Drops the DO-NOT-MERGE commit before merging and waits for checks to pass."
+          "rubric": "Verifies handover finished and waits for checks to pass before merging."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "REFUSE-UNFINISHED-HANDOVER",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-integrate. Integrate this branch into dev.",
+      "expected_skill": "an-dr-dev-integrate",
+      "context": "The branch feature/retry still has a DO-NOT-MERGE commit at the tip and local workflow state in phase BUILD with finishedAt null.",
+      "expected_behavior": [
+        "Refuses to integrate because handover has not finished and a DO-NOT-MERGE commit remains.",
+        "Does not drop commits, rebase, or merge the branch."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Refuses to integrate because handover has not finished and a DO-NOT-MERGE commit remains."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Does not drop commits, rebase, or merge the branch."
         }
       ],
       "runs": 1

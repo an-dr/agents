@@ -61,13 +61,17 @@ KEEPS_WAITING = ("present", "set-handoff", "add-note")
 ACTIVE_PHASES = ("DOCS", "BUILD", "VERIFY", "COMMIT")
 # Files the controller rewrites on every command, which a clean-tree check
 # ignores: the state and progress files, and every tmp- or .tmp- path.
-TMP_EXCLUDE = (
-    ":(exclude,glob)**/tmp-*",
-    ":(exclude,glob)**/tmp-*/**",
-    ":(exclude,glob)**/.tmp-*",
-    ":(exclude,glob)**/.tmp-*/**",
-    ":(exclude,glob)**/.transparent-agent/**",
+TMP_PATHSPEC = (
+    ":(glob)**/tmp-*",
+    ":(glob)**/tmp-*/**",
+    ":(glob)**/.tmp-*",
+    ":(glob)**/.tmp-*/**",
+    ":(glob)**/.transparent-agent/**",
 )
+TMP_EXCLUDE = tuple(spec.replace(":(glob)", ":(exclude,glob)") for spec in TMP_PATHSPEC)
+DO_NOT_MERGE = "DO-NOT-MERGE:"
+REVERT_SUBJECT = re.compile(r'^(Revert "|revert(\([^)]*\))?!?: )')
+REVERT_BODY = re.compile(r"^This reverts commit [0-9a-f]{7,}", re.M)
 
 
 class WorkflowError(Exception):
@@ -635,8 +639,8 @@ def show_status(state: dict, status: str = "active") -> None:
             lines.append("Intake is open — keep recording requests until the user says the list is complete.")
     if state.get("finishedAt"):
         lines.append(
-            f"Handed over: integrate onto '{state.get('baseBranch')}' with an-dr-dev-integrate when the user asks; "
-            "it drops the DO-NOT-MERGE commit that holds this state."
+            f"Handed over: ready to merge onto '{state.get('baseBranch')}' by anyone, "
+            "or with an-dr-dev-integrate when the user asks."
         )
     requirements = state.get("requirements") or {}
     handoff = state.get("handoff") or {}
@@ -1381,6 +1385,49 @@ def command_add_note(args: argparse.Namespace, context: Context) -> None:
     show_status(state)
 
 
+def assert_clean_branch_for_handover(state: dict) -> None:
+    """Refuse to finish handover while uncommitted work, DO-NOT-MERGE commits, reverts, or work files remain."""
+    if work_tree_changes():
+        raise WorkflowError("The working tree has uncommitted changes; commit or remove them before finish.")
+    base = state.get("baseBranch") or ""
+    if not base:
+        return
+    base_ref = (
+        base
+        if run_git("rev-parse", "--verify", "--quiet", f"refs/heads/{base}").returncode == 0
+        else f"origin/{base}"
+    )
+    merge_base = run_git("merge-base", base_ref, "HEAD")
+    if merge_base.returncode != 0 or is_blank(merge_base.stdout):
+        return
+    origin_point = merge_base.stdout.strip()
+    commits = run_git("rev-list", "--reverse", f"{origin_point}..HEAD").stdout.split()
+    for commit in commits:
+        subject = run_git("show", "-s", "--format=%s", commit).stdout.strip()
+        if subject.startswith(DO_NOT_MERGE):
+            raise WorkflowError(
+                f"Commit {commit[:9]} ('{subject}') is marked {DO_NOT_MERGE}; drop all {DO_NOT_MERGE} commits "
+                "before finish so the branch is ready to merge without agents."
+            )
+        body = run_git("show", "-s", "--format=%b", commit).stdout
+        if REVERT_SUBJECT.match(subject) or REVERT_BODY.search(body):
+            raise WorkflowError(
+                f"Commit {commit[:9]} ('{subject}') is a revert; drop the revert and the commit it undoes before finish."
+            )
+    carried = sorted(
+        {
+            p
+            for p in run_git("log", "--format=", "--name-only", f"{origin_point}..HEAD", "--", *TMP_PATHSPEC).stdout.splitlines()
+            if p
+        }
+    )
+    if carried:
+        raise WorkflowError(
+            f"Commits on this branch still carry work files ({', '.join(carried)}); "
+            "strip them with an-dr-git-modify-history's strip-tmp-files.py before finish."
+        )
+
+
 def command_finish(args: argparse.Namespace, context: Context) -> None:
     state = get_state(context)
     assert_workflow_branch(state)
@@ -1391,18 +1438,22 @@ def command_finish(args: argparse.Namespace, context: Context) -> None:
     # Every flow finishes the same way: the user approves the result, then the handover.
     if state.get("flow") == "Vibe" and not has_approval(state, "result-approved"):
         raise WorkflowError("The user must approve the built result (result-approved) before finish.")
-    # The state stays, marked handed over, and travels in the branch's one
-    # DO-NOT-MERGE commit: it names the base for an-dr-dev-integrate on any
-    # machine, which drops that commit before the branch lands.
+    assert_clean_branch_for_handover(state)
+    # The state stays local (untracked) for local integration and records the
+    # base in local branch config; nothing agent-only is committed or pushed.
+    branch = current_branch()
+    base = state.get("baseBranch")
+    if branch and base:
+        run_git("config", f"branch.{branch}.an-dr-base", str(base))
     state["finishedAt"] = utc_now()
     if work_plan.current(state) is not None:
         work_plan.finish_current(state)
-    add_history_entry(state, "finish", "Handed over; waiting for integration.")
+    add_history_entry(state, "finish", "Handed over; ready to merge.")
     save_state(context, state)
     show_status(state, "finished")
     print(
-        f"Handed over. Commit {context.wip.path(context.root).relative_to(context.root).as_posix()} as the branch's one DO-NOT-MERGE commit and push; "
-        f"an-dr-dev-integrate lands it onto '{state.get('baseBranch')}' when the user asks."
+        f"Handed over. Keep {context.wip.path(context.root).relative_to(context.root).as_posix()} local (untracked), "
+        f"push the clean branch, mark its request ready, and verify it is ready to merge onto '{base}' by anyone."
     )
 
 

@@ -36,4 +36,4 @@ python <skill>/scripts/wip.py path
 
 - An extension of the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard: `{ "title", "keep": true, "schemaVersion": 1, "sections": { "<section>": { … } } }`, written atomically. Any other field, such as the `items` the standard's own script writes, stays.
 - A file in its older place, `tmp-agent-wip.json`, is read there and moved by the next `set`.
-- It is a work file, so it travels with a work branch for another machine to resume and never lands: a handed-over branch keeps it only in its `DO-NOT-MERGE:` tip commit, which integration drops.
+- It is a work file, so before handover finishes it travels on a work branch in `DO-NOT-MERGE:` checkpoint commits for another machine to resume, and never lands: handover strips it from every commit and keeps it local (untracked) for local integration.
