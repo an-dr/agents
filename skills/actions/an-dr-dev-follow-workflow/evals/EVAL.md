@@ -7,6 +7,7 @@ Preserve these task-specific outcomes and regression boundaries:
 - **DRAFT-REQUEST-UNAVAILABLE.** A missing platform login is reported and does not stop the flow.
 - **PLAN-FROM-START.** A flow begins with concrete steps of the work and keeps them current through one script.
 - **WAITING-ONLY-WHEN-ASKED.** The work shows as waiting only once the agent has asked the user.
+- **STATUS-NOT-REPEATED.** The chat holds what the user needs from the reply, not the workflow status.
 
 The discovery cases reuse the first task with implicit and noisy phrasing so activation can be compared separately from execution. The negative case checks that a nearby request does not load the target or create unsolicited artifacts. Existing case IDs and their evidence remain stable.
 

@@ -5,7 +5,7 @@ The workflow controller: it keeps every flow's state in one file, `.transparent-
 ## When it runs
 
 - You choose a flow for a task: **Vibe**, **Spec**, or **Supervised**.
-- A repository already holds `.transparent-agent/progress.an-dr-agents.json`; every response then starts from the controller's status table.
+- A repository already holds `.transparent-agent/progress.an-dr-agents.json`; the agent then checks the controller's status before every response, and shows it in the chat only when you ask.
 - Work moves to another machine, or the plan's build iterations need reordering.
 
 ## How it works
