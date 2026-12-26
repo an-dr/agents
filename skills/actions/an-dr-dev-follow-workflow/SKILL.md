@@ -16,7 +16,7 @@ Owns: the `workflow` section of the state file, `.transparent-agent/progress.an-
 ## Start or resume
 
 1. From the host root, locate this skill relative to the active `AGENTS.md`; `<script>` below is `<skill>/scripts/workflow.py`. Every command also takes `--wip-data-skill <an-dr-ai-use-wip-data>` and `--transparent-agent-skill <transparent-agent>`, left out of the examples below. When `<transparent-agent>` is not installed, stop and tell the user to run `python scripts/install.py` in their clone of the agents repository.
-2. While the state file holds a `workflow` section, run `status` first in every response. Its output, not the JSON file or the conversation, decides the stage, the approvals, and open questions. It is for you: do not repeat it in the chat, in full or in part, unless the user asks for the status. After `start` and on resuming, name `tmp-agent-progress.html` once as the place to follow the work. An approval or question put to the user is still written out in the reply.
+2. While the state file holds a `workflow` section, run `status` first in every response. Its output, not the JSON file or the conversation, decides the stage, the approvals, and open questions. It is for you: do not repeat it in the chat, in full or in part, unless the user asks for the status. An approval or question put to the user is still written out in the reply.
 3. Command fails → quote the command and its error and stop; never reconstruct state from the file.
 4. No active state → start as soon as the flow is chosen, on the branch the work returns to; it is recorded as the base. `--flow` and `--plan` are required; pass whichever of the four facts the request makes plain.
 5. `--plan` names the concrete steps the work begins with, in the user's terms (`Analyse the repository`, `Prepare the change proposals for the crate`), never the stages. `--agent` is your tool's name; pass it to the first `status` of a resuming session too.
@@ -89,7 +89,6 @@ python <script> finish
 ```
 
 - An increment is a build iteration.
-- Every command, `status` included, renders `tmp-agent-progress.html` at the host root, excluded from git and removed at `finish` and when no state exists. Never write it by hand.
 - `set-handoff` replaces one handoff field whole: `goal` takes one text; `done`, `next`, `openQuestions`, `decisions`, `ownDecisions`, and `files` take entries separated by ` | ` or newlines.
 - `add-note` appends to the branch notebook, kept by `an-dr-concept-lab-notebook`: kinds `hypothesis`, `result`, `dead-end`, `decision`, `correction`; `--number` names the hypothesis a result tests and is required for the entry a correction corrects; `--items` names evidence. Write entries at the handoff's checkpoints, a hypothesis before each verification run and its result after it, and a dead end whenever an approach is dropped. Nothing edits an entry; the notebook closes at `finish` and ends with the branch. Status shows the last three entries; a resuming session reads them with the handoff.
 - `advance` rejects a plan without an unfinished step, missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.
@@ -107,7 +106,7 @@ The controller runs the `transparent-agent` skill's script on every command; nev
 - `present` in the reply that puts an approval or the open questions to the user, as its last command but `set-handoff` and `add-note`. Until then the work shows as working, and any other change to the state ends the wait.
 - A question goes through `add-question`.
 - A decision goes into one handoff field, by who made it. `ownDecisions`: what you chose without the user where they might have chosen otherwise, shown to them as decided on your own. `decisions`: what the user decided, asked for, or approved.
-- The `an-dr-agents` extension is the state file itself: its items show the workflow `flow` stages, build-iteration `progress`, next steps, approvals given, and the page, and its `sections` belong to `an-dr-ai-use-wip-data`.
+- The `an-dr-agents` extension is the state file itself: its items show the workflow `flow` stages, build-iteration `progress`, the branch, questions, the handoff, approvals, and the latest notebook entries and steps, and its `sections` belong to `an-dr-ai-use-wip-data`.
 - Warning that the progress file describes other work → tell the user and leave the file.
 
 ## Share and finish

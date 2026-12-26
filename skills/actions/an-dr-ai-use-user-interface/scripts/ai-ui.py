@@ -399,7 +399,7 @@ def can_open_browser():
 
 
 def exclude_from_git(page):
-    """Add the page to .git/info/exclude (as the progress page does) so the skill leaves no git diff."""
+    """Add the page to .git/info/exclude so the skill leaves no git diff."""
     page = Path(page).resolve()
     try:
         run = lambda *a: subprocess.run(["git", *a], cwd=page.parent, capture_output=True, text=True, check=True).stdout.strip()

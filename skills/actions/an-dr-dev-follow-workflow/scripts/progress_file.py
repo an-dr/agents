@@ -9,7 +9,6 @@ read back for a decision.
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 import sys
@@ -21,7 +20,8 @@ from work_plan import one_line
 
 FILE = ".transparent-agent/progress.json"
 EXTENSION_FILE = ".transparent-agent/progress.an-dr-agents.json"
-PAGE = "tmp-agent-progress.html"
+# How many of the latest notebook entries and steps are shown.
+TAIL = 8
 EXTENSION = "an-dr-agents"
 MIN_SPEC_VERSION = (1, 0, 0)
 SPEC_VERSION_PATTERN = re.compile(r'spec-version:\s*"?(\d+)\.(\d+)\.(\d+)"?')
@@ -161,7 +161,7 @@ def build_progress(state: dict) -> dict:
 
 
 def extension_items(state: dict) -> list[dict]:
-    """What a flow adds: its stage flow, build-iteration progress, next steps, approvals, and page."""
+    """What a flow adds: its stages, build-iteration progress, and the lines that have no place in the standard's own fields."""
     handoff = state.get("handoff") or {}
     items: list[dict] = [{"kind": "flow", "label": state["flow"], "steps": build_flow(state)}]
     increments = state.get("increments") or []
@@ -175,9 +175,27 @@ def extension_items(state: dict) -> list[dict]:
         if active is not None and one_line(active.get("scope")):
             progress_item["text"] = one_line(active.get("scope"))
         items.append(progress_item)
-    labelled = [("Next", text) for text in lines(handoff.get("next"))]
+    branch = one_line(state.get("featureBranch"))
+    base = one_line(state.get("baseBranch"))
+    labelled = [("Branch", f"{branch} onto {base}" if branch else f"none yet, starts from {base}")] if base else []
+    goal = whole(handoff.get("goal"))
+    if goal != build_progress(state)["task"]:  # else the task says it
+        labelled += [("Goal", text) for text in lines(goal)]
+    questions = state.get("questions") or []
+    if not state.get("presented"):  # else they are what the work waits for
+        labelled += [("Question", text) for text in lines([item.get("text") for item in questions if item.get("status") == "open"])]
+    labelled += [("Question", text) for text in lines(handoff.get("openQuestions"))]
+    labelled += [("Answered", one_line(f"{item.get('text')} → {item.get('answer')}")) for item in questions if item.get("status") != "open"]
+    labelled += [("Done", text) for text in lines(handoff.get("done"))]
+    labelled += [("Next", text) for text in lines(handoff.get("next"))]
+    labelled += [("User decided", text) for text in lines(handoff.get("decisions"))]
     labelled += [("Approved", one_line(item.get("gate")).removesuffix("-approved")) for item in state.get("approvals") or []]
-    labelled.append(("Page", PAGE))
+    labelled += [("File", text) for text in lines(handoff.get("files"))]
+    for entry in (state.get("notebook") or [])[-TAIL:]:
+        labelled.append(("Notebook", one_line(f"{entry.get('kind')}: {entry.get('text')}")))
+    for entry in reversed((state.get("history") or [])[-TAIL:]):
+        # UTC, because the lines travel with the branch and must read the same on every machine.
+        labelled.append(("Recent", one_line(f"{str(entry.get('at'))[11:16]} UTC {entry.get('detail')}")))
     items.extend({"label": label, "text": text} for label, text in labelled)
     return items
 
@@ -223,22 +241,6 @@ def reported_flow(root: Path) -> str | None:
         if item.get("label") == "Flow" and isinstance(item.get("text"), str):
             return item["text"]
     return None
-
-
-def exclude_from_git(root: Path, entry: str) -> None:
-    """Keep a local file out of history without touching the host's .gitignore."""
-    result = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--git-path", "info/exclude"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
-    )
-    if result.returncode != 0:
-        raise OSError(result.stderr.strip() or "git cannot find its exclude file.")
-    path = root / result.stdout.strip()
-    text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
-    if entry in text.splitlines():
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8", newline="") as stream:
-        stream.write(("" if not text or text.endswith("\n") else os.linesep) + entry + os.linesep)
 
 
 def decision_texts(decisions: list) -> list[str]:

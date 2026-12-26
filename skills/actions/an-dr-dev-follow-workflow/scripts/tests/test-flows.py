@@ -80,16 +80,8 @@ class FlowTests(unittest.TestCase):
     # iterations, the result approved, then finish removes the state.
     def test_spec_with_handover(self) -> None:
         self.assert_pass("spec start", "start", "--flow", "Spec", "--plan", "Plan the work")
-        self.assertTrue((self.repo / "tmp-agent-progress.html").is_file(), "Progress page was not rendered at start.")
-        self.assertEqual(
-            self.git("status", "--porcelain", "--", "tmp-agent-progress.html"),
-            "",
-            "Progress page is not excluded from git.",
-        )
         self.assertTrue((self.repo / STATE_FILE).is_file(), "State is not in its file.")
         self.assertFalse((self.repo / ".progress").exists(), "A .progress folder was created.")
-        page = (self.repo / "tmp-agent-progress.html").read_text(encoding="utf-8")
-        self.assertIn('class="stages"', page, "Progress page has no stage table.")
         self.set_intake()
         self.assert_fail("spec has no scope gate", ("approve", "--gate", "scope-approved", "--note", "x"), "no approval gate")
         self.assert_pass("spec intake->design", "advance")
@@ -255,14 +247,11 @@ class FlowTests(unittest.TestCase):
         state = self.state()
         self.assertEqual(state["featureBranch"], "feature/x", f"Vibe did not record its branch: {state['featureBranch']}")
         self.assertEqual(len(state["handoff"]["next"]), 2, "The handoff list was not stored.")
-        page = (self.repo / "tmp-agent-progress.html").read_text(encoding="utf-8")
-        if "HANDOVER" not in page or "integrates onto <b>dev</b>" not in page:
-            self.fail("Vibe page lacks its stages or base.")
+        self.assertEqual(self.git("status", "--porcelain").split(), ["??", ".transparent-agent/"], "The flow left other files.")
         self.assert_fail("vibe does not switch", ("switch-flow", "--flow", "Supervised"), "Vibe does not switch")
         self.assert_pass("vibe finish", "finish")
         state = self.state()
         self.assertTrue(state.get("finishedAt"), "Vibe finish did not mark the state handed over.")
-        self.assertFalse((self.repo / "tmp-agent-progress.html").exists(), "finish left the progress page behind.")
         self.assertEqual(state["baseBranch"], "dev", "The handed-over state lost its base.")
         self.assert_fail("notebook closed at handover", ("add-note", "--kind", "decision", "--text", "y"), "notebook is closed")
         self.assertEqual([step["state"] for step in state["plan"]], ["done", "current"], "finish completes the current step only.")
