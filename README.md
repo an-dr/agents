@@ -145,7 +145,7 @@ stateDiagram-v2
 | Step      | What always happens                                                                                                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Request   | You say what you want. The agent turns it into four facts: problem, constraints, definition of done, and exclusions.                                                                                                                        |
-| Design    | The approach: options weighed, decisions taken, and a specification when the work is new.                                                                                                                                                   |
+| Design    | The approach: options weighed, decisions taken, a specification when the work is new, and an HTML change-proposal report (`an-dr-dev-write-proposal`) whenever user approval is required.                                                   |
 | Plan      | The design cut into build iterations, each a part that can be documented, verified, and committed on its own.                                                                                                                               |
 | Implement | The part's documentation first, then its code, on a work branch made from the base branch, named in the repository's own style, [Conventional Branch](https://conventionalbranch.org/) when it has none.                                    |
 | Verify    | Tests for what changed and a review of the diff, with findings fixed before anyone sees the part.                                                                                                                                           |
@@ -282,6 +282,7 @@ flowchart LR
         an-dr-dev-test
         an-dr-dev-write-changelog
         an-dr-dev-write-documentation
+        an-dr-dev-write-proposal
         an-dr-dev-write-readme
         an-dr-dev-write-specification
         an-dr-env-install-powershell
@@ -350,7 +351,7 @@ flowchart LR
     an-dr-dev-assign-ai-level --> an-dr-ai-use-user-interface & an-dr-convention-ai-level
     an-dr-dev-design --> an-dr-ai-use-user-interface & an-dr-concept-coding-principles & an-dr-convention-adr & an-dr-convention-documentation & an-dr-convention-use-case & an-dr-dev-write-documentation
     an-dr-dev-explain-changes --> an-dr-concept-ai-slop & an-dr-concept-evidence-grounding & an-dr-convention-diagram & an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-dev-analyze-changes & an-dr-files-build-report
-    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-convention-commit & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history & transparent-agent
+    an-dr-dev-follow-workflow --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-concept-lab-notebook & an-dr-convention-adr & an-dr-convention-branch-name & an-dr-convention-commit & an-dr-dev-analyze-changes & an-dr-dev-debug & an-dr-dev-design & an-dr-dev-implement-code & an-dr-dev-implement-pipeline & an-dr-dev-integrate & an-dr-dev-review & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-dev-write-proposal & an-dr-dev-write-readme & an-dr-dev-write-specification & an-dr-git-modify-history & transparent-agent
     an-dr-dev-implement-code --> an-dr-concept-evidence-grounding & an-dr-convention-adr & an-dr-convention-code & an-dr-convention-layout & an-dr-dev-write-documentation & an-dr-git-modify-history
     an-dr-dev-implement-pipeline --> an-dr-ai-use-user-interface & an-dr-convention-code
     an-dr-dev-integrate --> an-dr-ai-use-user-interface & an-dr-ai-use-wip-data & an-dr-convention-commit & an-dr-convention-pull-request & an-dr-git-modify-history
@@ -358,6 +359,7 @@ flowchart LR
     an-dr-dev-test --> an-dr-ai-use-user-interface & an-dr-dev-implement-adversarial-ut
     an-dr-dev-write-changelog --> an-dr-ai-use-user-interface & an-dr-convention-common-changelog
     an-dr-dev-write-documentation --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-convention-adr & an-dr-convention-diagram & an-dr-convention-documentation & an-dr-convention-markdown & an-dr-convention-use-case
+    an-dr-dev-write-proposal --> an-dr-concept-ai-slop & an-dr-convention-diagram & an-dr-convention-html-report & an-dr-dev-write-documentation & an-dr-files-build-report
     an-dr-dev-write-readme --> an-dr-ai-use-user-interface & an-dr-dev-assign-ai-level & an-dr-convention-markdown & an-dr-convention-readme & an-dr-dev-write-documentation & an-dr-files-make-screengif & an-dr-files-make-screenshot
     an-dr-dev-write-specification --> an-dr-ai-use-user-interface & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-convention-adr & an-dr-convention-documentation & an-dr-convention-use-case & an-dr-dev-write-documentation
     an-dr-env-install-powershell --> an-dr-ai-use-user-interface

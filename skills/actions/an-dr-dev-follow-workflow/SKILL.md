@@ -6,7 +6,7 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "5.0.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-ai-use-wip-data an-dr-concept-lab-notebook an-dr-convention-adr an-dr-convention-branch-name an-dr-convention-commit an-dr-dev-analyze-changes an-dr-dev-debug an-dr-dev-design an-dr-dev-implement-code an-dr-dev-implement-pipeline an-dr-dev-integrate an-dr-dev-review an-dr-dev-test an-dr-dev-write-documentation an-dr-dev-write-readme an-dr-dev-write-specification an-dr-git-modify-history transparent-agent
+  an-dr.dependencies: an-dr-ai-use-user-interface an-dr-ai-use-wip-data an-dr-concept-lab-notebook an-dr-convention-adr an-dr-convention-branch-name an-dr-convention-commit an-dr-dev-analyze-changes an-dr-dev-debug an-dr-dev-design an-dr-dev-implement-code an-dr-dev-implement-pipeline an-dr-dev-integrate an-dr-dev-review an-dr-dev-test an-dr-dev-write-documentation an-dr-dev-write-proposal an-dr-dev-write-readme an-dr-dev-write-specification an-dr-git-modify-history transparent-agent
 ---
 
 # Workflow controller
@@ -62,7 +62,7 @@ python <script> approve --gate design-approved --note '<the user's words>'
 
 - Show what is being approved, running `present` in that same reply, then read the user's reply: one that plainly approves passes the gate, one that asks for changes does not; when unsure, ask one `an-dr-ai-use-user-interface` confirmation.
 - `--note` holds the user's words that approved it. The controller records approvals and never supplies them.
-- A request recorded after the scope approval drops it. `design-approved` is refused while a question is open.
+- A request recorded after the scope approval drops it. `design-approved` is refused while a question is open or without a built `change-proposal` HTML report passed to `present --proposal <path>`.
 
 ## Operate the workflow
 
@@ -70,7 +70,7 @@ python <script> approve --gate design-approved --note '<the user's words>'
 python <script> set-plan --items '<step>' '<step>'
 python <script> next-step
 python <script> set-step --status '<1-3 words>' --text '<what happens now>'
-python <script> present
+python <script> present [--proposal '<path>']
 python <script> add-question --text '<what the user must decide>'
 python <script> answer-question --number 2 --answer '<the user's answer>'
 python <script> dismiss-question --number 3 --answer '<why it stopped mattering>'

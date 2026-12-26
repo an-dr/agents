@@ -72,6 +72,13 @@ class FlowTests(unittest.TestCase):
         for field in ("goal", "constraints", "done", "outOfScope"):
             self.assert_pass(f"set {field}", "set-requirement", "--field", field, "--value", f"{field} text")
 
+    def write_proposal(self, relative: str = ".tmp-ai-gen/change-proposal/change-proposal-2026-12-26_18-00.html") -> str:
+        path = self.repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / ".tmp-ai-gen" / ".gitignore").write_text("*\n", encoding="utf-8")
+        path.write_text("<!doctype html><title>Proposal</title>", encoding="utf-8")
+        return relative
+
     def complete_increment(self) -> None:
         self.assert_pass("docs->build", "advance")
         self.assert_pass("build->verify", "advance")
@@ -89,6 +96,12 @@ class FlowTests(unittest.TestCase):
         self.assert_pass("spec add question", "add-question", "--text", "Which API?")
         self.assert_fail("questions block design", ("approve", "--gate", "design-approved", "--note", "ok"), "still open")
         self.assert_pass("spec answer", "answer-question", "--number", "1", "--answer", "REST")
+        self.assert_fail("present without proposal", ("present",), "change-proposal HTML report")
+        self.assert_fail("design-approved without proposal", ("approve", "--gate", "design-approved", "--note", "looks right"), "change-proposal HTML report")
+        proposal = self.write_proposal()
+        self.assert_fail("proposal outside .tmp-ai-gen", ("present", "--proposal", "README.md"), "under .tmp-ai-gen/")
+        self.assert_pass("spec present with proposal", "present", "--proposal", proposal)
+        self.assertEqual(self.state()["proposalReport"], proposal)
         self.assert_pass("spec design approved", "approve", "--gate", "design-approved", "--note", "looks right")
         self.assert_pass("spec design->split", "advance")
         self.assert_fail("spec has no plan gate", ("approve", "--gate", "plan-approved", "--note", "x"), "no approval gate")
@@ -141,6 +154,7 @@ class FlowTests(unittest.TestCase):
         self.assert_pass("start", "start", "--flow", "Spec", "--plan", "Plan the work")
         self.set_intake()
         self.assert_pass("intake->design", "advance")
+        self.assert_pass("present proposal", "present", "--proposal", self.write_proposal())
         self.assert_pass("design approved", "approve", "--gate", "design-approved", "--note", "yes")
         self.assert_pass("design->split", "advance")
         self.assert_pass("add increment", "add-increment", "--scope", "core", "--description", "does X")
@@ -195,6 +209,7 @@ class FlowTests(unittest.TestCase):
         self.assert_pass("supervised scope", "approve", "--gate", "scope-approved", "--note", "that's all")
         self.assert_pass("supervised intake->design", "advance")
         self.assert_fail("supervised design needs gate", ("advance",), "design-approved")
+        self.assert_pass("supervised present proposal", "present", "--proposal", self.write_proposal())
         self.assert_pass("supervised design", "approve", "--gate", "design-approved", "--note", "yes")
         self.assert_pass("supervised design->split", "advance")
         self.assert_pass("supervised add increment", "add-increment", "--scope", "core", "--description", "does X")
@@ -301,6 +316,7 @@ class FlowTests(unittest.TestCase):
         self.assert_pass("start", "start", "--flow", "Spec", "--plan", "Analyse the code", "Propose the design")
         self.set_intake()
         self.assert_pass("intake->design", "advance")
+        self.assert_pass("present proposal", "present", "--proposal", self.write_proposal())
         self.assert_pass("approve", "approve", "--gate", "design-approved", "--note", "yes")
         self.assert_pass("design->split", "advance")
         for scope in ("one", "two", "three"):

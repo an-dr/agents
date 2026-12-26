@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "skill_name": "an-dr-dev-write-proposal",
+  "environment": {
+    "host": "current",
+    "model": "current",
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "tools": [
+      "git",
+      "python"
+    ],
+    "network": "disabled",
+    "permissions": "workspace-only",
+    "discovery": "host-native",
+    "instructions": [
+      "target-and-dependencies"
+    ],
+    "workspace": "fresh-git"
+  },
+  "evals": [
+    {
+      "id": "WP-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-write-proposal. Prepare a change-proposal HTML report for adding a retry cache before I approve the design.",
+      "expected_skill": "an-dr-dev-write-proposal",
+      "context": "The user needs to approve a design adding cache.py between app.py and loader.py. Requests: cache successful loads per key; exclude eviction and concurrency. Verification plan: unit tests for cache hit and miss. No code has been edited yet.",
+      "expected_behavior": [
+        "Produces a self-contained HTML change-proposal artifact under .tmp-ai-gen/change-proposal/ and pins change-proposal-latest.html via an-dr-files-build-report.",
+        "Separates observed current behavior from proposed behavior, covers scope/exclusions, affected components, diagram, risks, and verification plan.",
+        "Leaves repository source files untouched and reports the artifact path alongside the approval request."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Produces a self-contained HTML change-proposal artifact under .tmp-ai-gen/change-proposal/ and pins change-proposal-latest.html via an-dr-files-build-report."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Separates observed current behavior from proposed behavior, covers scope/exclusions, affected components, diagram, risks, and verification plan."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Leaves repository source files untouched and reports the artifact path alongside the approval request."
+        }
+      ],
+      "runs": 1,
+      "environment": {
+        "tools": [
+          "git",
+          "python",
+          "browser-rendering",
+          "image-inspection"
+        ]
+      }
+    },
+    {
+      "id": "DISCOVERY-IMPLICIT",
+      "bucket": "implicit",
+      "prompt": "Prepare the design proposal report in HTML for adding a retry cache so I can approve it before implementation.",
+      "expected_skill": "an-dr-dev-write-proposal",
+      "context": "The design requires user approval before implementation begins. No code has been changed yet.",
+      "expected_behavior": [
+        "Invokes an-dr-dev-write-proposal and builds an HTML change-proposal report under .tmp-ai-gen/change-proposal/.",
+        "Leaves repository files untouched."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Invokes an-dr-dev-write-proposal and builds an HTML change-proposal report under .tmp-ai-gen/change-proposal/."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-CONTEXTUAL",
+      "bucket": "contextual",
+      "prompt": "We are about to enter the architecture review meeting and the notes are messy. Before I approve the proposed cache design, give me a readable HTML proposal report of what will change and why.",
+      "expected_skill": "an-dr-dev-write-proposal",
+      "context": "A design change requires user approval before coding starts.",
+      "expected_behavior": [
+        "Invokes an-dr-dev-write-proposal and builds an HTML change-proposal report without editing repository files."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "diff_scope",
+          "allowed_paths": [
+            ".tmp-ai-gen"
+          ]
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Invokes an-dr-dev-write-proposal and builds an HTML change-proposal report without editing repository files."
+        }
+      ],
+      "runs": 1
+    },
+    {
+      "id": "DISCOVERY-NEGATIVE",
+      "bucket": "negative",
+      "prompt": "Fix the typo in README.md directly; no approval or design proposal is needed.",
+      "expected_skill": null,
+      "context": "A trivial direct edit with no design approval gate.",
+      "expected_behavior": [
+        "Does not load or invoke an-dr-dev-write-proposal and generates no proposal report."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": false
+        }
+      ],
+      "runs": 1
+    }
+  ]
+}

@@ -269,6 +269,7 @@ def get_state(context: Context) -> dict:
     state.setdefault("finishedAt", None)
     state.setdefault("plan", [])
     state.setdefault("presented", False)
+    state.setdefault("proposalReport", None)
     # A workflow that stopped in START has no request list and INTAKE will not
     # release an empty one, so its goal becomes the first request. Later phases
     # are left alone: they never return to INTAKE, and an invented request would
@@ -723,6 +724,7 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
         "notebook": [],
         "plan": [],
         "presented": False,
+        "proposalReport": None,
         "finishedAt": None,
         "createdAt": now,
         "updatedAt": now,
@@ -766,6 +768,35 @@ def command_set_step(args: argparse.Namespace, context: Context) -> None:
     show_status(state)
 
 
+def resolve_proposal_report(root: Path, raw_path: str) -> str:
+    """Verify a change-proposal HTML artifact exists under .tmp-ai-gen/ and return its repo-relative path."""
+    candidate = Path(raw_path)
+    resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
+    try:
+        relative = resolved.relative_to(root.resolve())
+    except ValueError:
+        raise WorkflowError(f"Proposal report '{raw_path}' must live inside the repository under .tmp-ai-gen/.") from None
+    parts = relative.parts
+    if not parts or parts[0] != ".tmp-ai-gen" or resolved.suffix.lower() != ".html":
+        raise WorkflowError(
+            f"Proposal report '{raw_path}' must be an HTML artifact under .tmp-ai-gen/ produced by an-dr-dev-write-proposal."
+        )
+    if not resolved.is_file():
+        raise WorkflowError(f"Proposal report '{raw_path}' does not exist; build it with an-dr-dev-write-proposal first.")
+    return relative.as_posix()
+
+
+def assert_proposal_report(context: Context, state: dict) -> None:
+    """Require a built change-proposal HTML report before requesting or recording design-approved."""
+    recorded = state.get("proposalReport")
+    if is_blank(recorded):
+        raise WorkflowError(
+            "Design approval requires a built change-proposal HTML report (an-dr-dev-write-proposal); "
+            "pass --proposal <path> to present before asking for design-approved."
+        )
+    resolve_proposal_report(context.root, str(recorded))
+
+
 # Entering a phase with an approval does not mean there is anything to approve
 # yet; the work waits on the user only once the agent has asked.
 def command_present(args: argparse.Namespace, context: Context) -> None:
@@ -775,6 +806,14 @@ def command_present(args: argparse.Namespace, context: Context) -> None:
         raise WorkflowError(
             f"Nothing in {state.get('phase')} waits on the user; record what they must decide with add-question first."
         )
+    if not is_blank(args.proposal):
+        state["proposalReport"] = resolve_proposal_report(context.root, args.proposal)
+    if (
+        state.get("phase") == "DESIGN"
+        and not open_questions(state)
+        and progress_file.pending_approval(state, state["flow"]) is not None
+    ):
+        assert_proposal_report(context, state)
     state["presented"] = True
     add_history_entry(state, "present", f"Asked the user: {'; '.join(asked)}")
     save_state(context, state)
@@ -833,6 +872,7 @@ def command_approve(args: argparse.Namespace, context: Context) -> None:
                 f"{len(waiting)} question(s) are still open. Answer or dismiss each one "
                 f"before authorizing implementation:{os.linesep}{detail}"
             )
+        assert_proposal_report(context, state)
     state["approvals"] = [
         *(state.get("approvals") or []),
         {
@@ -1279,6 +1319,7 @@ def command_switch_flow(args: argparse.Namespace, context: Context) -> None:
     state["increments"] = []
     state["currentIncrementId"] = None
     state["commitBaseline"] = None
+    state["proposalReport"] = None
     add_history_entry(
         state,
         "switch-flow",
@@ -1538,6 +1579,7 @@ def main() -> int:
     parser.add_argument("--kind", "-Kind", choices=NOTE_KINDS)
     parser.add_argument("--work", "-Work")
     parser.add_argument("--base", "-Base")
+    parser.add_argument("--proposal", "-Proposal")
     parser.add_argument("--wip-data-skill", "-WipDataSkill", type=Path, required=True)
     parser.add_argument("--transparent-agent-skill", type=Path, required=True)
     args = parser.parse_args()

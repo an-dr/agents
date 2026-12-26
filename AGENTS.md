@@ -23,7 +23,7 @@ Present all three numbered choices in this order when asking. A workflow named b
 Every flow walks Request → Design → Plan → build iterations → Approval → Handover, where each build iteration is Implement → Verify → Commit:
 
 - **Request** — distil the user's ask into four facts: problem, constraints, definition of done, and exclusions. Never invent a missing one.
-- **Design** — the approach; `an-dr-dev-write-specification` first when the work is new, `an-dr-dev-design` for a decision deeper than a quick pick.
+- **Design** — the approach; `an-dr-dev-write-specification` first when the work is new, `an-dr-dev-design` for a decision deeper than a quick pick, and `an-dr-dev-write-proposal` for the HTML change-proposal report whenever user approval is required (enforced by the controller before `design-approved`).
 - **Plan** — cut the design into build iterations, each a part that can be documented, verified, and committed on its own, within `an-dr-convention-commit`.
 - **Implement** — the part's documentation with `an-dr-dev-write-documentation`, then its code with `an-dr-dev-implement-code`, on a work branch made from the base and named by `an-dr-convention-branch-name`, published at once with a draft request (Git rules).
 - **Verify** — `an-dr-dev-test` for the changed code and `an-dr-dev-review` for the diff; fix the findings.

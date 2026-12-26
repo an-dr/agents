@@ -21,7 +21,7 @@ python <script> set-requirement --field done --items '<condition>' '<condition>'
 - Read host `README.md`, `docs/index.md`, architecture docs, and ADRs; identify invariants and patterns; map every touch-point including docs, schemas, and tests; record unresolved choices with `add-question`.
 - New work → `an-dr-dev-write-specification` first, drafted in `tmp-specification.md` at the host root while the stages are read-only; its unclear cases become questions. Deeper decision → `an-dr-dev-design`; lasting architectural decision → `an-dr-convention-adr`.
 - Spec: the agent proposes the design. Supervised: ask the user to explain the design, then polish it with them.
-- Present the design with its answered questions, then ask for the design approval.
+- Present the design with its answered questions, build the `change-proposal` HTML report with `an-dr-dev-write-proposal`, and pass `--proposal <path>` to `present` before asking for the design approval; the controller refuses `present` (once questions are closed) and `design-approved` without it.
 
 ## Plan
 

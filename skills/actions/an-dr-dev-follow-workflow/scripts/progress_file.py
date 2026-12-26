@@ -195,6 +195,8 @@ def extension_items(state: dict) -> list[dict]:
     labelled += [("Next", text) for text in lines(handoff.get("next"))]
     labelled += [("User decided", text) for text in lines(handoff.get("decisions"))]
     labelled += [("Approved", one_line(item.get("gate")).removesuffix("-approved")) for item in state.get("approvals") or []]
+    if state.get("proposalReport"):
+        labelled.append(("Proposal", one_line(state.get("proposalReport"))))
     labelled += [("File", text) for text in lines(handoff.get("files"))]
     for entry in (state.get("notebook") or [])[-TAIL:]:
         labelled.append(("Notebook", one_line(f"{entry.get('kind')}: {entry.get('text')}")))

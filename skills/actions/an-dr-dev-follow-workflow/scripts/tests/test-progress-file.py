@@ -252,7 +252,10 @@ class ControllerTests(unittest.TestCase):
         passed("working", "Request")
         self.run_workflow("advance")
         passed("working", "Design")
-        self.run_workflow("present")
+        proposal = self.repo / ".tmp-ai-gen/change-proposal/change-proposal-2026-12-26_18-00.html"
+        proposal.parent.mkdir(parents=True, exist_ok=True)
+        proposal.write_text("<!doctype html><title>Proposal</title>", encoding="utf-8")
+        self.run_workflow("present", "--proposal", ".tmp-ai-gen/change-proposal/change-proposal-2026-12-26_18-00.html")
         passed("waiting", "Design")
         self.run_workflow("set-handoff", "--handoff-field", "goal", "--items", "Make X")
         passed("waiting", "Design")
@@ -273,6 +276,7 @@ class ControllerTests(unittest.TestCase):
                 {"label": "Branch", "text": "none yet, starts from main"},
                 {"label": "Next", "text": "Build it"},
                 *({"label": "Approved", "text": name} for name in ("scope", "design", "plan")),
+                {"label": "Proposal", "text": ".tmp-ai-gen/change-proposal/change-proposal-2026-12-26_18-00.html"},
             ],
         )
         self.run_workflow("advance")
