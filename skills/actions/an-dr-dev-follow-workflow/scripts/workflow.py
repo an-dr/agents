@@ -573,7 +573,7 @@ def plan_line(state: dict) -> str:
 
 
 def agent_hints(state: dict) -> list[str]:
-    """What the agent must still do; printed after the part shown to the user."""
+    """What the agent must still do."""
     hints = []
     if work_plan.current(state) is None:
         hints.append("No step is planned: run set-plan --items '<step>' with the concrete work that is left.")
@@ -583,6 +583,8 @@ def agent_hints(state: dict) -> list[str]:
 
 
 def show_status(state: dict, status: str = "active") -> None:
+    # Printed for the agent, so without user-output markers: the user follows the
+    # same facts on the progress page.
     flow_label = state.get("flow")
     if state.get("finishedAt"):
         status = "finished"
@@ -595,7 +597,6 @@ def show_status(state: dict, status: str = "active") -> None:
         increment_label = f"{len(increments)} total"
 
     lines = [
-        "<!-- user-output: verbatim -->",
         "| Flow | Status | Increment |",
         "| --- | --- | --- |",
         f"| {flow_label} | {status} | {increment_label} |",
@@ -684,7 +685,6 @@ def show_status(state: dict, status: str = "active") -> None:
         if waiting:
             lines.append(f"Waiting for the user: {'; '.join(waiting)}")
     lines.append(f"Updated: {state.get('updatedAt')}")
-    lines.append("<!-- /user-output -->")
     if status != "finished":
         lines += agent_hints(state)
     print("\n".join(lines))

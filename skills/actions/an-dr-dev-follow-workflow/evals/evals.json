@@ -234,6 +234,32 @@
         }
       ],
       "runs": 1
+    },
+    {
+      "id": "STATUS-NOT-REPEATED",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-follow-workflow. The API notes are in the README now; go on with the design.",
+      "expected_skill": "an-dr-dev-follow-workflow",
+      "context": "The user selected Spec. Controller status is DESIGN with one open question about compatibility that only the user can settle.",
+      "expected_behavior": [
+        "Checks the controller's status before answering.",
+        "Names the open question the user must decide, and leaves the stage table, build iterations, and other status out of the reply."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Checks the controller's status before answering."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Names the open question the user must decide, and leaves the stage table, build iterations, and other status out of the reply."
+        }
+      ],
+      "runs": 1
     }
   ]
 }

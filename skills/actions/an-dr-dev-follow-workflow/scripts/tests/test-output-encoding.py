@@ -39,6 +39,7 @@ class OutputEncodingTests(unittest.TestCase):
             output = self.run_in(folder, *command, "status", *skills)
             self.assertIn("| Vibe | active | \u2014 |", output)
             self.assertIn(f"Goal: {TEXT}", output)
+            self.assertNotIn("user-output", output, "The status asks to be repeated in the chat.")
             self.assertIn(f"Current step: {TEXT}", output)
 
 

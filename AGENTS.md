@@ -58,7 +58,7 @@ Work moves between machines, tools, and sessions that run out of context, and a 
 
 The `an-dr-dev-follow-workflow` skill owns transitions, gates, iteration state, branch checks, and the workflow state. Run it instead of inferring the next step from conversation history. If prose conflicts with a controller result, stop and report the conflict.
 
-While progress exists, begin every response with the controller's emitted workflow status tables, exactly as their `user-output` markers require.
+While progress exists, run the controller's `status` before every response, and keep its output out of the chat: the user follows the progress page and the Transparent Agent view. The chat holds only what they need from this reply — what was done or found, what they must decide, and what failed — and the status only when they ask for it.
 
 ## Human-friendly commits
 
