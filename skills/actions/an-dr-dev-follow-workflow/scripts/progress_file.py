@@ -305,6 +305,8 @@ def update(root: Path, state: dict | None, skill: Path, agent: str | None = None
     if state is None or state.get("finishedAt"):
         try:
             if read_own(root / FILE) is not None:
+                if state is not None:
+                    report_plan(reporter, "update", [], build_progress(state))
                 if state is not None and (root / EXTENSION_FILE).is_file():
                     extend(reporter, state)
                 reporter.call("finish")

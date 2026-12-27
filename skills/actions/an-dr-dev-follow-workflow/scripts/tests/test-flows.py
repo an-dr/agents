@@ -19,6 +19,16 @@ TRANSPARENT_AGENT = Path(__file__).resolve().parents[5] / "external/transparent-
 STATE_FILE = ".transparent-agent/progress.an-dr-agents.json"
 
 
+REQUEST = "Agree on the request"
+DESIGN = "Design the solution and get it approved"
+SPLIT = "Split the work into build iterations"
+TBD_ITERATIONS = "[TBD: The build iterations that deliver the approved design.]"
+VERIFY = "Verify and commit the result"
+APPROVAL = "Request the final approval"
+TBD_CHANGES = "[TBD: The changes you ask for after seeing the result.]"
+HANDOVER = "Clean up and hand over the work"
+
+
 class FlowTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = Path(tempfile.mkdtemp(prefix="wf-test-"))
@@ -126,8 +136,6 @@ class FlowTests(unittest.TestCase):
         legacy["flow"], legacy["phase"] = "SpecDriven", "FINAL_REVIEW"
         legacy["approvals"] = [{"gate": "accept", "phase": "FINAL_REVIEW", "note": "approve", "approvedAt": legacy["createdAt"]}]
         self.set_state(legacy)
-        self.assert_fail("an all-done plan stops the flow", ("advance",), "no unfinished step")
-        self.assert_pass("spec plan handover", "set-plan", "--items", "Hand the branch over")
         self.assert_pass("spec summary->handover on a migrated approval", "advance")
         # A state written at the retired INTEGRATE phase resumes at HANDOVER.
         legacy = self.state()
@@ -278,36 +286,88 @@ class FlowTests(unittest.TestCase):
         self.assertTrue(state.get("finishedAt"), "Vibe finish did not mark the state handed over.")
         self.assertEqual(state["baseBranch"], "dev", "The handed-over state lost its base.")
         self.assert_fail("notebook closed at handover", ("add-note", "--kind", "decision", "--text", "y"), "notebook is closed")
-        self.assertEqual([step["state"] for step in state["plan"]], ["done", "current"], "finish completes the current step only.")
+        self.assertEqual(
+            self.whole_plan(),
+            [(VERIFY, "done"), (APPROVAL, "done"), (HANDOVER, "done"), ("Make X", "current"), ("Test X", "next")],
+            "finish must complete the mandatory steps and leave the agent's unfinished ones visible.",
+        )
         self.assert_pass("vibe redo after handover", "return-to-build")
         self.assertIsNone(self.state().get("finishedAt"), "A redo did not reopen the work.")
         self.assertIn("Returned from HANDOVER to BUILD.", json.dumps(self.state()["history"]))
 
-    def plan(self) -> list[tuple[str, str]]:
+    def whole_plan(self) -> list[tuple[str, str]]:
         return [(step["name"], step["state"]) for step in self.state()["plan"]]
+
+    def plan(self) -> list[tuple[str, str]]:
+        """The agent's steps and the build iterations, without the mandatory steps."""
+        return [(step["name"], step["state"]) for step in self.state()["plan"] if not step.get("stage")]
+
+    # The plan shows the whole flow from its start to its handover.
+    def test_mandatory_steps_are_always_in_the_plan(self) -> None:
+        self.assert_pass("start", "start", "--flow", "Spec", "--plan", "Analyse the code")
+        self.assertEqual(self.whole_plan(), [
+            ("Analyse the code", "current"), (REQUEST, "next"), (DESIGN, "next"), (SPLIT, "next"), (TBD_ITERATIONS, "next"),
+            (APPROVAL, "next"), (TBD_CHANGES, "next"), (HANDOVER, "next"),
+        ])
+        self.set_intake()
+        self.assert_pass("analysed", "next-step")
+        self.assert_fail("a mandatory step ends with its stage", ("next-step",), "is a mandatory step of the flow")
+        self.assert_pass("intake->design", "advance")
+        self.assertEqual(self.whole_plan()[:3], [("Analyse the code", "done"), (REQUEST, "done"), (DESIGN, "current")])
+        self.assert_pass("present proposal", "present", "--proposal", self.write_proposal())
+        self.assert_pass("approve", "approve", "--gate", "design-approved", "--note", "yes")
+        self.assert_pass("design->split", "advance")
+        self.assert_pass("add", "add-increment", "--scope", "core", "--description", "does X")
+        self.assertEqual(self.whole_plan()[3:], [
+            (SPLIT, "current"), ("core: does X", "next"), (APPROVAL, "next"), (TBD_CHANGES, "next"), (HANDOVER, "next"),
+        ])
+
+    def test_plan_is_not_done_before_the_handover(self) -> None:
+        self.reach_spec_summary()
+        ending = [("core: does X", "done"), (APPROVAL, "current"), (TBD_CHANGES, "next"), (HANDOVER, "next")]
+        self.assertEqual(
+            self.whole_plan(), [(REQUEST, "done"), (DESIGN, "done"), ("Plan the work", "done"), (SPLIT, "done"), *ending]
+        )
+        # A flow from before the mandatory steps were kept gets them ahead of its iterations.
+        state = self.state()
+        state["plan"] = [step for step in state["plan"] if not step.get("stage")]
+        self.set_state(state)
+        self.assertIn(f"Current step: {APPROVAL} (5 of 8 done)", self.output(self.run_workflow("status")))
+        self.assert_pass("saves it", "add-note", "--kind", "decision", "--text", "x")
+        self.assertEqual(
+            self.whole_plan(), [("Plan the work", "done"), (REQUEST, "done"), (DESIGN, "done"), (SPLIT, "done"), *ending]
+        )
+        self.assert_pass("more work", "add-increment", "--scope", "more", "--description", "does Y")
+        self.assertEqual(self.whole_plan()[4:], [
+            (SPLIT, "current"), ("more: does Y", "next"), (APPROVAL, "next"), (TBD_CHANGES, "next"), (HANDOVER, "next"),
+        ])
+        self.assert_pass("dropped again", "remove-increment", "--number", "2")
+
+    def test_result_approval_leaves_only_the_handover(self) -> None:
+        self.reach_spec_summary()
+        self.assert_pass("approve", "approve", "--gate", "result-approved", "--note", "fine")
+        self.assertEqual(self.whole_plan()[-2:], [(APPROVAL, "done"), (HANDOVER, "current")])
 
     def test_start_needs_a_plan(self) -> None:
         self.assert_fail("start without a plan", ("start", "--flow", "Spec"), "--plan is required")
         self.assert_fail("start with a blank plan", ("start", "--flow", "Spec", "--plan", " "), "at least one concrete step")
         self.assertFalse((self.repo / STATE_FILE).exists(), "A refused start left a state.")
 
-    # A state from before the plan was kept says so and stops until it has one.
-    def test_a_stale_or_missing_plan_stops_advance(self) -> None:
+    # A state from before the plan was kept still shows the mandatory steps.
+    def test_a_missing_plan_and_steps_named_later(self) -> None:
         self.assert_pass("start", "start", "--flow", "Vibe", "--plan", "Make X")
         state = self.state()
         del state["plan"], state["presented"]
         self.set_state(state)
-        self.assertIn("Current step: no plan", self.output(self.run_workflow("status")))
-        self.assert_fail("no plan", ("advance",), "no unfinished step")
+        self.assertIn(f"Current step: {VERIFY} (0 of 4 done)", self.output(self.run_workflow("status")))
         self.assert_pass("plan", "set-plan", "--items", "Make X", "Test X")
         self.assert_pass("step", "set-step", "--status", "Testing", "--text", "Runs the suite")
-        self.assertIn("Current step: Make X (0 of 2 done) — Testing: Runs the suite", self.output(self.run_workflow("status")))
+        self.assertIn("Current step: Make X (0 of 6 done) — Testing: Runs the suite", self.output(self.run_workflow("status")))
         self.assert_fail("long status", ("set-step", "--status", "x" * 33), "1-3 words")
         for _ in range(2):
             self.assert_pass("next", "next-step")
-        self.assertIn("every planned step is done", self.output(self.run_workflow("status")))
-        self.assert_fail("all done", ("advance",), "no unfinished step")
-        self.assert_fail("nothing left", ("next-step",), "no unfinished step")
+        self.assertIn(f"Current step: {VERIFY} (2 of 6 done)", self.output(self.run_workflow("status")))
+        self.assert_fail("nothing of its own left", ("next-step",), "is a mandatory step of the flow")
         self.assert_pass("more", "set-plan", "--items", "Fix X")
         self.assertEqual(self.plan(), [("Make X", "done"), ("Test X", "done"), ("Fix X", "current")])
         self.assert_pass("goes on", "advance")

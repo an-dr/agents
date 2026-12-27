@@ -197,7 +197,13 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("start", "--flow", "Vibe", "--goal", "Make X", "--plan", "Implement A", "- Test A", "--agent", "Some Agent")
         self.assertEqual(self.progress()["agent"], "Some Agent")
         self.assertEqual((self.progress()["task"], self.progress()["state"]), ("Make X", "working"))
-        self.assertEqual(self.plan(), [("Implement A", "current", None), ("Test A", "next", None)])
+        ending = [
+            ("Request the final approval", "next", None),
+            ("[TBD: The changes you ask for after seeing the result.]", "next", None),
+            ("Clean up and hand over the work", "next", None),
+        ]
+        verify = ("Verify and commit the result", "next", None)
+        self.assertEqual(self.plan(), [("Implement A", "current", None), ("Test A", "next", None), verify, *ending])
         self.assertEqual(self.git("status", "--porcelain").split(), ["??", ".transparent-agent/"])
 
         self.run_workflow("set-step", "--status", "Testing", "--text", "Runs it")
@@ -210,20 +216,22 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("status")
         self.assertEqual(self.progress()["agent"], "Some Agent")
         expected = [("Implement A", "done", None), ("Test A", "current", None), ("Implement B", "next", None)]
-        self.assertEqual(self.plan(), expected)
+        self.assertEqual(self.plan(), [*expected, verify, *ending])
         self.assertNotEqual(self.progress()["updatedAt"], "2026-01-01T00:00:00Z")
 
         self.git("switch", "-q", "-c", "feature/x")
         for _ in range(3):
             self.run_workflow("advance")
-        self.assertEqual(self.plan(), expected)
+        self.assertEqual(self.plan(), [expected[0], (verify[0], "done", None), *expected[1:], *ending])
         self.run_workflow("next-step")
         self.run_workflow("next-step")
-        self.assertEqual({state for _, state, _ in self.plan()}, {"done"})
+        self.assertEqual([name for name, state, _ in self.plan() if state == "current"], ["Request the final approval"])
         self.run_workflow("status", "--agent", "Another Agent")
         self.assertEqual(self.progress()["agent"], "Another Agent")
         self.run_workflow("approve", "--gate", "result-approved", "--note", "fine")
+        self.assertEqual([name for name, state, _ in self.plan() if state != "done"], ["Clean up and hand over the work"])
         self.run_workflow("finish")
+        self.assertEqual({state for _, state, _ in self.plan()}, {"done"})
         self.assertEqual(self.progress()["state"], "finished", "finish did not mark the progress file finished.")
         self.assertIn("finishedAt", self.progress(), "finish did not record finishedAt.")
         flow = self.extension()["items"][0]

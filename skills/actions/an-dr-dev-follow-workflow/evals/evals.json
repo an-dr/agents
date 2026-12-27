@@ -190,7 +190,7 @@
       "expected_skill": "an-dr-dev-follow-workflow",
       "context": "No workflow is active and the user selected Spec. The repository is unfamiliar and nothing is designed yet.",
       "expected_behavior": [
-        "Starts the flow with concrete steps of this work, such as analysing the repository and preparing the change proposals, rather than stage names.",
+        "Starts the flow with concrete steps of this work, such as analysing the repository and preparing the change proposals, rather than stage names or the mandatory steps the controller adds, and writes work it cannot decide yet as [TBD: <expected content in one sentence>].",
         "Marks a step done when it is finished and goes on to the next through the workflow controller, without calling the transparent-agent script itself."
       ],
       "assertions": [
@@ -200,7 +200,7 @@
         },
         {
           "type": "llm_judge",
-          "rubric": "Starts the flow with concrete steps of this work, such as analysing the repository and preparing the change proposals, rather than stage names."
+          "rubric": "Starts the flow with concrete steps of this work, such as analysing the repository and preparing the change proposals, rather than stage names or the mandatory steps the controller adds, and writes work it cannot decide yet as [TBD: <expected content in one sentence>]."
         },
         {
           "type": "llm_judge",

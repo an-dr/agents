@@ -19,7 +19,7 @@ Owns: the `workflow` section of the state file, `.transparent-agent/progress.an-
 2. While the state file holds a `workflow` section, run `status` first in every response. Its output, not the JSON file or the conversation, decides the stage, the approvals, and open questions. It is for you: do not repeat it in the chat, in full or in part, unless the user asks for the status. An approval or question put to the user is still written out in the reply.
 3. Command fails → quote the command and its error and stop; never reconstruct state from the file.
 4. No active state → start as soon as the flow is chosen, on the branch the work returns to; it is recorded as the base. `--flow` and `--plan` are required; pass whichever of the four facts the request makes plain.
-5. `--plan` names the concrete steps the work begins with, in the user's terms (`Analyse the repository`, `Prepare the change proposals for the crate`), never the stages. `--agent` is your tool's name; pass it to the first `status` of a resuming session too.
+5. `--plan` names the concrete steps the work begins with, in the user's terms (`Analyse the repository`, `Prepare the change proposals for the crate`), never the stages, which the controller adds. `--agent` is your tool's name; pass it to the first `status` of a resuming session too.
 
 ```sh
 python <script> status
@@ -91,7 +91,7 @@ python <script> finish
 - An increment is a build iteration.
 - `set-handoff` replaces one handoff field whole: `goal` takes one text; `done`, `next`, `openQuestions`, `decisions`, `ownDecisions`, and `files` take entries separated by ` | ` or newlines.
 - `add-note` appends to the branch notebook, kept by `an-dr-concept-lab-notebook`: kinds `hypothesis`, `result`, `dead-end`, `decision`, `correction`; `--number` names the hypothesis a result tests and is required for the entry a correction corrects; `--items` names evidence. Write entries at the handoff's checkpoints, a hypothesis before each verification run and its result after it, and a dead end whenever an approach is dropped. Nothing edits an entry; the notebook closes at `finish` and ends with the branch. Status shows the last three entries; a resuming session reads them with the handoff.
-- `advance` rejects a plan without an unfinished step, missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.
+- `advance` rejects unfinished planning steps before building, missing approvals or iterations, wrong branches, uncommitted iterations, and illegal transitions.
 - `return-to-build` resumes `BUILD` for the same iteration and drops its step approval.
 - `set-branch` reassigns the recorded work branch, base, or both, when they are wrong (status warns when they are equal) or the user names another target; each must exist locally or on `origin`, the two must differ, and a new base moves the base commit to their merge base. It runs from any branch.
 - Before changing iterations, read [references/increments.md](references/increments.md); before `switch-flow`, read [references/switch-flow.md](references/switch-flow.md).
@@ -102,6 +102,8 @@ The controller runs the `transparent-agent` skill's script on every command; nev
 
 - `next-step` as soon as a step is done, before the next begins; `set-step` when what happens in it changes and before anything longer than ten minutes.
 - `set-plan` when the steps that are left change: it replaces your unfinished steps and keeps finished ones; without `--items` it drops them while build iterations are left. During a build iteration, its steps go after the iterations.
+- The controller adds and completes the flow's mandatory steps: request, design, split, final approval, and handover, or in Vibe verification, final approval, and handover. Never name them yourself, and never treat the work as done while one is left.
+- Work that will come but is not decided yet is a step written `[TBD: <expected content in one sentence>]`, such as `[TBD: The fix, once the cause is known.]`; replace yours with `set-plan` before its work begins. The controller adds its own for the build iterations and for the changes the user may ask for.
 - Each build iteration is a step the controller adds, orders, and completes. Your steps before the first one must be done or dropped before building starts.
 - `present` in the reply that puts an approval or the open questions to the user, as its last command but `set-handoff` and `add-note`. Until then the work shows as working, and any other change to the state ends the wait.
 - A question goes through `add-question`.

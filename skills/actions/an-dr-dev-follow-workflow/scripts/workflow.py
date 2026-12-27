@@ -555,7 +555,7 @@ def plan_line(state: dict) -> str:
     plan = state.get("plan") or []
     step = work_plan.current(state)
     if step is None:
-        return "Current step: none, every planned step is done" if plan else "Current step: no plan"
+        return "Current step: none, the flow is finished"
     done = sum(1 for item in plan if item.get("state") == "done")
     line = f"Current step: {step['name']} ({done} of {len(plan)} done)"
     details = [step[field] for field in ("status", "text") if step.get(field)]
@@ -565,8 +565,6 @@ def plan_line(state: dict) -> str:
 def agent_hints(state: dict) -> list[str]:
     """What the agent must still do."""
     hints = []
-    if work_plan.current(state) is None:
-        hints.append("No step is planned: run set-plan --items '<step>' with the concrete work that is left.")
     if not state.get("presented") and progress_file.asked_of_user(state):
         hints.append("Run present in the reply that puts the approval or the open questions to the user, not before.")
     return hints
@@ -821,12 +819,7 @@ def command_present(args: argparse.Namespace, context: Context) -> None:
 
 
 def plan_problem(state: dict) -> str | None:
-    """The plan must say what happens now, and planning ends before building begins."""
-    if work_plan.current(state) is None:
-        return (
-            "The plan has no unfinished step, so nobody can see what happens next. "
-            "Name what is left with set-plan --items '<step>' before advancing."
-        )
+    """Planning ends before building begins."""
     left = work_plan.own_steps_left(state)
     starts_building = state.get("phase") == "BRANCH" or (state.get("phase") == "SPLIT" and state.get("featureBranch"))
     if starts_building and left:
@@ -1487,8 +1480,6 @@ def command_finish(args: argparse.Namespace, context: Context) -> None:
     if branch and base:
         run_git("config", f"branch.{branch}.an-dr-base", str(base))
     state["finishedAt"] = utc_now()
-    if work_plan.current(state) is not None:
-        work_plan.finish_current(state)
     add_history_entry(state, "finish", "Handed over; ready to merge.")
     save_state(context, state)
     show_status(state, "finished")
