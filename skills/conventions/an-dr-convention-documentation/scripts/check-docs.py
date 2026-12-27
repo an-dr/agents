@@ -16,7 +16,7 @@ ALLOWED = {
     "docs/developer-guide": {"index", "roadmap", "techdebt", "use-cases", "architecture", "design", "contributing"},
     "docs/developer-guide/architecture": {"index", "structure", "concepts", "runtime", "adr"},
 }
-MEDIA = ("docs/media/", "docs/README/")
+README_ATTACHMENTS = "docs/README/"
 NAME = re.compile(r"[a-z0-9]+(?:[-.][a-z0-9]+)*")
 ADR = re.compile(r"ADR-(?:[A-Z][A-Z0-9]*-)?\d{3,}-[a-z0-9-]+")
 ENDED = re.compile(r"^>? ?(?:superseded\b|(?:cancelled|rejected):)", re.IGNORECASE | re.MULTILINE)
@@ -33,7 +33,7 @@ HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$", re.MULTILI
 ANCHOR = re.compile(r"<[^>]*\b(?:id|name)=[\"']([^\"']+)")
 
 
-def documents(root: Path) -> list[str]:
+def files(root: Path) -> list[str]:
     result = subprocess.run(
         ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "docs"],
         capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
@@ -41,7 +41,7 @@ def documents(root: Path) -> list[str]:
     if result.returncode:
         raise ValueError(f"Not a git repository: {root}")
     # An index may still list a page that was just deleted or moved.
-    return sorted({path for path in result.stdout.split("\0") if path.endswith(".md") and (root / path).is_file()})
+    return sorted({path for path in result.stdout.split("\0") if path and (root / path).is_file()})
 
 
 def links(text: str) -> list[tuple[str, str]]:
@@ -113,6 +113,19 @@ def decision_state(page: str, text: str) -> list[tuple[str, str, str]]:
     return [("adr", page, "An ADR that no longer applies belongs in archived/.")] if ENDED.search(status) else []
 
 
+def misplaced_attachments(tracked: list[str]) -> list[tuple[str, str, str]]:
+    """Every file that is not a page sits in the folder named after its document."""
+    found = []
+    for file in tracked:
+        path = PurePosixPath(file)
+        # Dot files such as .nojekyll configure tools; no document shows them.
+        if path.suffix == ".md" or file.startswith(README_ATTACHMENTS) or any(part.startswith(".") for part in path.parts):
+            continue
+        if not any(f"{parent.as_posix()}.md" in tracked for parent in path.parents):
+            found.append(("attachment", file, "Attachments of <name>.md live in <name>/ beside it; those of the root README.md in docs/README/."))
+    return found
+
+
 def without_index(pages: list[str]) -> list[tuple[str, str, str]]:
     """The two guides and every folder of the developer guide except the ADRs are entered through an index."""
     needed = {"docs"}
@@ -125,10 +138,12 @@ def without_index(pages: list[str]) -> list[tuple[str, str, str]]:
 
 
 def findings(root: Path) -> list[tuple[str, str, str]]:
-    pages = [path for path in documents(root) if not path.startswith(MEDIA)]
+    tracked = files(root)
+    pages = [path for path in tracked if path.endswith(".md") and not path.startswith(README_ATTACHMENTS)]
+    found = misplaced_attachments(tracked)
     if not pages:
-        return []
-    found = without_index(pages) + misplaced(pages)
+        return found
+    found += without_index(pages) + misplaced(pages)
     listed: dict[str, set[str]] = {}
     for page in pages:
         text = (root / page).read_text(encoding="utf-8-sig", errors="replace")

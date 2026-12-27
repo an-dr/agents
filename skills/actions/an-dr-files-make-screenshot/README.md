@@ -26,7 +26,7 @@ flowchart LR
 
 ## What you get
 
-A kebab-case image in `docs/media/`, linked relatively with alt text that says what the reader sees, committed with the document that shows it.
+A kebab-case image in the folder of the document that shows it (`export.md` → `export/`, the root `README.md` → `docs/README/`), linked relatively with alt text that says what the reader sees, committed with that document.
 
 ## Related skills
 

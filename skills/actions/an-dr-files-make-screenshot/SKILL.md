@@ -6,19 +6,19 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.0.0"
   an-dr.type: action
-  an-dr.dependencies: an-dr-files-build-report
+  an-dr.dependencies: an-dr-convention-documentation an-dr-files-build-report
   an-dr.artifact.kind: check-screenshot
   an-dr.artifact.pin-latest: false
 ---
 
 # Screenshot
 
-Defers: scratch captures (only to check something) to a `check-screenshot` path with extension `png` from `an-dr-files-build-report`.
+Defers: the attachment folder of a document to `an-dr-convention-documentation`, scratch captures (only to check something) to a `check-screenshot` path with extension `png` from `an-dr-files-build-report`.
 
 ## Place the image
 
 - A screenshot is repository content, committed with the document that shows it.
-- Store in `docs/media/`, kebab-case name for what it shows (`main-window.png`); if the repository keeps images elsewhere, use that directory.
+- Store in the attachment folder of the document that shows it (`docs/user-guide/export.md` → `docs/user-guide/export/`, root `README.md` → `docs/README/`), kebab-case name for what it shows (`main-window.png`); if the repository keeps images elsewhere, use that directory.
 - Link relatively, with alt text saying what the reader sees, not "screenshot".
 
 ## Prepare the subject
@@ -33,8 +33,8 @@ Show realistic use, not an empty state or first-run dialog:
 ## Capture
 
 ```sh
-python <skill>/scripts/capture-screenshot.py --url <url> --out-file docs/media/<name>.png [--width 1280] [--height 720] [--full-page]
-python <skill>/scripts/capture-screenshot.py --window <process-or-title> --out-file docs/media/<name>.png [--method Screen|Print]
+python <skill>/scripts/capture-screenshot.py --url <url> --out-file <attachment-folder>/<name>.png [--width 1280] [--height 720] [--full-page]
+python <skill>/scripts/capture-screenshot.py --window <process-or-title> --out-file <attachment-folder>/<name>.png [--method Screen|Print]
 ```
 
 - `--url`: headless Chromium through Playwright; local dev servers work. Stops with the install command when Node.js or the Playwright browser is missing.

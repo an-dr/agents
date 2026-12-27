@@ -367,7 +367,7 @@ flowchart LR
     an-dr-files-build-report --> an-dr-convention-html-repo-style & an-dr-convention-html-report & an-dr-files-find-destination
     an-dr-files-find-destination --> an-dr-convention-artifact-layout
     an-dr-files-make-screengif --> an-dr-files-make-screenshot
-    an-dr-files-make-screenshot --> an-dr-files-build-report
+    an-dr-files-make-screenshot --> an-dr-convention-documentation & an-dr-files-build-report
     an-dr-general-collect-input --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
     an-dr-general-improve --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-concept-evidence-grounding
     an-dr-git-modify-history --> an-dr-convention-commit

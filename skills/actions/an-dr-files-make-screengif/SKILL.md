@@ -18,7 +18,7 @@ Defers: storage, naming, subject preparation, and personal data to `an-dr-files-
 - Record only on the user's request; a GIF costs megabytes in every clone and page load.
 - Default for visible output → screenshot from `an-dr-files-make-screenshot`.
 - Still image cannot show the point (interaction, animation, gameplay) → offer a GIF and wait for the request.
-- Output file: `docs/media/<name>.gif`, committed with the document that shows it.
+- Output file: `<name>.gif` in the attachment folder of the document that shows it, committed with that document.
 
 ## Plan the clip
 
@@ -29,8 +29,8 @@ Defers: storage, naming, subject preparation, and personal data to `an-dr-files-
 ## Record
 
 ```sh
-python <skill>/scripts/record-gif.py --window <title> --out-file docs/media/<name>.gif [--seconds 8] [--fps 12] [--width 800]
-python <skill>/scripts/record-gif.py --video <recording.mp4> --out-file docs/media/<name>.gif [--start 2] [--seconds 8] [--fps 12] [--width 800]
+python <skill>/scripts/record-gif.py --window <title> --out-file <attachment-folder>/<name>.gif [--seconds 8] [--fps 12] [--width 800]
+python <skill>/scripts/record-gif.py --video <recording.mp4> --out-file <attachment-folder>/<name>.gif [--start 2] [--seconds 8] [--fps 12] [--width 800]
 ```
 
 - `--window`: records one window on Windows by exact title through ffmpeg after a countdown, while you or the user perform the planned actions.

@@ -21,6 +21,7 @@ docs/
   user-guide/
     index.md
     <topic>.md              one feature or task
+    <topic>/                attachments of <topic>.md
     reference/<contract>.md command line, settings, file formats, protocols
     troubleshooting.md
   developer-guide/
@@ -43,17 +44,19 @@ docs/
     contributing/
       index.md
       <topic>.md
-  media/                    images the pages show
+  README/                   attachments of the root README.md
 ```
 
 - User: someone who uses the product, or writes a program that calls it. Developer: someone who changes the product itself.
 - A page has one audience. A fact both need lives with the audience that acts on it; the other guide links to it.
 - Names are fixed; pages are optional. A subject the project does not have gets no page, and no page is a placeholder.
 - The smallest set is `docs/index.md`. A project whose README says everything needs no `docs/`.
-- A page that outgrows its file becomes a folder of the same name with an `index.md` (`structure.md` → `structure/index.md`). `user-guide/` may group topics in folders.
+- A page that outgrows its file becomes a folder of the same name with an `index.md` (`structure.md` → `structure/index.md`). Its attachments move to `<name>/index/`. `user-guide/` may group topics in folders.
 - Every folder of `developer-guide/` that holds pages has an `index.md`, except `adr/` and `adr/archived/`, where the numbered file names are the list. The guide's own index links to those indexes instead of repeating their lists.
 - Every page is linked from an `index.md` in its folder or a folder above; a link to a folder without an `index.md` lists the pages directly in it.
-- File and folder names are lowercase kebab-case, except ADRs.
+- An attachment (an image or any other file that is not a page) lives in the folder named after its document, beside it: `<path>/<name>.md` keeps its attachments in `<path>/<name>/`, so `docs/index.md` uses `docs/index/`. The one exception is the root `README.md`, which uses `docs/README/`.
+- An attachment several documents show lives with one of them; the others link to it. It moves with its document.
+- File and folder names are lowercase kebab-case, except ADRs, their attachment folders, and `docs/README/`.
 - A page's title is its name for everything outside `docs/`: unique among the pages, and changed only together with each place that uses it. An entry with an ID (`ADR-NNN`, `UC-AREA-NN`, `BUG-NNN`) is named by the ID, which never changes.
 - A repository that arranged its documentation before adopting this convention keeps its arrangement until it is restructured as a whole; a new page sits beside the pages of its kind.
 
@@ -96,4 +99,4 @@ The content of each developer page is described in [references/developer-pages.m
 
 ## Check
 
-`scripts/check-docs.py [--path <repository>]` reads the Markdown files under `docs/` that Git does not ignore and reports: a missing `index.md`, a name or place outside the structure, a page no index links to, a relative link to a missing file or heading, a page without content, and an ADR that is partly superseded, is in the wrong folder for its state, or is archived without its successor or reason. One row per finding; exits `1` on any. A repository without `docs/` passes.
+`scripts/check-docs.py [--path <repository>]` reads the files under `docs/` that Git does not ignore and reports: a missing `index.md`, a name or place outside the structure, a page no index links to, a relative link to a missing file or heading, a page without content, an attachment outside its document's folder, and an ADR that is partly superseded, is in the wrong folder for its state, or is archived without its successor or reason. One row per finding; exits `1` on any. A repository without `docs/` passes.

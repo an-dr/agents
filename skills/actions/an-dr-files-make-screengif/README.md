@@ -25,7 +25,7 @@ flowchart LR
 
 ## What you get
 
-`docs/media/<name>.gif`, committed with the document that shows it, reported with its duration and size.
+`<name>.gif` in the folder of the document that shows it (`export.md` → `export/`, the root `README.md` → `docs/README/`), committed with that document, reported with its duration and size.
 
 ## Related skills
 

@@ -31,11 +31,13 @@ The names are fixed, so every repository answers the same question on the same p
 
 Pages are optional. A small tool may have a single `docs/index.md`, or only a README; an empty page is never created to fill the structure. Only the roadmap describes the future, so no plan is mistaken for a fact.
 
+An image or other attachment sits in a folder named after the document that shows it: `export.md` keeps its files in `export/` beside it. Only the root `README.md` differs, keeping its files in `docs/README/`.
+
 The documentation is enough when a newcomer, human or AI, understands the project from it without reverse-engineering the code.
 
 ## What you get
 
-Documentation a newcomer can navigate without help, and `check-docs.py`, which finds pages in the wrong place, pages nobody links to, broken links to files and headings, and ADRs whose folder does not match their state.
+Documentation a newcomer can navigate without help, and `check-docs.py`, which finds pages in the wrong place, pages nobody links to, broken links to files and headings, attachments outside their document's folder, and ADRs whose folder does not match their state.
 
 ## Related skills
 

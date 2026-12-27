@@ -14,7 +14,7 @@ GUIDE = "docs/developer-guide"
 CLEAN = {
     "docs/index.md": "# Docs\n\n[Use it](user-guide/index.md), [change it](developer-guide/).\n",
     "docs/user-guide/index.md": "# User guide\n\n- [Export](export.md)\n- [Command line](reference/command-line.md)\n",
-    "docs/user-guide/export.md": "# Export\n\nSee [the options](reference/command-line.md#the---format-option).\n\n![Window](../media/a%20b.png)\n",
+    "docs/user-guide/export.md": "# Export\n\nSee [the options](reference/command-line.md#the---format-option).\n\n![Window](export/a%20b.png)\n",
     "docs/user-guide/reference/command-line.md": "# Command line\n\n[Below](#the---format-option), [twice](#exit-codes-1)\n\n## The `--format` option\n\n## Exit codes\n\n## Exit codes\n",
     f"{GUIDE}/index.md": "# Developer guide\n\n[Architecture](architecture/index.md), "
     "[roadmap][r], [use cases](use-cases/)\n\n[r]: roadmap.md\n",
@@ -27,7 +27,10 @@ CLEAN = {
     f"{GUIDE}/architecture/runtime/start.md": "# Start\n\nText.\n",
     f"{GUIDE}/architecture/adr/ADR-001-use-git.md": "# ADR-001: Use Git\n\nText.\n",
     f"{GUIDE}/architecture/adr/archived/ADR-VSC-002-use-svn.md": "# ADR-VSC-002: Use SVN\n\nSuperseded by [ADR-001](../ADR-001-use-git.md).\n\n## Problem\n\nText.\n",
-    "docs/media/a b.png": "x",
+    "docs/user-guide/export/a b.png": "x",
+    "docs/index/logo.svg": "x",
+    "docs/README/window.png": "x",
+    "docs/.nojekyll": "",
 }
 
 
@@ -83,6 +86,15 @@ class DocumentationTests(unittest.TestCase):
              f"{GUIDE}/design/save.md": "# Save\n\nText.\n", f"{GUIDE}/contributing/ci.md": "# CI\n\nText.\n"},
             f"| index | `{GUIDE}/design/index.md`", f"| index | `{GUIDE}/contributing/index.md`",
         )
+
+    def test_attachments_live_with_their_document(self) -> None:
+        for misplaced in ("docs/media/a.png", "docs/a.png", "docs/user-guide/a.png", "docs/user-guide/gone/a.png"):
+            with self.subTest(misplaced=misplaced):
+                self.assert_findings({misplaced: "x"}, f"| attachment | `{misplaced}`")
+        self.assertEqual(self.check({"README.md": "# X\n", "docs/README/a.png": "x"}).returncode, 0)
+        self.assertIn("| attachment | `docs/media/a.png`", self.check({"README.md": "# X\n", "docs/media/a.png": "x"}).stdout)
+        nested = self.check({**CLEAN, "docs/user-guide/export/steps/1.png": "x"})
+        self.assertEqual(nested.returncode, 0, nested.stdout + nested.stderr)
 
     def test_a_topic_group_needs_no_index(self) -> None:
         result = self.check({
