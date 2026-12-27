@@ -18,6 +18,7 @@ Defers: the message format and its checker to `an-dr-convention-commit`.
 | Situation                                              | Section                               |
 | ------------------------------------------------------ | ------------------------------------- |
 | Work is ready to commit                                | Regroup unpushed commits, then Commit |
+| Commits must name the request they belong to           | Add a reference                       |
 | About to push, or to hand a branch to integration      | Regroup unpushed commits              |
 | Commits on an unpushed branch break the message format | Rewrite messages                      |
 | One message to check                                   | Check an existing message             |
@@ -54,9 +55,9 @@ python <skill>/scripts/new-commit.py \
 ```
 
 - `--problem` is prose; the script puts each paragraph on one line. Trailing arguments are Changes entries and each `--trade-off` is one Trade-offs entry: one quoted string each, without the `- ` marker. All are optional.
-- The script assembles the subject and the labelled sections, appends `--footer` lines after a blank line, and commits only when the checker passes; otherwise it prints violations and commits nothing.
+- The script assembles the subject and the labelled sections, appends the lines of `--footer` after a blank line, and commits only when the checker passes; otherwise it prints violations and commits nothing.
 - On a work branch, push after every commit (`git push -u origin HEAD` the first time); never push the base branch from here.
-- `--breaking` adds `!` and requires a `BREAKING CHANGE:` footer; `--dry-run` prints the message; `--amend` rewrites the tip.
+- `--breaking` adds `!` and requires a `BREAKING-CHANGE:` footer; `--dry-run` prints the message; `--amend` rewrites the tip.
 
 ## Rewrite messages
 
@@ -80,6 +81,14 @@ python <skill>/scripts/rewrite-messages.py --message-directory <directory> --com
 Validates every replacement before writing any commit, so a violation aborts with history untouched. Records a backup ref under `refs/backup/an-dr-git-modify-history/`, preserves author and committer identity and dates, and aborts when the rewritten tip's tree differs from the old one.
 
 4. Re-run step 1; it must report zero commits needing rewriting.
+
+## Add a reference
+
+```sh
+python <skill>/scripts/add-reference.py --reference '#44' --range <base> --commit-message-skill <an-dr-convention-commit>
+```
+
+Puts the reference first in the `Refs:` footer of every commit after the merge base with `<base>`, through `rewrite-messages.py` and its checks. Commits that already lead with it are left alone; when all do, nothing changes. A commit that breaks the format stops it: rewrite that message first. Skip it where the host's own message style applies.
 
 ## Strip tmp files
 

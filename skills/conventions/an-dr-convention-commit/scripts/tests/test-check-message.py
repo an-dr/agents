@@ -55,16 +55,9 @@ class CommitMessageTests(unittest.TestCase):
         violations = RULES["commit_message_violations"]("feature: add the export")
         self.assertIn("Type 'feature' is not one of:", violations[0].detail)
 
-    def test_long_prefix_warns(self) -> None:
-        self.assertEqual(rules_of("fix(core): fit the toolbar"), [])
-        violations = RULES["commit_message_violations"]("feat(core-ui-graph-view): fit the toolbar")
-        prefix = [violation for violation in violations if violation.rule == "subject.prefix"]
-        self.assertEqual([violation.severity for violation in prefix], ["warning"])
-
-    def test_squash_suffix_counts_toward_the_limit(self) -> None:
-        subject = "feat(webview): split commit form, separate fetch/pull, fewer Git locks"
-        self.assertEqual(rules_of(subject), [])
-        self.assertIn("subject.length", rules_of(subject + " (#6)"))
+    def test_subject_length(self) -> None:
+        self.assertEqual(rules_of("feat: " + "x" * 66), [])
+        self.assertEqual(rules_of("feat: " + "x" * 67), ["subject.length"])
 
     def test_do_not_merge_subject(self) -> None:
         self.assertEqual(rules_of("DO-NOT-MERGE: record the handover state"), [])
@@ -116,8 +109,24 @@ class CommitMessageTests(unittest.TestCase):
         self.assertEqual(rules_of(base + "Trade-off:\nSlower."), ["body.label"])
 
     def test_footers_follow_the_sections(self) -> None:
-        message = VALID + "\nBREAKING CHANGE: the flag is gone\n"
+        message = VALID + "\nBREAKING-CHANGE: the flag is gone\nCloses: #31\nCloses: #32\nRefs: #44, ABC-123\n"
         self.assertEqual(rules_of(message), [])
+        self.assertEqual(rules_of("fix: stop the crash\n\nRefs: !123, https://example.com/7"), [])
+        self.assertEqual(rules_of("fix: stop the crash\n\nReviewed-by: Some One\nRefs: #44"), [])
+
+    def test_footer_rules(self) -> None:
+        for footers, rule in (
+            ("BREAKING CHANGE: the flag is gone", "footer.breaking"),
+            ("Refs: #44\nCloses: #31", "footer.order"),
+            ("Refs: #44\nRefs: #31", "footer.refs"),
+            ("Closes: #31, #32", "footer.closes"),
+            ("Refs: #44 #31", "footer.reference"),
+            ("Refs: #44,", "footer.reference"),
+        ):
+            with self.subTest(footers=footers):
+                self.assertEqual(rules_of("fix: stop the crash\n\n" + footers), [rule])
+        violation = RULES["commit_message_violations"]("fix: stop it\n\nCloses: #31\nRefs: a b")[0]
+        self.assertEqual(violation.line, 4)
 
     def test_ai_attribution_is_rejected(self) -> None:
         trailer = "feat: add the export\n\nProblem:\nIt was missing.\n\nCo-Authored-By: A Tool <tool@example.com>"

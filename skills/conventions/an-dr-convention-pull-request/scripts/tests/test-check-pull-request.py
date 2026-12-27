@@ -12,7 +12,6 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[1] / "check-pull-request.py"
 MODULE = runpy.run_path(str(SCRIPT))
 CHECK = MODULE["check"]
-WARNINGS = MODULE["warnings"]
 TITLE = "fix(parser): accept empty input files"
 BODY = """## Problem
 
@@ -64,11 +63,6 @@ class PullRequestTests(unittest.TestCase):
         self.assertTrue(any("limit is 64" in problem for problem in CHECK(title, BODY)))
         self.assertEqual(CHECK(title, BODY, 6), [])
         self.assertTrue(any("(#123)" in problem for problem in CHECK(title + "xx", BODY, 123)))
-
-    def test_prefix_warning(self) -> None:
-        self.assertEqual(WARNINGS(TITLE), [])
-        self.assertTrue(WARNINGS("feat(core-ui-graph-view): fit the toolbar"))
-        self.assertEqual(CHECK("feat(core-ui-graph-view): fit the toolbar", BODY), [])
 
     def test_cli(self) -> None:
         ok = subprocess.run([sys.executable, str(SCRIPT), "--title", TITLE, "--body", BODY], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)

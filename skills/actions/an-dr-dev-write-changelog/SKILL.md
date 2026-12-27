@@ -23,7 +23,7 @@ Defers: the format, what is left out, and the checker to `an-dr-convention-commo
 ## Write
 
 - Drop what the convention leaves out; fold commits that make one user-visible change into one entry with each commit as a reference.
-- Write each entry from what a user notices, in the convention's group and order; a breaking commit (`!` or `BREAKING CHANGE:`) becomes a `**Breaking:**` entry.
+- Write each entry from what a user notices, in the convention's group and order; a breaking commit (`!`, `BREAKING-CHANGE:`, or `BREAKING CHANGE:`) becomes a `**Breaking:**` entry.
 - Take the commit link base from the `origin` remote; no remote → ask for it.
 
 | Occasion                  | Target                                                                                                                      |

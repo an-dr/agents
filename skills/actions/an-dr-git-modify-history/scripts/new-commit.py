@@ -77,8 +77,8 @@ def compose_message(
     for line in (footer or "").replace("\r\n", "\n").split("\n"):
         if line.strip():
             footers.append(line)
-    if breaking and not any(re.match(r"^BREAKING CHANGE: ", line) for line in footers):
-        raise GitError('A breaking change needs a --footer "BREAKING CHANGE: <consequence>".')
+    if breaking and not any(re.match(r"^BREAKING-CHANGE: ", line) for line in footers):
+        raise GitError('A breaking change needs a --footer "BREAKING-CHANGE: <consequence>".')
     if footers:
         parts.append("")
         parts.extend(line.strip() for line in footers)

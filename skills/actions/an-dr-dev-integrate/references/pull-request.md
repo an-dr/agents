@@ -40,15 +40,17 @@ When the user says to address the comments:
 
 Only on the user's explicit request to integrate:
 
-1. Run steps 1 and 3 of the skill (verify handover finished and branch is clean, then fetch and rebase); if the history is still a work log, regroup once as in [regroup.md](regroup.md). Push with `--force-with-lease` if history changed, and mark a request that is still a draft ready.
-2. Wait for checks to pass on the pushed commit; a failing check goes back to the user, never merged around.
-3. Merge with the repository's own merge method:
-   - GitLab: `glab mr merge --remove-source-branch` applies the project's configured method.
-   - GitHub has no single default: read `gh repo view --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed`. Exactly one allowed → use it, unless it is squash and step 4 refuses it. Several → ask the user which of the allowed methods, leaving out squash when step 4 refuses it, as one `an-dr-ai-use-user-interface` question. Then `gh pr merge --<method> --delete-branch`.
-4. A squash writes one new commit, so it must be a commit a person can review under `an-dr-convention-commit`. Before choosing or offering it, run `python <skill>/scripts/check-squash-size.py [--base-branch <name>]`; on failure, do not squash: use the repository's rebase or merge method when it allows one, otherwise tell the user the branch must be regrouped into reviewable commits first.
-5. The platform's default squash message is the title plus the branch's commit messages pasted together. Never accept it:
-   - Compose the message with `an-dr-git-modify-history` for the whole change: the subject is the request title with the ` (#N)` suffix, the body follows `an-dr-convention-commit`.
+1. Run steps 1 and 3 of the skill (verify handover finished and branch is clean, then fetch and rebase); if the history is still a work log, regroup once as in [regroup.md](regroup.md).
+2. Settle the merge method, which is the repository's own:
+   - GitLab: the project's `merge_method` (`glab api projects/:id`), where `ff` adds no merge commit.
+   - GitHub has no single default: read `gh repo view --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed`. Exactly one allowed → use it, unless it is squash and step 3 refuses it. Several → ask the user which of the allowed methods, leaving out squash when step 3 refuses it, as one `an-dr-ai-use-user-interface` question.
+3. A squash writes one new commit, so it must be a commit a person can review under `an-dr-convention-commit`. Before choosing or offering it, run `python <skill>/scripts/check-squash-size.py [--base-branch <name>]`; on failure, do not squash: use the repository's rebase or merge method when it allows one, otherwise tell the user the branch must be regrouped into reviewable commits first.
+4. The commits land without a merge commit (GitHub's rebase, GitLab's `ff` without a squash) → nothing else in the history names the request, so put it into each: `python <an-dr-git-modify-history>/scripts/add-reference.py --reference '<#N or !N>' --range <base> --commit-message-skill <an-dr-convention-commit>`.
+5. Push with `--force-with-lease` if history changed, and mark a request that is still a draft ready. Wait for checks to pass on the pushed commit; a failing check goes back to the user, never merged around.
+6. Merge: `glab mr merge --remove-source-branch`, or `gh pr merge --<method> --delete-branch`.
+7. For a squash, the platform's default message is the title plus the branch's commit messages pasted together. Never accept it:
+   - Compose the message with `an-dr-git-modify-history` for the whole change: the subject is the request title without a number, the body follows `an-dr-convention-commit`, and `Refs:` leads with the request.
    - Validate it with that skill's `check-message.py --path <file>` until it passes.
-   - Pass it explicitly: `gh pr merge --squash --subject '<subject> (#N)' --body-file <body> --delete-branch`, or `glab mr merge --squash --squash-commit-message "$(cat <file>)"`.
+   - Pass it explicitly: `gh pr merge --squash --subject '<subject>' --body-file <body> --delete-branch`, or `glab mr merge --squash --squash-commit-message "$(cat <file>)" --remove-source-branch`.
    - After the merge, fetch the base and run `check-message.py --commit <merged sha>`; report a failure, never rewrite the base to fix it.
-6. Fast-forward the local base to the merged result and delete the local branch.
+8. Fast-forward the local base to the merged result and delete the local branch.

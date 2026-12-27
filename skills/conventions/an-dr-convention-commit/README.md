@@ -23,13 +23,14 @@ Changes:
 - install: link each skill folder to the clone
 - docs: tell users to re-run the installer once
 
-BREAKING CHANGE: re-run the installer after upgrading
+BREAKING-CHANGE: re-run the installer after upgrading
+Refs: #44
 ```
 
 - **Subject:** a type from a fixed list, a scope from the host's `AGENTS.md` scope list, an imperative lowercase summary, at most 72 characters; `!` marks a breaking change.
 - **Body:** omitted when the subject says it all. Each section appears only when it adds something: `Problem:` gives a reason that cannot be guessed, `Changes:` lists the parts when there are two or more, and `Trade-offs:` lists what the change costs.
 - **No Markdown** apart from the `- ` marker under Changes and Trade-offs, because `git log` shows it literally. Labels are plain text: git drops `#` lines as comments.
-- **Footers** in the last paragraph; `BREAKING CHANGE:` is required with `!`.
+- **Footers** in the last paragraph, as git trailers: `BREAKING-CHANGE:` is required with `!`, `Closes:` names an issue the commit finishes, and `Refs:` names the pull or merge request first, then anything related. Numbers stay out of the subject, which has little room for them.
 - **Attribution:** the person who ran the commit is its author. No AI co-author trailer, "generated with" line, or tool address — the checker rejects them.
 
 ## What you get

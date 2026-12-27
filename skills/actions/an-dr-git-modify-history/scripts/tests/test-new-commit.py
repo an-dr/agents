@@ -15,8 +15,8 @@ compose = NEW_COMMIT["compose_message"]
 
 class ComposeMessageTests(unittest.TestCase):
     def test_subject_carries_scope_and_breaking_mark(self) -> None:
-        message = compose("fix", "ci", "cap cargo features", "BREAKING CHANGE: the flag is gone", True, [])
-        self.assertEqual(message, "fix(ci)!: cap cargo features\n\nBREAKING CHANGE: the flag is gone\n")
+        message = compose("fix", "ci", "cap cargo features", "BREAKING-CHANGE: the flag is gone", True, [])
+        self.assertEqual(message, "fix(ci)!: cap cargo features\n\nBREAKING-CHANGE: the flag is gone\n")
         self.assertEqual(compose("docs", "", "say less", None, False, []), "docs: say less\n")
 
     def test_entries_become_changes_under_the_problem(self) -> None:
@@ -42,8 +42,8 @@ class ComposeMessageTests(unittest.TestCase):
     def test_breaking_change_requires_its_footer(self) -> None:
         with self.assertRaises(GIT_ERROR):
             compose("feat", None, "drop a flag", "Refs: #12", True, [])
-        message = compose("feat", None, "drop a flag", "BREAKING CHANGE: the flag is gone", True, [])
-        self.assertTrue(message.endswith("\n\nBREAKING CHANGE: the flag is gone\n"))
+        message = compose("feat", None, "drop a flag", "BREAKING-CHANGE: the flag is gone", True, [])
+        self.assertTrue(message.endswith("\n\nBREAKING-CHANGE: the flag is gone\n"))
 
 
 if __name__ == "__main__":

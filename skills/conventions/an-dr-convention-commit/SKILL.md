@@ -62,18 +62,19 @@ Changes:
 Trade-offs:
 - what is given up, or now harder, slower, or riskier
 
-BREAKING CHANGE: what breaks
+BREAKING-CHANGE: what breaks
+Closes: #31
+Refs: #44, ABC-123
 ```
 
 ## Subject
 
 - `type(scope)!: summary`; `!` marks a breaking change.
 - Type: `feat`, `fix`, `docs`, `refactor`, `test`, `style`, `chore`, `build`, `ci`, `perf`, `revert`, nothing else. Two types means two commits.
-- `DO-NOT-MERGE: summary`, without scope or `!`, marks a temporary checkpoint commit during work (such as workflow state) that handover removes before the branch is ready to merge; integration refuses any branch that still carries one.
-- Scope required when the change is confined to one component, omitted when genuinely cross-cutting.
+- `DO-NOT-MERGE: summary`, without scope or `!`, marks a temporary commit that must not be integrated when the work is done.
+- Scope: a short noun, one word where possible; required when the change is confined to one component, omitted when genuinely cross-cutting.
 - Only scopes listed under `## Commit scopes` in the host's root `AGENTS.md`; a new scope is added to that list first, never per commit.
-- Imperative mood, lowercase first word, no trailing period, at most 72 characters including type, scope, and the ` (#N)` a squash merge appends: GitHub cuts a longer subject and moves the rest into the body.
-- The `type(scope)!: ` prefix stays within 20 characters so the summary keeps most of the line; a longer one takes a shorter scope, or none when the change is cross-cutting.
+- Imperative mood, lowercase first word, no trailing period, at most 72 characters including type and scope: GitHub cuts a longer subject and moves the rest into the body. Request and issue numbers go into the footers.
 - A `fix` subject may state the symptom when the bug is the point: `fix(webview): dragging a row selects the text under it`.
 
 ## Body
@@ -103,8 +104,17 @@ The subject alone is the default: a removed duplication or a feature whose use i
 
 ## Footers
 
-- The last paragraph, after a blank line, as git trailers are found.
-- `BREAKING CHANGE: <consequence>` whenever the subject carries `!`.
+The last paragraph, after a blank line, one `Key: value` per line, so that git reads them as trailers. In this order, each only when it applies:
+
+| Footer             | When                                            | Holds                                                                           |
+| ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| `BREAKING-CHANGE:` | whenever the subject carries `!`                | The consequence, on one line                                                    |
+| `Closes:`          | the commit finishes an issue                    | One issue; a line for each, since GitHub closes only the first of a list        |
+| `Refs:`            | the commit belongs to a request or related item | One line, separated by commas: the request first, then issues, stories, commits |
+
+- The request is the pull request, merge request, or whatever the platform calls it. Every reference is written as its platform links it: `#44` on GitHub, `!123` on GitLab, `ABC-123` in a tracker, a full link when there is no short form.
+- `BREAKING-CHANGE` is the synonym Conventional Commits allows for `BREAKING CHANGE`; git reads only the hyphenated key as a trailer.
+- `git log --format='%h %s  %(trailers:key=Refs,valueonly,separator=%x2C)'` shows the references next to the subjects.
 
 ## Attribution
 
@@ -155,5 +165,7 @@ Trade-offs:
 - every caller has to change at once
 - an unknown git exit code is reported as a network error
 
-BREAKING CHANGE: remoteOperation returns Result instead of bool
+BREAKING-CHANGE: remoteOperation returns Result instead of bool
+Closes: #31
+Refs: #44
 ```

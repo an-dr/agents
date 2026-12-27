@@ -42,11 +42,11 @@ COMMIT_TYPES = (
     "revert",
 )
 SUBJECT_MAX_LENGTH = 72
-# 'type(scope)!: ' beyond this leaves the summary too little of the subject.
-PREFIX_MAX_LENGTH = 20
 ENTRY_TARGET_LENGTH = 72
 ENTRY_MAX_COUNT = 5
 ENTRY_MIN_COUNT = 2
+# Footer keys in their only order; other trailers may stand anywhere among them.
+FOOTER_ORDER = ("BREAKING-CHANGE", "Closes", "Refs")
 # Body sections in their only order; each label stands alone on its line.
 SECTIONS = ("Problem", "Changes", "Trade-offs")
 LIST_SECTIONS = ("Changes", "Trade-offs")
@@ -147,16 +147,6 @@ def subject_violations(subject: str, allowed_scope: tuple[str, ...] | list[str] 
                 )
             if summary.endswith("."):
                 found.append(Violation("error", "subject.period", "The subject ends with a period; drop it."))
-        prefix = subject[: len(subject) - len(summary)]
-        if commit_type != DO_NOT_MERGE and len(prefix) > PREFIX_MAX_LENGTH:
-            found.append(
-                Violation(
-                    "warning",
-                    "subject.prefix",
-                    f"The prefix '{prefix.strip()}' takes {len(prefix)} of {SUBJECT_MAX_LENGTH} characters; "
-                    f"keep it within {PREFIX_MAX_LENGTH} with a shorter scope, or omit the scope if cross-cutting.",
-                )
-            )
     if len(subject) > SUBJECT_MAX_LENGTH:
         found.append(
             Violation(
@@ -306,6 +296,37 @@ def section_violations(body_lines: list[str], first_line: int) -> list[Violation
     return found
 
 
+def footer_violations(footers: list[str], first_line: int) -> list[Violation]:
+    """Validate the footers this format names; any other trailer passes."""
+    found = []
+    seen: list[str] = []
+    for line, text in enumerate(footers, start=first_line):
+        key, _, value = text.partition(":")
+        if key == "BREAKING CHANGE":
+            found.append(
+                Violation("error", "footer.breaking", "Write 'BREAKING-CHANGE:'; git reads no key with a space.", line)
+            )
+            key = "BREAKING-CHANGE"
+        if key not in FOOTER_ORDER:
+            continue
+        if any(FOOTER_ORDER.index(other) > FOOTER_ORDER.index(key) for other in seen):
+            order = ", ".join(f"{name}:" for name in FOOTER_ORDER)
+            found.append(Violation("error", "footer.order", f"Footers come in the order {order}.", line))
+        if key == "Refs" and key in seen:
+            found.append(Violation("error", "footer.refs", "Refs: is one line; separate references by commas.", line))
+        seen.append(key)
+        references = [reference.strip() for reference in value.split(",")]
+        if key == "Closes" and len(references) > 1:
+            found.append(
+                Violation("error", "footer.closes", "Closes: takes one issue; write a line for each.", line)
+            )
+        if key != "BREAKING-CHANGE" and any(not item or " " in item for item in references):
+            found.append(
+                Violation("error", "footer.reference", f"{key}: holds references such as #44, !123, or ABC-123.", line)
+            )
+    return found
+
+
 def commit_message_violations(
     message: str, allowed_scope: tuple[str, ...] | list[str] = ()
 ) -> list[Violation]:
@@ -349,10 +370,11 @@ def commit_message_violations(
         if not rest[index].strip():
             blank_index = index
             break
-    if blank_index >= 0:
-        candidate = rest[blank_index + 1 :]
-        if candidate and all(FOOTER_PATTERN.search(line) for line in candidate):
-            body_lines = rest[:blank_index]
+    # Without a body the footers follow the subject directly.
+    candidate = rest[blank_index + 1 :]
+    if candidate and all(FOOTER_PATTERN.search(line) for line in candidate):
+        body_lines = rest[: max(blank_index, 0)]
+        found.extend(footer_violations(candidate, blank_index + 4))
 
     if not body_lines:
         return found
