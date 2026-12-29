@@ -74,10 +74,12 @@ class RootRunnerTests(unittest.TestCase):
                 stream.write("changed\n")
             result = run()
             self.assertEqual(result.returncode, 0, result.stdout)
-            self.assertIn("Affected suites: 3 of 4", result.stdout)
-            for name in ("example-one/", "example-dependent/", "example-checks/"):
+            self.assertIn("Affected suites: 2 of 4", result.stdout)
+            for name in ("example-one/", "example-checks/"):
                 self.assertIn(name, result.stdout)
-            self.assertNotIn("example-two/", result.stdout)
+            self.assertIn("Dependents left to CI: example-dependent.", result.stdout)
+            for name in ("example-dependent/", "example-two/"):
+                self.assertNotIn(name, result.stdout)
             self.assertIn("4 of 4 step(s) passed", run("--all").stdout)
 
 

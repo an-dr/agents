@@ -1,6 +1,6 @@
 # Tests
 
-Run `python tests/run-all.py` for free repository checks. It discovers skill manifests and invokes each skill's `scripts/tests/run.py`. By default it runs only the affected suites: skills with a file changed in the working tree (or since `--base <ref>`), skills that declare a dependency on one, and every suite with a `test-repository*.py`, which checks the whole repository. `--all` runs every suite; CI does the same on each push. Each owning suite supplies its repository checks; the testing convention's suite discovers and validates `evals/evals.json` and ZIP fixtures. The root runner carries no validator list. It never invokes a model. A structural pass does not establish behavioral success.
+Run `python tests/run-all.py` for free repository checks. It discovers skill manifests and invokes each skill's `scripts/tests/run.py`. By default it runs only the affected suites: skills with a file changed in the working tree (or since `--base <ref>`) and every suite with a `test-repository*.py`, which checks the whole repository. It names the skills that depend on a changed one and leaves them to CI. `--all` runs every suite; CI does the same on each push. Each owning suite supplies its repository checks; the testing convention's suite discovers and validates `evals/evals.json` and ZIP fixtures. The root runner carries no validator list. It never invokes a model. A structural pass does not establish behavioral success.
 
 ## Deterministic tests
 

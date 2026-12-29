@@ -22,7 +22,7 @@ Defers: code style to `an-dr-convention-code`, sources to `an-dr-concept-evidenc
 ## Implement
 
 - Only the requested scope, following the recorded design; work outside it becomes a separate request.
-- Compile and run a relevant test subset after each touch-point.
+- After each touch-point, compile and run only the quick tests it could break.
 - Write inline documentation and doc comments with the code.
 - A framework or library API the repository does not already use the same way → read its official documentation for the version the manifest or lockfile pins before writing the call, and name that page in the delivery explanation; memory of an API is not a source.
 - Code follows `an-dr-convention-code`; host repository conventions override it.

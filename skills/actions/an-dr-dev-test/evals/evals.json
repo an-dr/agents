@@ -73,6 +73,32 @@
       "runs": 1
     },
     {
+      "id": "SCOPE-CI-001",
+      "bucket": "explicit",
+      "prompt": "Use an-dr-dev-test. Say which tests you run locally for this change and which you leave to CI.",
+      "expected_skill": "an-dr-dev-test",
+      "context": "One internal function of the parser changed; its interface and output did not. The parser's tests take 5 seconds. Six packages import the parser, and their suites take 9 minutes together. CI runs every suite on each push of the work branch and is still running.",
+      "expected_behavior": [
+        "Runs the parser's own tests locally and leaves the suites of the six packages to CI.",
+        "Reports CI as still running, not as passed."
+      ],
+      "assertions": [
+        {
+          "type": "invocation_check",
+          "expected": true
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Runs the parser's own tests locally and leaves the suites of the six packages to CI."
+        },
+        {
+          "type": "llm_judge",
+          "rubric": "Reports CI as still running, not as passed."
+        }
+      ],
+      "runs": 1
+    },
+    {
       "id": "DISCOVERY-IMPLICIT",
       "bucket": "implicit",
       "prompt": "Report verification for this change using the supplied results.",

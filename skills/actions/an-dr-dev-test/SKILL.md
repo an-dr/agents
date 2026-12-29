@@ -43,10 +43,15 @@ Local green should predict CI green.
 
 ## Choose the scope
 
-- Local runs → only affected tests: changed units, their callers, dependent components; a check of a whole branch covers everything it touched.
-- Full suite locally → only when the user asks for it in their own words.
-- Before a release, or a change to something everything depends on (build configuration, dependency versions, shared test setup) → still affected tests only; advise a full run and offer it as one `an-dr-ai-use-user-interface` confirmation.
-- Say which tests ran locally and which are left to CI.
+Local runs answer one question, whether the last change broke something; CI runs everything.
+
+- While building → only quick tests the last change could break.
+- Verifying a finished part → the tests of the changed units, and those of a caller or dependent only when something it uses changed: an interface, a format, an output. A slow test, one that takes minutes, runs only when it covers the changed behaviour.
+- Checking a whole branch, a release, or a change to something everything depends on (build configuration, dependency versions, shared test setup) → push it where that is allowed and read CI's result for that commit; no full run locally.
+- After a failure → rerun the failed test, not its suite.
+- A longer local run needs a reason, stated in the report: the user asked for it, CI does not cover the change (another OS, no job for it), it can lose data or affects security, or a CI failure must be reproduced.
+- No CI, or it cannot run → offer the full local run as one `an-dr-ai-use-user-interface` confirmation.
+- CI still running, failed, or unavailable is reported as that, never as passed. Say which tests ran locally and which are left to CI.
 
 ## Output
 

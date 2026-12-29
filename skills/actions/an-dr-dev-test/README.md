@@ -12,15 +12,16 @@ For every change to executable code.
 flowchart TD
   C[Changed behaviour] --> K{Kind of change}
   K -- docs or comments only --> D[No suite; claims and links checked]
-  K -- code --> A[Affected tests: changed units, callers, dependents]
+  K -- code --> A[Tests the change could break]
   A --> B[Happy path, boundaries, failures, no-op safety]
   B --> F{Bug fix?}
   F -- yes --> R[Reproducing test first, kept as regression anchor]
-  X[Your explicit request] --> S[Full suite]
-  Y[Release or shared build or deps change] --> O[Full run advised and offered]
+  W[Whole branch, release, or shared change] --> S[Full suite on CI]
+  S -- no CI --> O[Full local run offered]
 ```
 
-- Local runs cover only the affected tests; the full suite runs locally only when you ask for it. Before a release or after a shared build or dependency change, the agent advises a full run and asks. A check of a whole branch covers everything it touched, and the report says which tests ran locally and which are left to CI.
+- Local runs cover only what the last change could break, so the work is not held up by long tests: quick tests while building, then the tests of the changed units, and those of their callers only when something they use changed. The full suite runs on CI, whose result the agent reads for a whole branch.
+- A longer local run needs a stated reason: you ask for it, CI does not cover the change, it can lose data or affects security, or a CI failure must be reproduced. Without CI, the agent offers the full local run. The report says which tests ran locally and which are left to CI.
 - The local run is checked against the CI configuration: same commands, flags, versions, and checks, narrowed to the affected tests. What cannot be reproduced locally is named as left to CI, and a divergence between local setup and CI is reported.
 - Critical behaviours are always tested: data loss, security, formats others rely on, timing, and failures. Coverage shows what no test runs; it is not a score to reach.
 - Assertions are never weakened, failing tests never skipped, and an unrelated green suite is never treated as evidence.

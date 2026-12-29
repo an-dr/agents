@@ -4,8 +4,8 @@
 
 ## Scope
 
-- Default: each changed skill, the skills that declare a dependency on one, and the repository-wide checks.
-- `--all`: every suite; CI runs it on each push. Locally only when the change touches `tests/` or the user asks.
+- Default: each changed skill and the repository-wide checks. It names the skills that depend on a changed one and leaves them to CI; run such a skill's own `scripts/tests/run.py` when something it uses changed.
+- `--all`: every suite; CI runs it on each push; read its result after the push. Locally only when the user asks.
 
 ## Repository-wide checks
 

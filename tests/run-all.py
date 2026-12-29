@@ -98,7 +98,7 @@ def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--all", "-All", action="store_true", help="Run every skill suite.")
+    parser.add_argument("--all", "-All", action="store_true", help="Run every skill suite, as CI does.")
     parser.add_argument("--base", "-Base", help="Include changes since this Git ref.")
     args = parser.parse_args()
 
@@ -115,8 +115,13 @@ def main() -> int:
             return 0
         else:
             changed_skills = {suite.skill for suite in suites if any(path.startswith(suite.folder) for path in changed)}
-            steps = [suite for suite in steps if suite.repository_check or suite.skill in changed_skills or bool(suite.dependencies & changed_skills)]
-            print(f"Affected suites: {len(steps)} of {len([suite for suite in suites if suite.has_scripts])} ({len(changed)} changed file(s)). Run with --all for every suite.\n")
+            total = len(steps)
+            chosen = [suite for suite in steps if suite.repository_check or suite.skill in changed_skills]
+            dependents = [suite.skill for suite in steps if suite not in chosen and suite.dependencies & changed_skills]
+            steps = chosen
+            print(f"Affected suites: {len(steps)} of {total} ({len(changed)} changed file(s)). Run with --all for every suite.\n")
+            if dependents:
+                print(f"Dependents left to CI: {', '.join(dependents)}. Run one's scripts/tests/run.py when something it uses changed.\n")
 
     results = [(suite, *run_suite(suite)) for suite in steps]
     for suite, code, output in results:
