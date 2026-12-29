@@ -139,6 +139,11 @@ def main() -> int:
         print("Nothing is staged. Stage the change first.", file=sys.stderr)
         return 1
 
+    allowed = Path(__file__).resolve().with_name("new-commit-is-allowed.py")
+    if subprocess.run([sys.executable, str(allowed)], check=False).returncode != 0:
+        print("Nothing was committed.", file=sys.stderr)
+        return 1
+
     descriptor, message_path = tempfile.mkstemp(prefix="commit-message-", suffix=".txt")
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as stream:

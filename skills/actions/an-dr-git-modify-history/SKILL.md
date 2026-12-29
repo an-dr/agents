@@ -41,7 +41,7 @@ Unpushed commits are `git log --oneline @{u}..HEAD`; without an upstream, the me
 ## Commit
 
 1. Review the staged diff; split it if it carries more than one concern.
-1. Read the last 30 subjects on the default branch. When they show a clear style other than the convention's, write the message in that style with `git commit`, keeping the convention's attribution rules, and skip the rest of this list.
+1. Read the last 30 subjects on the default branch. When they show a clear style other than the convention's, write the message in that style, keeping the convention's attribution rules, commit with `python <skill>/scripts/new-commit-is-allowed.py && git commit`, and skip the rest of this list.
 1. Delegate drafting to a subagent on a mid-tier model. For the spawn and its inputs, read [references/drafting.md](references/drafting.md).
 1. Check and record the returned draft in one call:
 
@@ -56,6 +56,7 @@ python <skill>/scripts/new-commit.py \
 
 - `--problem` is prose; the script puts each paragraph on one line. Trailing arguments are Changes entries and each `--trade-off` is one Trade-offs entry: one quoted string each, without the `- ` marker. All are optional.
 - The script assembles the subject and the labelled sections, appends the lines of `--footer` after a blank line, and commits only when the checker passes; otherwise it prints violations and commits nothing.
+- `new-commit-is-allowed.py`, which `new-commit.py` runs itself, refuses the commit while the work reported in `.transparent-agent/progress.json` was last updated more than 15 minutes ago. Report the real state as its output says, then commit again; never get past it with a plain `git commit`. Fixups and rebases of a regroup need no check.
 - On a work branch, push after every commit (`git push -u origin HEAD` the first time); never push the base branch from here.
 - `--breaking` adds `!` and requires a `BREAKING-CHANGE:` footer; `--dry-run` prints the message; `--amend` rewrites the tip.
 
