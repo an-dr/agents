@@ -13,7 +13,10 @@ EXCLUDED = {".git", ".tmp-ai-gen", "node_modules"}
 
 
 def visible(path: Path, root: Path) -> bool:
-    return not any(part in EXCLUDED for part in path.relative_to(root).parts)
+    """Whether the file is this repository's own: a submodule answers for its own files."""
+    if any(part in EXCLUDED for part in path.relative_to(root).parts):
+        return False
+    return not any((folder / ".git").exists() for folder in path.parents if root in folder.parents)
 
 
 def frontmatter_name(path: Path) -> str:

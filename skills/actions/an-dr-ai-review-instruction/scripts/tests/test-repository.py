@@ -25,6 +25,12 @@ class ReferenceTests(unittest.TestCase):
             findings, _ = check(root)
             self.assertEqual(len(findings), 1)
             self.assertEqual(findings[0][2], "reference.link")
+            nested = root / "external" / "other"
+            nested.mkdir(parents=True)
+            (nested / "README.md").write_text("See [missing](gone.md).\n", encoding="utf-8")
+            self.assertEqual(len(check(root)[0]), 2)
+            (nested / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+            self.assertEqual(len(check(root)[0]), 1, "A submodule's files were checked.")
 
 
 if __name__ == "__main__":
