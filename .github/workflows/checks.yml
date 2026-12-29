@@ -6,7 +6,12 @@ on:
 
 jobs:
   run-all:
-    runs-on: ubuntu-latest
+    strategy:
+      # A failure on one system says nothing about the other.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -14,4 +19,4 @@ jobs:
       - name: Install the Agent Skills reference validator
         run: pipx install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
       - name: Run every skill test and repository check
-        run: python3 scripts/test.py --all
+        run: python scripts/test.py --all
