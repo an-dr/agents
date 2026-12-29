@@ -47,7 +47,7 @@ class FlowTests(unittest.TestCase):
     def run_workflow(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(CONTROLLER), *arguments, "--wip-data-skill", str(WIP_DATA_SKILL),
-             "--transparent-agent-skill", str(TRANSPARENT_AGENT)],
+             "--transparent-agent-skill", str(TRANSPARENT_AGENT), "--agent", "Some Agent"],
             cwd=self.repo,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",

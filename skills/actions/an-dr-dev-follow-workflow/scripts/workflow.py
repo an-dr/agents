@@ -85,7 +85,7 @@ class Context:
     workflow_path: Path
     transparent_agent: Path
     command: str
-    agent: str | None
+    agent: str
 
 
 def run_git(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -1549,7 +1549,7 @@ def main() -> int:
     parser.add_argument("--flow", "-Flow", choices=FLOWS)
     parser.add_argument("--plan", nargs="+")
     parser.add_argument("--status")
-    parser.add_argument("--agent")
+    parser.add_argument("--agent", required=True, help="the name of the tool that runs")
     parser.add_argument("--goal", "-Goal")
     parser.add_argument("--constraints", "-Constraints")
     parser.add_argument("--done", "-Done", nargs="+")

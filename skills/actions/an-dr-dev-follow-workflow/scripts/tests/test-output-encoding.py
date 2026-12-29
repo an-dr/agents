@@ -34,7 +34,7 @@ class OutputEncodingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="encoding-") as folder:
             self.new_repository(folder)
             command = (sys.executable, str(SCRIPTS / "workflow.py"))
-            skills = ("--wip-data-skill", str(WIP), "--transparent-agent-skill", str(TRANSPARENT))
+            skills = ("--wip-data-skill", str(WIP), "--transparent-agent-skill", str(TRANSPARENT), "--agent", "Some Agent")
             self.run_in(folder, *command, "start", "--flow", "Vibe", "--goal", TEXT, "--plan", TEXT, *skills)
             output = self.run_in(folder, *command, "status", *skills)
             self.assertIn("| Vibe | active | \u2014 |", output)

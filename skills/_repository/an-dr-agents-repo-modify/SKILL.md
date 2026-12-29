@@ -49,7 +49,6 @@ python <an-dr-agents-repo-build-release>/scripts/check-main-staleness.py --root 
 Always report the modification with the `transparent-agent` skill, however small the change, with `--workspace <root>` on every command:
 
 - `start --no-section` once the user approves the intended change, before the first edit; `--no-section` keeps its section out of the policy file.
-- Finished progress already there makes `start` refuse. It is the user's data: name it in the question that approves the intended change, and use `start --replace` only when the user agrees to lose it; otherwise ask where to keep a copy first. Never replace unfinished work this way.
 - `wait` when the summary is presented, `update` after the answer, and `finish` after the push or when the change is dropped.
 
 ## Change it

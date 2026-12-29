@@ -23,7 +23,8 @@ EXTENSION_FILE = ".transparent-agent/progress.an-dr-agents.json"
 # How many of the latest notebook entries and steps are shown.
 TAIL = 8
 EXTENSION = "an-dr-agents"
-MIN_SPEC_VERSION = (1, 0, 0)
+# Before 1.0.0 of the standard, each second number may change any part of it.
+SPEC_VERSION = (0, 10)
 SPEC_VERSION_PATTERN = re.compile(r'spec-version:\s*"?(\d+)\.(\d+)\.(\d+)"?')
 
 # The parts of the common path around the build iterations, by stage.
@@ -104,7 +105,6 @@ def build_flow(state: dict) -> list[dict]:
     """The high-level workflow lifecycle stages for the `an-dr-agents` extension."""
     phase = state.get("phase")
     finished = bool(state.get("finishedAt"))
-    waiting = False if finished else bool(waiting_for(state))
     if state["flow"] == "Vibe":
         parts = [*VIBE_PARTS.values(), "Approval", "Handover"]
         if finished:
@@ -112,13 +112,10 @@ def build_flow(state: dict) -> list[dict]:
         approved = pending_approval(state, "Vibe") is None
         current = VIBE_PARTS.get(phase, "Handover" if approved else "Approval")
         position = parts.index(current)
-        steps = [
+        return [
             {"name": name, "state": "done" if index < position else "current" if index == position else "next"}
             for index, name in enumerate(parts)
         ]
-        if waiting:
-            steps[position]["status"] = "Waiting"
-        return steps
 
     parts = ["Request", "Design", "Plan", "Build", "Approval", "Handover"]
     if finished:
@@ -136,9 +133,7 @@ def build_flow(state: dict) -> list[dict]:
         {"name": name, "state": "done" if index < position else "current" if index == position else "next"}
         for index, name in enumerate(parts)
     ]
-    if waiting:
-        steps[position]["status"] = "Waiting"
-    elif phase in STEP_STATUS:
+    if phase in STEP_STATUS:
         steps[position]["status"] = STEP_STATUS[phase]
     return steps
 
@@ -210,13 +205,14 @@ def extension_items(state: dict) -> list[dict]:
 class Reporter:
     """The script of the transparent-agent skill, reached through its folder."""
 
-    def __init__(self, folder: Path, root: Path) -> None:
+    def __init__(self, folder: Path, root: Path, agent: str) -> None:
         self.script = folder / "scripts" / "transparent_agent.py"
         self.root = root
+        self.agent = agent
 
     def call(self, command: str, *arguments: str) -> None:
         result = subprocess.run(
-            [sys.executable, str(self.script), command, *arguments, "--workspace", str(self.root)],
+            [sys.executable, str(self.script), command, *arguments, "--agent", self.agent, "--workspace", str(self.root)],
             capture_output=True, encoding="utf-8", errors="replace", check=False,
         )
         if result.returncode != 0:
@@ -224,15 +220,17 @@ class Reporter:
 
 
 def read_own(path: Path) -> dict | None:
-    """The file this controller wrote earlier, or None when there is no file."""
+    """The running work this controller reported, or None; finished work is nobody's to continue."""
     if not path.exists():
         return None
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         progress = None
+    if isinstance(progress, dict) and progress.get("state") == "finished":
+        return None
     if not isinstance(progress, dict) or EXTENSION not in progress.get("extensions", []):
-        raise ProgressFileError(f"{FILE} describes other work and was left unchanged; delete it once that work is over.")
+        raise ProgressFileError(f"{FILE} describes other work and was left unchanged; finish that work first.")
     return progress
 
 
@@ -255,26 +253,15 @@ def decision_texts(decisions: list) -> list[str]:
     return [item["text"] if isinstance(item, dict) else item for item in decisions]
 
 
-def check_spec_version(skill: Path) -> tuple[int, int, int]:
-    """Verify the transparent-agent skill implements a compatible standard version (1.x >= 1.0.0)."""
+def check_spec_version(skill: Path) -> None:
+    """Refuse a transparent-agent skill of another version of the standard."""
     skill_md = skill / "SKILL.md"
-    expected = ".".join(str(part) for part in MIN_SPEC_VERSION)
-    if not skill_md.is_file():
+    match = SPEC_VERSION_PATTERN.search(skill_md.read_text(encoding="utf-8", errors="replace")) if skill_md.is_file() else None
+    if match is None or tuple(map(int, match.groups()))[:2] != SPEC_VERSION:
+        found = f"implements spec {'.'.join(match.groups())}" if match else "does not declare spec-version"
         raise ProgressFileError(
-            f"transparent-agent skill at '{skill}' has no SKILL.md (expected spec {MIN_SPEC_VERSION[0]}.x >= {expected}); update the skill."
+            f"transparent-agent skill at '{skill}' {found}, but this workflow requires {'.'.join(map(str, SPEC_VERSION))}.x; update the skill or workflow."
         )
-    match = SPEC_VERSION_PATTERN.search(skill_md.read_text(encoding="utf-8", errors="replace"))
-    if not match:
-        raise ProgressFileError(
-            f"transparent-agent skill at '{skill}' does not declare spec-version (expected {MIN_SPEC_VERSION[0]}.x >= {expected}); update the skill."
-        )
-    found = tuple(int(part) for part in match.groups())
-    if found[0] != MIN_SPEC_VERSION[0] or found < MIN_SPEC_VERSION:
-        found_text = ".".join(str(part) for part in found)
-        raise ProgressFileError(
-            f"transparent-agent skill at '{skill}' implements spec {found_text}, but this workflow requires {MIN_SPEC_VERSION[0]}.x (>= {expected}); update the skill or workflow."
-        )
-    return found
 
 
 def report_plan(reporter: Reporter, command: str, facts: list[str], new: dict) -> None:
@@ -298,30 +285,29 @@ def report_plan(reporter: Reporter, command: str, facts: list[str], new: dict) -
         reporter.call("update", "--next")
 
 
-def update(root: Path, state: dict | None, skill: Path, agent: str | None = None) -> None:
+def update(root: Path, state: dict | None, skill: Path, agent: str) -> None:
     """Report a running flow; end the report when none runs."""
     check_spec_version(skill)
-    reporter = Reporter(skill, root)
+    reporter = Reporter(skill, root, agent)
     if state is None or state.get("finishedAt"):
         try:
-            if read_own(root / FILE) is not None:
-                if state is not None:
-                    report_plan(reporter, "update", [], build_progress(state))
-                if state is not None and (root / EXTENSION_FILE).is_file():
-                    extend(reporter, state)
-                reporter.call("finish")
-                if state is None:
-                    reporter.call("clear")
+            if read_own(root / FILE) is None:
+                return
         except ProgressFileError:
-            pass
+            return  # no flow runs, so other work here is no problem
+        left = True
+        if state is not None:
+            new = build_progress(state)
+            report_plan(reporter, "update", [], new)
+            extend(reporter, state)
+            left = any(part["state"] != "done" for part in new.get("plan", []))
+        reporter.call("finish", *(["--unfinished"] if left else []))
         return
 
     if not (root / EXTENSION_FILE).is_file():
         return  # the state is in an older place until its next change, so no report could be told to be this flow's
     old = read_own(root / FILE)
     new = build_progress(state)
-    if old is not None and old.get("state") == "finished":
-        old = None  # finished work is kept on disk; a new flow starts afresh
     if reported_flow(root) not in (None, state["flow"]):
         old = None  # another flow's report, so this one starts afresh
     facts = ["--task", new["task"]]
@@ -332,13 +318,11 @@ def update(root: Path, state: dict | None, skill: Path, agent: str | None = None
         changed = changed or any(old.get(name) != new.get(name) for name in ("plan", "step"))
     if old is None:
         # Every flow's instructions already lead to its progress, and its clean-tree
-        # checks would trip over a changed AGENTS.md. Replacing is safe: the file
-        # is this flow's own, or there is none.
+        # checks would trip over a changed AGENTS.md. What is replaced is
+        # an earlier flow's own report, and it moves to the history.
         report_plan(reporter, "start", [*facts, "--no-section", "--replace"], new)
     elif new["state"] == "working" or changed:
         report_plan(reporter, "update", facts, new)
-    if agent and (old or {}).get("agent") != agent:
-        reporter.call("take-over", "--agent", agent)
     if decision_texts((old or {}).get("decisions", [])) != new.get("decisions", []):
         reporter.call("decide", "--replace", *new.get("decisions", []))
     extend(reporter, state)

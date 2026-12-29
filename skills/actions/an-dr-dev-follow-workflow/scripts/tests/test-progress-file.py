@@ -91,7 +91,7 @@ class FormatTests(unittest.TestCase):
         self.assertNotIn("status", progress_file.build_flow(state)[1])
         state["presented"] = True
         self.assertEqual(progress_file.build_progress(state)["waitingFor"], ["Which one?"])
-        self.assertEqual(progress_file.build_flow(state)[1]["status"], "Waiting")
+        self.assertNotIn("status", progress_file.build_flow(state)[1], "The extension repeats that the work waits.")
 
     def test_long_texts_stay_whole_on_one_line(self) -> None:
         state = flow_state(
@@ -169,10 +169,10 @@ class ControllerTests(unittest.TestCase):
     def git(self, *arguments: str) -> str:
         return subprocess.run(["git", *arguments], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
 
-    def run_workflow(self, *arguments: str, code: int = 0) -> str:
+    def run_workflow(self, *arguments: str, code: int = 0, agent: str = "Some Agent") -> str:
         result = subprocess.run(
             [sys.executable, str(CONTROLLER), *arguments, "--wip-data-skill", str(WIP_DATA_SKILL),
-             "--transparent-agent-skill", str(TRANSPARENT_AGENT)],
+             "--transparent-agent-skill", str(TRANSPARENT_AGENT), "--agent", agent],
             cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
         self.assertEqual(result.returncode, code, result.stdout + result.stderr)
@@ -194,7 +194,7 @@ class ControllerTests(unittest.TestCase):
         return [(part["name"], part["state"], part.get("status")) for part in self.progress()["plan"]]
 
     def test_the_controller_reports_the_plan_until_finish(self) -> None:
-        self.run_workflow("start", "--flow", "Vibe", "--goal", "Make X", "--plan", "Implement A", "- Test A", "--agent", "Some Agent")
+        self.run_workflow("start", "--flow", "Vibe", "--goal", "Make X", "--plan", "Implement A", "- Test A")
         self.assertEqual(self.progress()["agent"], "Some Agent")
         self.assertEqual((self.progress()["task"], self.progress()["state"]), ("Make X", "working"))
         ending = [
@@ -226,7 +226,7 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("next-step")
         self.run_workflow("next-step")
         self.assertEqual([name for name, state, _ in self.plan() if state == "current"], ["Request the final approval"])
-        self.run_workflow("status", "--agent", "Another Agent")
+        self.run_workflow("status", agent="Another Agent")
         self.assertEqual(self.progress()["agent"], "Another Agent")
         self.run_workflow("approve", "--gate", "result-approved", "--note", "fine")
         self.assertEqual([name for name, state, _ in self.plan() if state != "done"], ["Clean up and hand over the work"])
@@ -342,7 +342,7 @@ class ControllerTests(unittest.TestCase):
         self.run_workflow("status")
         after = self.progress()
         for progress in (before, after):
-            for name in ("updatedAt", "startedAt"):
+            for name in ("updatedAt", "startedAt", "stepSince"):
                 progress.pop(name)
             progress["decisions"] = progress_file.decision_texts(progress.get("decisions", []))
         self.assertEqual(after, before)
@@ -351,7 +351,7 @@ class ControllerTests(unittest.TestCase):
     def test_a_missing_skill_stops_with_how_to_install_it(self) -> None:
         result = subprocess.run(
             [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--plan", "Plan it", "--wip-data-skill", str(WIP_DATA_SKILL),
-             "--transparent-agent-skill", str(self.repo / "gone")],
+             "--transparent-agent-skill", str(self.repo / "gone"), "--agent", "Some Agent"],
             cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
         self.assertEqual(result.returncode, 1)
@@ -364,7 +364,8 @@ class ControllerTests(unittest.TestCase):
         kept.write_text('{"title": "Other", "keep": true}', encoding="utf-8")
         (self.repo / STATE_FILE).unlink()
         self.run_workflow("status", code=1)
-        self.assertFalse(self.file.exists())
+        self.assertEqual(self.progress()["state"], "finished", "The report was deleted without asking the user, or still runs.")
+        self.assertEqual(self.plan()[0][:2], ("Plan it", "next"), "Work that was given up shows as done.")
         self.assertTrue(kept.is_file(), "An extension its owner keeps was removed.")
 
     def test_a_running_flow_moves_its_state_from_the_old_place(self) -> None:
@@ -390,21 +391,47 @@ class ControllerTests(unittest.TestCase):
                 self.assertIn("describes other work", self.run_workflow("start", "--flow", "Spec", "--plan", "Plan it"))
                 self.assertEqual(self.file.read_text(encoding="utf-8"), text)
 
-    def test_spec_version_check_accepts_1x_and_warns_on_deviations(self) -> None:
+    def test_finished_work_of_others_moves_to_the_history(self) -> None:
+        self.official("start", "--no-section", "--agent", "Other", "--task", "Sort photos")
+        self.official("finish", "--agent", "Other")
+        self.assertEqual(self.run_workflow("start", "--flow", "Spec", "--goal", "Make X", "--plan", "Plan it"), "")
+        self.assertEqual(self.progress()["task"], "Make X")
+        self.assertIn("Sort photos", self.official("history"))
+
+    def test_finish_shows_the_steps_that_were_left(self) -> None:
+        self.run_workflow("start", "--flow", "Vibe", "--goal", "Make X", "--plan", "Implement A", "Test A")
+        self.git("switch", "-q", "-c", "feature/x")
+        for _ in range(3):
+            self.run_workflow("advance")
+        self.run_workflow("approve", "--gate", "result-approved", "--note", "fine")
+        self.assertEqual(self.run_workflow("finish"), "")
+        self.assertEqual(self.progress()["state"], "finished")
+        self.assertEqual([name for name, state, _ in self.plan() if state != "done"], ["Implement A", "Test A"])
+
+    def test_every_command_needs_the_name_of_the_agent(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(CONTROLLER), "status", "--wip-data-skill", str(WIP_DATA_SKILL), "--transparent-agent-skill", str(TRANSPARENT_AGENT)],
+            cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--agent", result.stderr)
+
+    def test_only_the_tested_version_of_the_standard_is_accepted(self) -> None:
         fake_root = Path(tempfile.mkdtemp(prefix="fake-ta-skill-"))
         self.addCleanup(shutil.rmtree, fake_root, ignore_errors=True)
         fake_skill = fake_root / "transparent-agent"
         (fake_skill / "scripts").mkdir(parents=True)
         (fake_skill / "scripts" / "transparent_agent.py").write_text("", encoding="utf-8")
 
-        for version in ("1.0.0", "1.3.2"):
+        for version in ("0.10.0", "0.10.3"):
             (fake_skill / "SKILL.md").write_text(f'---\nmetadata:\n  spec-version: "{version}"\n---\n', encoding="utf-8")
-            self.assertEqual(progress_file.check_spec_version(fake_skill), tuple(int(x) for x in version.split(".")))
+            progress_file.check_spec_version(fake_skill)
 
         for bad_md, expected in (
             ("---\nmetadata:\n  version: \"1.0.0\"\n---\n", "does not declare spec-version"),
             ("---\nmetadata:\n  spec-version: \"0.9.0\"\n---\n", "implements spec 0.9.0"),
-            ("---\nmetadata:\n  spec-version: \"2.0.0\"\n---\n", "implements spec 2.0.0"),
+            ("---\nmetadata:\n  spec-version: \"1.0.0\"\n---\n", "implements spec 1.0.0"),
+            ("---\nmetadata:\n  spec-version: \"0.11.0\"\n---\n", "implements spec 0.11.0"),
         ):
             with self.subTest(expected=expected):
                 (fake_skill / "SKILL.md").write_text(bad_md, encoding="utf-8")
@@ -415,7 +442,7 @@ class ControllerTests(unittest.TestCase):
         (fake_skill / "SKILL.md").write_text('---\nmetadata:\n  spec-version: "0.9.0"\n---\n', encoding="utf-8")
         result = subprocess.run(
             [sys.executable, str(CONTROLLER), "start", "--flow", "Vibe", "--plan", "Plan it", "--wip-data-skill", str(WIP_DATA_SKILL),
-             "--transparent-agent-skill", str(fake_skill)],
+             "--transparent-agent-skill", str(fake_skill), "--agent", "Some Agent"],
             cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
