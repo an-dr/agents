@@ -20,7 +20,7 @@ def run(script: str, *arguments: str) -> subprocess.CompletedProcess[str]:
 class ArtifactPathTests(unittest.TestCase):
     def test_paths_collisions_and_latest_copies(self) -> None:
         with tempfile.TemporaryDirectory(prefix="artifact-layout-") as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             command = ("json", "--kind", "code-review", "--stamp", "2026-11-01_14-32", "--repository-root", str(root))
             first = run("find-destination.py", *command)
             self.assertEqual(first.returncode, 0, first.stderr)
@@ -56,7 +56,7 @@ class ArtifactPathTests(unittest.TestCase):
 
     def test_internal_kind_goes_under_internal_and_has_no_latest(self) -> None:
         with tempfile.TemporaryDirectory(prefix="artifact-layout-") as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             result = run("find-destination.py", "questions.json", "--kind", "ui-session", "--internal", "--stamp", "2026-11-22_14-05", "--repository-root", str(root))
             self.assertEqual(result.returncode, 0, result.stderr)
             path = Path(result.stdout.strip())
@@ -67,7 +67,7 @@ class ArtifactPathTests(unittest.TestCase):
 
     def test_other_kind_takes_a_name_and_has_no_latest(self) -> None:
         with tempfile.TemporaryDirectory(prefix="artifact-layout-") as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             command = ("html", "--name", "plugin-comparison", "--repository-root", str(root))
             first = run("find-destination.py", *command, "--stamp", "2026-11-22_14-05")
             self.assertEqual(first.returncode, 0, first.stderr)

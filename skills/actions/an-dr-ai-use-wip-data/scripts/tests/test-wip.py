@@ -69,7 +69,7 @@ class WipTests(unittest.TestCase):
 
     def test_a_state_in_its_old_place_is_read_and_moved_by_the_next_write(self) -> None:
         with tempfile.TemporaryDirectory(prefix="wip-test-") as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()  # the script prints the full path, never a shortened one
             old = root / "tmp-agent-wip.json"
             old.write_text('{"schemaVersion": 1, "sections": {"workflow": {"flow": "Spec"}}}', encoding="utf-8")
 

@@ -97,8 +97,8 @@ def skill_parent_directories(agents_root: Path) -> list[Path]:
 
 def is_under_agents_clone(path: Path | str, agents_root: Path) -> bool:
     """Whether `path` points inside this clone's `skills/` or `external/` trees."""
-    roots = tuple(os.path.normcase(os.path.abspath(agents_root / name)) + os.sep for name in ("skills", "external"))
-    normalised = os.path.normcase(os.path.abspath(str(path)))
+    roots = tuple(os.path.normcase(os.path.realpath(agents_root / name)) + os.sep for name in ("skills", "external"))
+    normalised = os.path.normcase(os.path.realpath(str(path)))
     return any(normalised == root.rstrip("\\/") or normalised.startswith(root) for root in roots)
 
 
@@ -123,11 +123,11 @@ def link_target(path: Path) -> Path | None:
 
 
 def same_path(left: Path | str | None, right: Path | str | None) -> bool:
-    """Compare two paths for equality, ignoring case and trailing separators."""
+    """Whether two paths name one place, also through a link or a shortened Windows name such as RUNNER~1."""
     if not left or not right:
         return False
 
     def normalise(path: Path | str) -> str:
-        return os.path.normcase(os.path.abspath(str(path))).rstrip("\\/").casefold()
+        return os.path.normcase(os.path.realpath(str(path))).rstrip("\\/").casefold()
 
     return normalise(left) == normalise(right)

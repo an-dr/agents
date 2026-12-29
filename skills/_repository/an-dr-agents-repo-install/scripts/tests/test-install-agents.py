@@ -97,6 +97,24 @@ class InstallTests(unittest.TestCase):
         self.assertIn("instructions  current", second.stdout)
         self.assertIn("skills        current=2", second.stdout)
 
+    def test_a_clone_reached_by_another_name_is_the_same_clone(self) -> None:
+        alias = self.sandbox.root / "alias"
+        if os.name == "nt":
+            subprocess.run(["cmd.exe", "/c", "mklink", "/J", str(alias), str(self.sandbox.clone)], capture_output=True, check=True)
+            self.addCleanup(os.rmdir, alias)
+        else:
+            alias.symlink_to(self.sandbox.clone, target_is_directory=True)
+
+        def install() -> str:
+            result = self.sandbox.run(INSTALL, "--agents-root", str(alias), "--tools", "codex")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        install()
+        self.assertIn("skills        current=2", install())
+        shutil.rmtree(self.sandbox.clone / "skills" / "actions" / "demo-one")
+        self.assertIn("pruned        demo-one", install())
+
     def test_a_skill_from_another_repository_is_fetched_and_linked(self) -> None:
         def git(folder: Path, *arguments: str) -> None:
             identity = ("-c", "user.name=T", "-c", "user.email=t@example.invalid", "-c", "protocol.file.allow=always")
