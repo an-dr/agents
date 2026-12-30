@@ -15,9 +15,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-import progress_file
-import work_plan
-
 
 OWNER = "an-dr-dev-follow-workflow"
 COMMANDS = (
@@ -26,9 +23,6 @@ COMMANDS = (
     "advance",
     "return-to-build",
     "switch-flow",
-    "set-plan",
-    "next-step",
-    "set-step",
     "present",
     "approve",
     "add-increment",
@@ -48,6 +42,17 @@ COMMANDS = (
 )
 FLOWS = ("Vibe", "Spec", "Supervised")
 GATES = ("scope-approved", "design-approved", "plan-approved", "step-approved", "result-approved")
+# The stage in which the user gives each approval, and what it asks of them.
+APPROVALS = {
+    ("Supervised", "INTAKE"): ("scope-approved", "approve the scope"),
+    ("Spec", "DESIGN"): ("design-approved", "approve the design"),
+    ("Supervised", "DESIGN"): ("design-approved", "approve the design"),
+    ("Supervised", "SPLIT"): ("plan-approved", "approve the plan"),
+    ("Supervised", "VERIFY"): ("step-approved", "approve this build iteration"),
+    ("Spec", "SUMMARY"): ("result-approved", "approve the result"),
+    ("Supervised", "SUMMARY"): ("result-approved", "approve the result"),
+    ("Vibe", "HANDOVER"): ("result-approved", "approve the result"),
+}
 REQUIREMENT_FIELDS = ("goal", "constraints", "done", "outOfScope")
 HANDOFF_FIELDS = ("goal", "done", "next", "openQuestions", "decisions", "ownDecisions", "files")
 # Lab-notebook entry kinds (an-dr-concept-lab-notebook). The notebook only
@@ -83,9 +88,7 @@ class Context:
     wip: "Wip"
     root: Path
     workflow_path: Path
-    transparent_agent: Path
     command: str
-    agent: str
 
 
 def run_git(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -230,7 +233,6 @@ def move_legacy_state(wip: Wip, root: Path) -> None:
 def get_state(context: Context) -> dict:
     state = read_state(context.wip, context.root)
     if state is None:
-        update_views(context, None)
         raise WorkflowError(f"No active workflow exists in '{context.workflow_path}'.")
     # Retired flows resume under the flow that replaced them: Detailed became
     # Supervised unchanged, and Detailed Auto and Spec-driven became Spec.
@@ -267,7 +269,7 @@ def get_state(context: Context) -> dict:
     state.setdefault("handoff", {})
     state.setdefault("notebook", [])
     state.setdefault("finishedAt", None)
-    state.setdefault("plan", [])
+    state.pop("plan", None)
     state.setdefault("presented", False)
     state.setdefault("proposalReport", None)
     # A workflow that stopped in START has no request list and INTAKE will not
@@ -299,7 +301,6 @@ def get_state(context: Context) -> dict:
             approvals.append({**approval, "gate": "plan-approved"})
     state["approvals"] = [approval for approval in approvals if approval.get("gate") in GATES]
     assert_state(state)
-    work_plan.sync(state)
     return state
 
 
@@ -346,9 +347,6 @@ def assert_state(state: dict) -> None:
     assert_timestamp(state.get("updatedAt"), "updatedAt")
     if run_git("cat-file", "-e", f"{state.get('baseCommit')}^{{commit}}").returncode != 0:
         raise WorkflowError(f"Workflow base commit '{state.get('baseCommit')}' does not exist in this repository.")
-    malformed = work_plan.problem(state)
-    if malformed:
-        raise WorkflowError(malformed)
     # Vibe records stages, a handoff, and its result approval only; the increment,
     # branch and gate rules below belong to the gated flows.
     if flow == "Vibe":
@@ -459,24 +457,12 @@ def add_history_entry(state: dict, action: str, detail: str) -> None:
     state["history"] = [*(state.get("history") or []), {"at": utc_now(), "action": action, "detail": detail}]
 
 
-def update_views(context: Context, state: dict | None) -> None:
-    """The standard's files follow the state and are never its source."""
-    # The page an older controller rendered here would only go stale.
-    (context.root / "tmp-agent-progress.html").unlink(missing_ok=True)
-    try:
-        progress_file.update(context.root, state, context.transparent_agent, context.agent)
-    except (OSError, ValueError, progress_file.ProgressFileError) as error:
-        print(f"WARNING: Progress not reported: {error}", file=sys.stderr)
-
-
 def save_state(context: Context, state: dict) -> None:
     state["updatedAt"] = utc_now()
     if context.command not in KEEPS_WAITING:
         state["presented"] = False
     assert_state(state)
-    work_plan.sync(state)
     context.wip.set(repository_root(), state)
-    update_views(context, state)
 
 
 # Each gate is given in one phase only, which approve enforces, so a gate
@@ -551,21 +537,31 @@ def assert_increment_committed(state: dict) -> None:
         raise WorkflowError("The working tree must be clean before advancing from COMMIT.")
 
 
-def plan_line(state: dict) -> str:
-    plan = state.get("plan") or []
-    step = work_plan.current(state)
-    if step is None:
-        return "Current step: none, the flow is finished"
-    done = sum(1 for item in plan if item.get("state") == "done")
-    line = f"Current step: {step['name']} ({done} of {len(plan)} done)"
-    details = [step[field] for field in ("status", "text") if step.get(field)]
-    return f"{line} — {': '.join(details)}" if details else line
+def pending_approval(state: dict, flow: str) -> str | None:
+    """What the user must approve before the current stage ends, or None."""
+    gate, request = APPROVALS.get((flow, state.get("phase")), (None, None))
+    if gate is None:
+        return None
+    return None if has_approval(state, gate) else request
+
+
+def asked_of_user(state: dict) -> list[str]:
+    """What the user must settle in this stage: the open questions, else its approval."""
+    questions = [" ".join(str(item.get("text") or "").split()) for item in open_questions(state)]
+    questions = [text for text in questions if text]
+    approval = pending_approval(state, state["flow"])
+    return questions or ([approval.capitalize()] if approval else [])
+
+
+def waiting_for(state: dict) -> list[str]:
+    """The same, once the agent has put it to the user; until then it is still working."""
+    return asked_of_user(state) if state.get("presented") else []
 
 
 def agent_hints(state: dict) -> list[str]:
     """What the agent must still do."""
     hints = []
-    if not state.get("presented") and progress_file.asked_of_user(state):
+    if not state.get("presented") and asked_of_user(state):
         hints.append("Run present in the reply that puts the approval or the open questions to the user, not before.")
     return hints
 
@@ -668,8 +664,7 @@ def show_status(state: dict, status: str = "active") -> None:
         lines.append(f"Work branch: {state.get('featureBranch')}")
     lines.append(f"Goal: {goal}")
     if status != "finished":
-        lines.append(plan_line(state))
-        waiting = progress_file.waiting_for(state)
+        waiting = waiting_for(state)
         if waiting:
             lines.append(f"Waiting for the user: {'; '.join(waiting)}")
     lines.append(f"Updated: {state.get('updatedAt')}")
@@ -686,11 +681,6 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
     # that gathers it. Any that are known up front seed the state.
     if not args.flow:
         raise WorkflowError("-Flow is required when starting a workflow.")
-    if not args.plan:
-        raise WorkflowError(
-            "--plan is required when starting a workflow: name the concrete steps the work begins with, "
-            "such as --plan 'Analyse the repository' 'Prepare the change proposals'."
-        )
     if args.flow == "Vibe" and work_tree_changes():
         raise WorkflowError("Vibe starts from a clean working tree; commit or stash first.")
 
@@ -720,49 +710,19 @@ def command_start(args: argparse.Namespace, context: Context) -> None:
         "history": [],
         "handoff": {},
         "notebook": [],
-        "plan": [],
         "presented": False,
         "proposalReport": None,
         "finishedAt": None,
         "createdAt": now,
         "updatedAt": now,
     }
-    work_plan.replace(state, args.plan)
     add_history_entry(state, "start", f"Started {args.flow} workflow.")
     save_state(context, state)
     show_status(state)
 
 
 def command_status(args: argparse.Namespace, context: Context) -> None:
-    # Status opens every response, which keeps the progress file from looking
-    # stale while a stage runs, and rebuilds the view on another machine.
     state = get_state(context)
-    update_views(context, state)
-    show_status(state)
-
-
-# The plan is the concrete work, in the agent's words; the phases say only how
-# far the flow is. It lives in the state, so it travels with the branch.
-def command_set_plan(args: argparse.Namespace, context: Context) -> None:
-    state = get_state(context)
-    work_plan.replace(state, args.items)
-    add_history_entry(state, "set-plan", "Planned the steps that are left.")
-    save_state(context, state)
-    show_status(state)
-
-
-def command_next_step(args: argparse.Namespace, context: Context) -> None:
-    state = get_state(context)
-    name = work_plan.finish_current(state)
-    add_history_entry(state, "next-step", f"Finished step: {name}")
-    save_state(context, state)
-    show_status(state)
-
-
-def command_set_step(args: argparse.Namespace, context: Context) -> None:
-    state = get_state(context)
-    work_plan.describe_current(state, args.status, args.text)
-    save_state(context, state)
     show_status(state)
 
 
@@ -799,7 +759,7 @@ def assert_proposal_report(context: Context, state: dict) -> None:
 # yet; the work waits on the user only once the agent has asked.
 def command_present(args: argparse.Namespace, context: Context) -> None:
     state = get_state(context)
-    asked = progress_file.asked_of_user(state)
+    asked = asked_of_user(state)
     if state.get("finishedAt") or not asked:
         raise WorkflowError(
             f"Nothing in {state.get('phase')} waits on the user; record what they must decide with add-question first."
@@ -809,25 +769,13 @@ def command_present(args: argparse.Namespace, context: Context) -> None:
     if (
         state.get("phase") == "DESIGN"
         and not open_questions(state)
-        and progress_file.pending_approval(state, state["flow"]) is not None
+        and pending_approval(state, state["flow"]) is not None
     ):
         assert_proposal_report(context, state)
     state["presented"] = True
     add_history_entry(state, "present", f"Asked the user: {'; '.join(asked)}")
     save_state(context, state)
     show_status(state)
-
-
-def plan_problem(state: dict) -> str | None:
-    """Planning ends before building begins."""
-    left = work_plan.own_steps_left(state)
-    starts_building = state.get("phase") == "BRANCH" or (state.get("phase") == "SPLIT" and state.get("featureBranch"))
-    if starts_building and left:
-        return (
-            f"'{left[0]['name']}' comes before the build iterations and is unfinished. "
-            "Run next-step if it is done, or set-plan without --items to drop it; once an iteration runs, set-plan adds steps after the iterations."
-        )
-    return None
 
 
 def command_approve(args: argparse.Namespace, context: Context) -> None:
@@ -1150,15 +1098,11 @@ def command_advance(args: argparse.Namespace, context: Context) -> None:
     state = get_state(context)
     assert_workflow_branch(state)
     previous_phase = state.get("phase")
-    # Judged on the plan as it stands, and reported after what the phase itself lacks.
-    unplanned = plan_problem(state)
     if state.get("flow") == "Vibe":
         phases = workflow_phases("Vibe")
         at = phases.index(previous_phase)
         if at >= len(phases) - 1:
             raise WorkflowError("HANDOVER is the last stage: run finish; an-dr-dev-integrate lands the branch only when the user asks.")
-        if unplanned:
-            raise WorkflowError(unplanned)
         # The work branch is the one the first stage was built on.
         branch = current_branch()
         if not state.get("featureBranch") and branch and branch != state.get("baseBranch"):
@@ -1231,8 +1175,6 @@ def command_advance(args: argparse.Namespace, context: Context) -> None:
         state["phase"] = "HANDOVER"
     else:
         raise WorkflowError(f"Phase {phase} cannot advance.")
-    if unplanned:
-        raise WorkflowError(unplanned)
     add_history_entry(state, "advance", f"Advanced from {previous_phase} to {state['phase']}.")
     save_state(context, state)
     show_status(state)
@@ -1495,9 +1437,6 @@ HANDLERS = {
     "advance": command_advance,
     "return-to-build": command_return_to_build,
     "switch-flow": command_switch_flow,
-    "set-plan": command_set_plan,
-    "next-step": command_next_step,
-    "set-step": command_set_step,
     "present": command_present,
     "approve": command_approve,
     "add-increment": command_add_increment,
@@ -1521,11 +1460,6 @@ def operate(args: argparse.Namespace) -> None:
     # The state is the `workflow` section of the file that only
     # an-dr-ai-use-wip-data's script reads and writes.
     wip = Wip(args.wip_data_skill)
-    if not (args.transparent_agent_skill / "scripts" / "transparent_agent.py").is_file():
-        raise WorkflowError(
-            f"--transparent-agent-skill must be the transparent-agent skill's folder; '{args.transparent_agent_skill}' is not. "
-            "It is installed with the skills of the agents repository: run python scripts/install.py in that clone."
-        )
     root = repository_root()
     workflow_path = wip.path(root)
     lock = None
@@ -1533,7 +1467,7 @@ def operate(args: argparse.Namespace) -> None:
         move_legacy_state(wip, root)
         lock = WorkflowLock(root)
     try:
-        HANDLERS[args.command](args, Context(wip, root, workflow_path, args.transparent_agent_skill, args.command, args.agent))
+        HANDLERS[args.command](args, Context(wip, root, workflow_path, args.command))
     finally:
         if lock is not None:
             lock.release()
@@ -1547,9 +1481,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("--flow", "-Flow", choices=FLOWS)
-    parser.add_argument("--plan", nargs="+")
-    parser.add_argument("--status")
-    parser.add_argument("--agent", required=True, help="the name of the tool that runs")
     parser.add_argument("--goal", "-Goal")
     parser.add_argument("--constraints", "-Constraints")
     parser.add_argument("--done", "-Done", nargs="+")
@@ -1572,7 +1503,6 @@ def main() -> int:
     parser.add_argument("--base", "-Base")
     parser.add_argument("--proposal", "-Proposal")
     parser.add_argument("--wip-data-skill", "-WipDataSkill", type=Path, required=True)
-    parser.add_argument("--transparent-agent-skill", type=Path, required=True)
     args = parser.parse_args()
     try:
         operate(args)

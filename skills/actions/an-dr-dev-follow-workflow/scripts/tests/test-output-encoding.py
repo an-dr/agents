@@ -12,7 +12,6 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 WIP = SCRIPTS.parents[1] / "an-dr-ai-use-wip-data"
-TRANSPARENT = SCRIPTS.parents[3] / "external/transparent-agent/plugins/transparent-agent/skills/transparent-agent"
 TEXT = "add the экспорт → 日本"
 # The code page Windows gives a pipe; it can carry none of the characters above.
 LEGACY = {**os.environ, "PYTHONIOENCODING": "cp1252"}
@@ -34,13 +33,12 @@ class OutputEncodingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="encoding-") as folder:
             self.new_repository(folder)
             command = (sys.executable, str(SCRIPTS / "workflow.py"))
-            skills = ("--wip-data-skill", str(WIP), "--transparent-agent-skill", str(TRANSPARENT), "--agent", "Some Agent")
-            self.run_in(folder, *command, "start", "--flow", "Vibe", "--goal", TEXT, "--plan", TEXT, *skills)
+            skills = ("--wip-data-skill", str(WIP))
+            self.run_in(folder, *command, "start", "--flow", "Vibe", "--goal", TEXT, *skills)
             output = self.run_in(folder, *command, "status", *skills)
             self.assertIn("| Vibe | active | \u2014 |", output)
             self.assertIn(f"Goal: {TEXT}", output)
             self.assertNotIn("user-output", output, "The status asks to be repeated in the chat.")
-            self.assertIn(f"Current step: {TEXT}", output)
 
 
 if __name__ == "__main__":
