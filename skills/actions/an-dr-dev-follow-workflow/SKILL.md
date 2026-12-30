@@ -92,9 +92,9 @@ python <script> finish
 - `set-branch` reassigns the recorded work branch, base, or both, when they are wrong (status warns when they are equal) or the user names another target; each must exist locally or on `origin`, the two must differ, and a new base moves the base commit to their merge base. It runs from any branch.
 - Before changing iterations, read [references/increments.md](references/increments.md); before `switch-flow`, read [references/switch-flow.md](references/switch-flow.md).
 
-## Report progress
+## Plan, track, and report
 
-`transparent-agent` leads all progress reporting; the controller never writes `.transparent-agent/progress.json`. Report the work directly through `transparent-agent` (`start`, `update`, `wait`, `decide`, `finish`), and submit the `an-dr-agents` extension view through `transparent-agent` using `<skill>/assets/extension.schema.json`:
+`transparent-agent` leads planning, live tracking, and work history; the controller never writes `.transparent-agent/progress.json`. Use `transparent-agent` directly (`start`, `update`, `wait`, `decide`, `finish`, plus `history` and `status --record <name>` when building on earlier work), and submit the `an-dr-agents` extension view through `transparent-agent` using `<skill>/assets/extension.schema.json`:
 
 - Keep concrete work steps, build iterations, and `[TBD: …]` placeholders in `transparent-agent`'s `plan` (`start --plan`, `update --plan`, `update --next`, `update --status`, `update --step`), never the workflow's stage names.
 - Record blocking questions and approval requests in `transparent-agent` with `wait` in the same reply as `present`, and call `update` once the user answers.

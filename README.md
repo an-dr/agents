@@ -14,7 +14,7 @@ Agent instructions, reusable skills, and a deterministic workflow controller tha
 
 ## 🎯 Why
 
-Unseen decisions are the risk in AI development. This repository lets you choose, per task, where your attention goes: the result, the design and its documentation, or every step. Whatever you choose, the agent records requests, questions, and design choices, and it stops at gates where only your explicit approval moves the work forward. Those decisions and approvals need to survive beyond a chat session, so this repository supplies shared engineering policy and skills, with an executable controller, every flow's saved state in `.transparent-agent/progress.an-dr-agents.json`, and live progress through [Transparent Agent](https://github.com/an-dr/transparent-agent).
+Unseen decisions are the risk in AI development. This repository lets you choose, per task, where your attention goes: the result, the design and its documentation, or every step. Whatever you choose, the agent records requests, questions, and design choices, and it stops at gates where only your explicit approval moves the work forward. Those decisions and approvals need to survive beyond a chat session, so this repository supplies shared engineering policy and skills, with an executable controller, every flow's saved state in `.transparent-agent/progress.an-dr-agents.json`, and shared planning, live tracking, and work history through [Transparent Agent](https://github.com/an-dr/transparent-agent).
 
 ## 📑 Contents
 
@@ -158,7 +158,7 @@ Rules that hold in every flow:
 - **Iterations are checkpoints.** Each one ends committed and pushed, so a long build resumes from the last finished part, on another session or machine, and a failing check points at one part.
 - **Progress is shared early.** The work branch gets a draft pull or merge request as soon as it exists, on GitHub, GitLab, or a similar platform, instead of staying on one machine. Without a remote, platform CLI, or login, the agent says so and goes on.
 - **Flows don't integrate.** Handover prepares the branch to be integrated. When you ask, `an-dr-dev-integrate` lands it onto its base.
-- **Work state travels with the branch.** `.transparent-agent/progress.an-dr-agents.json` holds the flow, step, base branch, plan, and handoff; `.transparent-agent/progress.json` gives it to `python .transparent-agent/open-progress.py`, which shows it live in a terminal, and to any other tool that reads the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard. The standard's own skill writes that file; it is a submodule here and is installed with the other skills.
+- **Work state travels with the branch.** `.transparent-agent/progress.an-dr-agents.json` holds the flow, stage, base branch, approvals, and handoff; `.transparent-agent/progress.json` holds the concrete plan, live tracking, and earlier work history for `python .transparent-agent/open-progress.py` (`h` browses history in the terminal) and any other agent or tool that reads the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard. The standard's own skill leads planning, tracking, and history; it is a submodule here and is installed with the other skills.
 
 ### What each flow adds
 
