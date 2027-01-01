@@ -6,7 +6,7 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.0.0"
   an-dr.type: convention
-  an-dr.dependencies: none
+  an-dr.dependencies: PROHIBITED
 ---
 
 # Convention: diagram

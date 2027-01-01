@@ -38,10 +38,11 @@ After writing, run `an-dr-dev-assign-ai-level`, unless the user declined earlier
 ## Check
 
 ```sh
-python <an-dr-convention-readme>/scripts/check-readme.py --markdown-skill <an-dr-convention-markdown> [--path <repo>] [--readme <file>]
+python <an-dr-convention-readme>/scripts/check-readme.py [--path <repo>] [--readme <file>]
+python <an-dr-convention-markdown>/scripts/check-markdown.py <file>
 ```
 
-Run before writing and again after; deliver only once it exits zero.
+Run both before writing and again after; deliver only once both exit zero.
 
 ## Output
 

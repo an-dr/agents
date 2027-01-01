@@ -336,7 +336,6 @@ flowchart LR
     an-dr-agents-analyze-session --> an-dr-agents-repo-modify
     an-dr-agents-repo-build-dependencies --> an-dr-ai-use-user-interface & an-dr-convention-agent-skill
     an-dr-agents-repo-build-release --> an-dr-ai-use-user-interface & an-dr-dev-write-changelog & an-dr-git-modify-history
-    an-dr-agents-repo-convention-skills --> an-dr-agents-repo-build-release & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-convention-agent-skill & an-dr-dev-test & an-dr-dev-write-documentation & an-dr-convention-agent-skill-testing
     an-dr-agents-repo-install --> an-dr-ai-skill-test
     an-dr-agents-repo-modify --> an-dr-agents-repo-build-release & an-dr-agents-repo-convention-skills & an-dr-agents-repo-install & an-dr-agents-repo-verify-installation & an-dr-ai-review-instruction & an-dr-ai-use-user-interface & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-write-instruction & an-dr-convention-agent-skill & an-dr-convention-markdown & an-dr-convention-script & an-dr-git-modify-history & transparent-agent
     an-dr-agents-repo-verify-installation --> an-dr-agents-repo-build-release & an-dr-agents-repo-install & an-dr-ai-skill-implement-test & an-dr-ai-skill-test & an-dr-ai-use-wip-data & an-dr-convention-commit
@@ -375,13 +374,6 @@ flowchart LR
     an-dr-text-analyze-slop --> an-dr-ai-use-user-interface & an-dr-concept-ai-slop & an-dr-files-build-report & an-dr-convention-html-report
     an-dr-text-verify-claims --> an-dr-ai-use-user-interface & an-dr-files-build-report & an-dr-convention-html-report
     an-dr-text-write-curated --> an-dr-ai-use-user-interface & an-dr-text-verify-claims & an-dr-text-analyze-slop & an-dr-convention-artifact-layout
-    an-dr-convention-agent-skill --> an-dr-concept-clean-dependencies & an-dr-convention-script & an-dr-convention-agent-skill-testing & an-dr-convention-markdown
-    an-dr-convention-code --> an-dr-concept-ai-slop & an-dr-concept-clean-components & an-dr-concept-clean-dependencies & an-dr-concept-coding-principles & an-dr-convention-layout & an-dr-convention-commit
-    an-dr-convention-documentation --> an-dr-convention-adr & an-dr-convention-diagram & an-dr-convention-markdown & an-dr-convention-use-case
-    an-dr-convention-html-report --> an-dr-concept-dark-cockpit & an-dr-convention-artifact-layout & an-dr-convention-diagram & an-dr-convention-html-repo-style
-    an-dr-convention-layout --> an-dr-convention-artifact-layout & an-dr-convention-documentation
-    an-dr-convention-readme --> an-dr-concept-ai-slop & an-dr-concept-evidence-grounding & an-dr-convention-markdown
-    an-dr-convention-script --> an-dr-ai-use-user-interface & an-dr-convention-agent-skill-testing
 ```
 
 <!-- skill-dependencies end -->

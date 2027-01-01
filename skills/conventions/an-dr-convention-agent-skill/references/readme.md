@@ -19,6 +19,6 @@
 
 ## Form
 
-- Markdown under `an-dr-convention-markdown`; Mermaid in fenced `mermaid` blocks, which GitHub renders.
+- Markdown under the Markdown convention; Mermaid in fenced `mermaid` blocks, which GitHub renders.
 - About one screen to three screens; a diagram replaces prose it shows, never repeats it.
 - No frontmatter. The skill's `references/` stay private to `SKILL.md`; the README links only to other skills' READMEs and to repository documents.

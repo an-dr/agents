@@ -35,7 +35,7 @@
 - Prose: judgment calls, one-off steps, connector and MCP calls.
 - Body: one line per script — when to run it and its arguments.
 - Output is a compact summary, not a dump; failure is a one-line error, not a stack trace.
-- Standard library where possible, no hard-coded paths, runs on every surface the skill is used on; `an-dr-convention-script` owns the rest.
+- Standard library where possible, no hard-coded paths, runs on every surface the skill is used on; the script convention owns the rest.
 
 ## Progressive disclosure
 

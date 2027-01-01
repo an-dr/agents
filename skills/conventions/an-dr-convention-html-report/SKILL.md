@@ -6,21 +6,21 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.1.0"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-concept-dark-cockpit an-dr-convention-artifact-layout an-dr-convention-diagram an-dr-convention-html-repo-style
+  an-dr.dependencies: PROHIBITED
 ---
 
 # Convention: HTML report
 
-Owns: what only a report needs - stamp, problem levels, offline diagrams, verification; the calling skill owns what it says. Defers: how the page looks to `an-dr-convention-html-repo-style`, path, stamp, and latest copy to `an-dr-convention-artifact-layout`, the level ladder to `an-dr-concept-dark-cockpit`.
+Owns: what only a report needs - stamp, problem levels, offline diagrams, verification; the calling skill owns what it says. Defers: how the page looks to the HTML repo-style convention, path, stamp, and latest copy to the artifact-layout convention, the level ladder to the dark-cockpit concept.
 
 ## Reference files
 
 - [references/levels.md](references/levels.md): level classes, their look, and branded reports.
-- [references/diagrams.md](references/diagrams.md): how a diagram sits in an HTML page; what it shows and how much belongs to `an-dr-convention-diagram`.
+- [references/diagrams.md](references/diagrams.md): how a diagram sits in an HTML page; what it shows and how much belongs to the diagram convention.
 
 ## The page
 
-- Looks as `an-dr-convention-html-repo-style` says: one self-contained file, the brand tokens, the shared components, the theme switch, and the print layout.
+- Looks as the HTML repo-style convention says: one self-contained file, the brand tokens, the shared components, the theme switch, and the print layout.
 - Stamp: the commit, branch, or range it was generated from, and the date.
 - A page reporting findings, checks, verdicts, or risks carries problem levels and no other status colour. Calling skills hand over items with a level (`critical`, `high`, `notice`, `info`, `ok`) and never name classes, colours, or scripts.
 

@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.7.0"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-concept-clean-dependencies an-dr-convention-script an-dr-convention-agent-skill-testing an-dr-convention-markdown
+  an-dr.dependencies: PROHIBITED
 ---
 
 # Convention: agent skill
 
-Defers: scripts to `an-dr-convention-script`, test packaging to `an-dr-convention-agent-skill-testing`.
+Defers: scripts to the script convention, test packaging to the skill-testing convention.
 
 ## Types
 
@@ -23,7 +23,7 @@ Defers: scripts to `an-dr-convention-script`, test packaging to `an-dr-conventio
 
 - Concepts and conventions only describe: declarative statements, no steps, no instructions to the agent, no commands to run; when to apply one, what to run, and what to tell the user belong to the action that uses it.
 - A concept has no production scripts, depends on no other skill (`an-dr.dependencies: PROHIBITED`), and names none; its tests assess application of the principle; presentation details such as colours and glyphs belong to an implementor.
-- A convention may ship scripts that check whether an artifact follows the convention, or that generate the artifact; its text says what each script verifies, an action runs them through a passed folder, and the scripts call no action.
+- A convention depends on no other skill (`an-dr.dependencies: PROHIBITED`) and names none; actions compose conventions and concepts. A convention may ship scripts that check whether an artifact follows the convention, or that generate the artifact; its text says what each script verifies, an action runs them through a passed folder, and the scripts call no other skill.
 
 ## Reference files of this convention
 
@@ -31,7 +31,7 @@ Defers: scripts to `an-dr-convention-script`, test packaging to `an-dr-conventio
 - [references/frontmatter.md](references/frontmatter.md): the format, the metadata extensions, and the description.
 - [references/body.md](references/body.md): the title, the section order for each type, voice, and commands.
 - [references/size.md](references/size.md): description and body wording, format by content, scripts, progressive disclosure, and the final pass.
-- [references/dependencies.md](references/dependencies.md): dependencies, which follow `an-dr-concept-clean-dependencies`.
+- [references/dependencies.md](references/dependencies.md): dependencies, which follow the clean-dependencies concept.
 - [references/readme.md](references/readme.md): the person-facing `README.md` every skill carries beside `SKILL.md`.
 
 ## Size and references

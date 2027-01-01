@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.2.0"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-concept-ai-slop an-dr-concept-clean-components an-dr-concept-clean-dependencies an-dr-concept-coding-principles an-dr-convention-layout an-dr-convention-commit
+  an-dr.dependencies: PROHIBITED
 ---
 
 # Convention: code
 
-Defers: the cut test to `an-dr-concept-ai-slop`; component boundaries to `an-dr-concept-clean-components`; dependencies to `an-dr-concept-clean-dependencies`; SOLID, DRY, KISS, YAGNI and their tensions to `an-dr-concept-coding-principles`; file placement to `an-dr-convention-layout`; commit size to `an-dr-convention-commit`. The host repository's instructions and the edited file's conventions override these defaults; review judges defects and reader cost, not preference compliance.
+Defers: the cut test to the AI-slop concept; component boundaries to the clean-components concept; dependencies to the clean-dependencies concept; SOLID, DRY, KISS, YAGNI and their tensions to the coding-principles concept; file placement to the repository-layout convention; commit size to the commit convention. The host repository's instructions and the edited file's conventions override these defaults; review judges defects and reader cost, not preference compliance.
 
 ## Code quality
 
@@ -36,7 +36,7 @@ Defers: the cut test to `an-dr-concept-ai-slop`; component boundaries to `an-dr-
 - Pattern names (`Repository`, `Adapter`, `Controller`, `Factory`, `Builder`, `Coordinator`) only for code that is that pattern.
 - A unit is named for its current responsibility; when a responsibility moves, its types, messages, functions, and files are renamed in the same change.
 - Two different concepts never share a name within one codebase boundary, even in different modules.
-- Files sit where `an-dr-convention-layout` places them; in a repository that departs from it, a new file sits beside existing files of its kind and the departure is reported, not copied silently.
+- Files sit where the repository-layout convention places them; in a repository that departs from it, a new file sits beside existing files of its kind and the departure is reported, not copied silently.
 
 ## Architecture
 

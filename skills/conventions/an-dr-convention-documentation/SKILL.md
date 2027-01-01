@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "1.0.0"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-convention-adr an-dr-convention-diagram an-dr-convention-markdown an-dr-convention-use-case
+  an-dr.dependencies: PROHIBITED
 ---
 
 # Convention: documentation
 
-Owns: everything under `docs/`. Defers: ADRs to `an-dr-convention-adr`, use cases to `an-dr-convention-use-case`, diagrams to `an-dr-convention-diagram`, Markdown to `an-dr-convention-markdown`.
+Owns: everything under `docs/`. Defers: ADRs to the ADR convention, use cases to the use-case convention, diagrams to the diagram convention, Markdown to the Markdown convention.
 
 ## Structure
 

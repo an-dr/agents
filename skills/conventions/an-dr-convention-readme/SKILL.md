@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "2.0.0"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-concept-ai-slop an-dr-concept-evidence-grounding an-dr-convention-markdown
+  an-dr.dependencies: PROHIBITED
 ---
 
 # Convention: README
 
-Owns: README shape and truth. Defers: rewrite procedure to a separate action; Markdown mechanics to `an-dr-convention-markdown`; content grounding to `an-dr-concept-evidence-grounding`.
+Owns: README shape and truth. Defers: rewrite procedure to a separate action; Markdown mechanics to the Markdown convention; content grounding to the evidence-grounding concept.
 
 ## Baseline structure
 
@@ -47,7 +47,7 @@ Present only where the repository shows the signal.
 
 ## Truth
 
-- A section, badge, or feature bullet failing the `an-dr-concept-ai-slop` cut test is absent; a feature list selects, not inventories.
+- A section, badge, or feature bullet failing the AI-slop cut test is absent; a feature list selects, not inventories.
 - No `LICENSE` file → no license section; the gap is reported and no license named.
 - No tests → no testing instructions; no CI → no build badge.
 - No invented command, flag, environment variable, or module path; every command exists in the repository.
@@ -58,4 +58,4 @@ Present only where the repository shows the signal.
 
 ## Check
 
-`python scripts/check-readme.py --path <repository>` reports the evidence found, every README claim the repository does not support, unresolved relative links, duplicated headings, missing baseline sections, and sections out of order; then runs the `an-dr-convention-markdown` checker on the README. Exits non-zero on a contradiction, a dead link, or a Markdown format error.
+`python scripts/check-readme.py --path <repository>` reports the evidence found, every README claim the repository does not support, unresolved relative links, duplicated headings, missing baseline sections, and sections out of order. Exits non-zero on a contradiction or a dead link.

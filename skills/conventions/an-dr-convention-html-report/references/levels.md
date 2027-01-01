@@ -1,6 +1,6 @@
 # Problem levels
 
-This skill is the HTML implementor of `an-dr-concept-dark-cockpit`, which owns the ladder and its rules.
+This skill is the HTML implementor of the dark-cockpit concept, which owns the ladder and its rules.
 
 - Each finding carries one level class on its badge (`ck-badge`), its block (`ck-item`), or its table row.
 - `embed-cockpit.py` inlines the stylesheet and does nothing without a `ck-` class, so every page renders the same way.

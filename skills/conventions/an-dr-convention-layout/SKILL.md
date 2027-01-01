@@ -6,12 +6,12 @@ metadata:
   author: Andrei Gramakov (an-dr)
   version: "3.0.0"
   an-dr.type: convention
-  an-dr.dependencies: an-dr-convention-artifact-layout an-dr-convention-documentation
+  an-dr.dependencies: PROHIBITED
 ---
 
 # Convention: repository layout
 
-Owns: root files and folders of every repository, and each project type's layout. Defers: generated artifacts to `an-dr-convention-artifact-layout`, the inside of `docs/` to `an-dr-convention-documentation`.
+Owns: root files and folders of every repository, and each project type's layout. Defers: generated artifacts to the artifact-layout convention, the inside of `docs/` to the documentation convention.
 
 ## Project types
 
@@ -57,7 +57,7 @@ Each file adds one type's layout to the shared rules below. A repository of seve
 ## Generated files
 
 - Build output, caches (`__pycache__/`), and agent output (code reviews, reports) are never committed.
-- Agent reports and reviews are artifacts, placed by `an-dr-convention-artifact-layout` and never committed.
+- Agent reports and reviews are artifacts, placed by the artifact-layout convention and never committed.
 
 ## Check
 

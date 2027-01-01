@@ -12,7 +12,14 @@ from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[5]
 CHECKER = Path(__file__).resolve().parents[1] / "check-registration.py"
-IGNORED = shutil.ignore_patterns("scripts", "assets", "fixtures", "*.zip")
+
+
+def copied_without(folder: str, names: list[str]) -> set[str]:
+    """Leaves out what the check does not read; of the assets it reads flow files."""
+    left_out = shutil.ignore_patterns("scripts", "fixtures", "*.zip")(folder, names)
+    return left_out | {name for name in names if Path(folder).name == "assets" and not name.endswith(".yaml")}
+
+
 CYCLE = "an-dr-dev-debug -> an-dr-dev-implement-adversarial-ut -> an-dr-dev-debug"
 
 
@@ -27,7 +34,7 @@ class RegistrationTests(unittest.TestCase):
 
     def new_fixture(self) -> None:
         shutil.rmtree(self.root / "skills", ignore_errors=True)
-        shutil.copytree(REPOSITORY / "skills", self.root / "skills", ignore=IGNORED)
+        shutil.copytree(REPOSITORY / "skills", self.root / "skills", ignore=copied_without)
         outside = self.root / "external/transparent-agent/plugins/transparent-agent/skills/transparent-agent"
         outside.mkdir(parents=True, exist_ok=True)
         (outside / "SKILL.md").write_text("---\nname: transparent-agent\n---\n", encoding="utf-8")
@@ -69,6 +76,12 @@ class RegistrationTests(unittest.TestCase):
         shutil.rmtree(self.root / "external")
         self.assert_check("not checked out", 1, "git submodule update --init")
 
+    def test_a_skill_named_in_a_flow_file(self) -> None:
+        flow = self.root / "skills/actions/an-dr-dev-debug/assets/flow.yaml"
+        flow.parent.mkdir(exist_ok=True)
+        flow.write_text('instruction = "Use `an-dr-dev-integrate`."\n', encoding="utf-8")
+        self.assert_check("flow file", 1, "names an-dr-dev-integrate but does not declare it")
+
     def test_unregistered_folder(self) -> None:
         folder = self.root / "skills/actions/an-dr-dev-unregistered"
         folder.mkdir()
@@ -98,6 +111,14 @@ class RegistrationTests(unittest.TestCase):
     def test_concept_declares_dependencies(self) -> None:
         self.edit("skills/concepts/an-dr-concept-ai-slop/SKILL.md", "an-dr.dependencies: PROHIBITED", "an-dr.dependencies: none")
         self.assert_check("concept declares dependencies", 1, "its an-dr.dependencies must be PROHIBITED")
+
+    def test_convention_declares_dependencies(self) -> None:
+        self.edit("skills/conventions/an-dr-convention-markdown/SKILL.md", "an-dr.dependencies: PROHIBITED", "an-dr.dependencies: none")
+        self.assert_check("convention declares dependencies", 1, "its an-dr.dependencies must be PROHIBITED")
+
+    def test_convention_names_another_skill(self) -> None:
+        self.append("skills/conventions/an-dr-convention-markdown/SKILL.md", "See `an-dr-concept-ai-slop` for more.")
+        self.assert_check("convention names another skill", 1, "is PROHIBITED from depending on other skills but names an-dr-concept-ai-slop")
 
     def test_general_skill_depends_on_a_repository_skill(self) -> None:
         self.edit("skills/actions/an-dr-dev-test/SKILL.md", "an-dr.dependencies: ", "an-dr.dependencies: an-dr-agents-repo-install ")

@@ -1,9 +1,7 @@
 """Report the repository evidence a README may rely on and the claims it makes.
 
-Lists the evidence found, then every README claim the evidence does not
-support, then the README's Markdown format through the markdown skill's
-checker. Exits non-zero on a contradiction, an unresolved link, or a Markdown
-format error.
+Lists the evidence found and every README claim the evidence does not
+support. Exits non-zero on a contradiction or an unresolved link.
 """
 
 from __future__ import annotations
@@ -99,7 +97,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--path", "-Path", type=Path, default=Path("."))
     parser.add_argument("--readme", "-Readme", default="README.md")
-    parser.add_argument("--markdown-skill", "-MarkdownSkill", type=Path, required=True)
     args = parser.parse_args()
     findings: list[tuple[str, str, int, str]] = []
 
@@ -278,28 +275,12 @@ def main() -> int:
     if images and not IMAGE_USE.search(body):
         add("note", "module.screenshot", "The repository contains images that the README never shows.")
 
-    # ---- markdown format (markdown) ---------------------------------------
-
-    markdown_checker = args.markdown_skill / "scripts" / "check-markdown.py"
-    print()
-    if markdown_checker.is_file():
-        print("Markdown format (markdown):")
-        result = subprocess.run(
-            [sys.executable, str(markdown_checker), str(readme_path)], capture_output=True, check=False
-        )
-        for line in result.stdout.decode("utf-8", errors="replace").splitlines():
-            print(f"  {line}")
-        markdown_failed = result.returncode != 0
-    else:
-        print(f"Markdown format not checked: -MarkdownSkill has no {markdown_checker}.")
-        markdown_failed = True
-
     # ---- report -----------------------------------------------------------
 
     print()
     if not findings:
         print(f"{args.readme} matches the repository evidence and the baseline structure.")
-        return 1 if markdown_failed else 0
+        return 0
 
     rank = {"error": 0, "warning": 1, "note": 2}
     for severity, rule, line, detail in sorted(findings, key=lambda finding: (rank[finding[0]], finding[2])):
@@ -308,7 +289,7 @@ def main() -> int:
     error_count = sum(1 for finding in findings if finding[0] == "error")
     print()
     print(f"{len(findings)} finding(s), {error_count} blocking.")
-    return 1 if error_count or markdown_failed else 0
+    return 1 if error_count else 0
 
 
 if __name__ == "__main__":
