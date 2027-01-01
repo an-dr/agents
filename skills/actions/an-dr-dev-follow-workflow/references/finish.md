@@ -1,5 +1,0 @@
-# Share and finish
-
-- Before handover finishes, `.transparent-agent/progress.an-dr-agents.json` may travel on the work branch in its own `DO-NOT-MERGE: <summary>` checkpoint commit, never mixed with work (while all other commits stay in their final state), so another session or machine can resume; never add it to an ignore file. A state in an older place, `tmp-agent-wip.json` or `.progress/workflow.json`, is moved by the next command that changes it; commit the removal of the old file with it.
-- Every path in `.transparent-agent/` and every path whose name starts with `tmp-` or `.tmp-` is a work file. Handover strips every work file and drops every `DO-NOT-MERGE:` commit before pushing, so nothing agent-only remains on the remote.
-- `finish` runs in `HANDOVER` after the result is approved and the branch is clean, in every flow. It verifies no `DO-NOT-MERGE:` commits, work files, or reverts remain, records the base in local branch config, and keeps the handed-over state locally (untracked) for local `an-dr-dev-integrate`.

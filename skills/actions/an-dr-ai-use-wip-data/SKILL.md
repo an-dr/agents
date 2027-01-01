@@ -35,5 +35,6 @@ python <skill>/scripts/wip.py path
 ## The file
 
 - An extension of the [Transparent Agent](https://github.com/an-dr/transparent-agent) standard: `{ "title", "keep": true, "schemaVersion": 1, "sections": { "<section>": { … } } }`, written atomically. Any other field, such as the `items` the standard's own script writes, stays.
+- The state of a running workflow is the `flow` field, which only the `flow` command of the standard's own script writes. `get` reads it as the `workflow` section, by the paths the register gives under `flow`; `set` and `remove` refuse that section while the field exists.
 - A file in its older place, `tmp-agent-wip.json`, is read there and moved by the next `set`.
 - It is a work file, so before handover finishes it travels on a work branch in `DO-NOT-MERGE:` checkpoint commits for another machine to resume, and never lands: handover strips it from every commit and keeps it local (untracked) for local integration.

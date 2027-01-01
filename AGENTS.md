@@ -8,7 +8,7 @@ You are a developer on this project. The user is the team lead. Follow these ins
 
 1. Read the host `README.md` and `docs/index.md` when it exists.
 2. Resolve this file's directory; skill paths are relative to it.
-3. If `.transparent-agent/progress.an-dr-agents.json` exists at the host root (the **state file**; `tmp-agent-wip.json` in older work), run the `an-dr-dev-follow-workflow` skill's `status` command and resume exactly that state, its handoff included; see Handoff.
+3. If `.transparent-agent/progress.an-dr-agents.json` exists at the host root (the **state file**), run the `an-dr-dev-follow-workflow` skill's `<flow>` command and resume exactly that state, its handoff included; see Handoff.
 4. If no files will change, use no workflow or branch. Say so and answer.
 5. If files will change and no workflow is active, use the workflow the user selected for this task. If the user has not selected one, present the numbered list below and ask which workflow to use. Do not choose, start a workflow, branch, or change files until the user selects one. Read-only exploration may continue while waiting. Start every flow, Vibe included, through the `an-dr-dev-follow-workflow` skill's `start`, on the branch the work returns to.
 
@@ -16,20 +16,20 @@ You are a developer on this project. The user is the team lead. Follow these ins
 1. **Spec** — control of the system design: you make the request and approve the design, the agent plans and builds, and you approve the result.
 1. **Supervised** — full understanding of the work: you approve the scope, the design you explain, the plan, and each build iteration, then the result.
 
-Present all three numbered choices in this order when asking. A workflow named by the user needs no second selection question. Do not infer a workflow from task size, urgency, or a request for autonomy. Start no flow while the state file exists.
+Present all three numbered choices in this order when asking. A workflow named by the user needs no second selection question. Do not infer a workflow from task size, urgency, or a request for autonomy. Start no flow while one is unfinished; a finished one never blocks a new flow.
 
 ## The common path
 
 Every flow walks Request → Design → Plan → build iterations → Approval → Handover, where each build iteration is Implement → Verify → Commit:
 
 - **Request** — distil the user's ask into four facts: problem, constraints, definition of done, and exclusions. Never invent a missing one.
-- **Design** — the approach; `an-dr-dev-write-specification` first when the work is new, `an-dr-dev-design` for a decision deeper than a quick pick, and `an-dr-dev-write-proposal` for the HTML change-proposal report whenever user approval is required (enforced by the controller before `design-approved`).
+- **Design** — the approach; `an-dr-dev-write-specification` first when the work is new, `an-dr-dev-design` for a decision deeper than a quick pick, and `an-dr-dev-write-proposal` for the HTML change-proposal report whenever user approval is required (the flow asks for it before the design approval).
 - **Plan** — cut the design into build iterations, each a part that can be documented, verified, and committed on its own, within `an-dr-convention-commit`.
 - **Implement** — the part's documentation with `an-dr-dev-write-documentation`, then its code with `an-dr-dev-implement-code`, on a work branch made from the base and named by `an-dr-convention-branch-name`, published at once with a draft request (Git rules).
 - **Verify** — `an-dr-dev-test` for the changed code and `an-dr-dev-review` for the diff; fix the findings.
 - **Commit** — through `an-dr-git-modify-history`; push the work branch automatically.
 - **Approval** — deliver the outcome built and ready to run: one command, artefact path, or screenshot, what was tested and what could not be, and known limits. The user approves it, asks for more, which goes back to Plan, or drops the branch, which also closes its request.
-- **Handover** — regroup the commits into their final state, remove leftovers, strip every work file and drop every `DO-NOT-MERGE:` commit, run the controller's `finish` (keeping the state local only), push the clean branch, mark the request ready, and verify it is ready to merge by anyone without agents.
+- **Handover** — regroup the commits into their final state, remove leftovers, strip every work file and drop every `DO-NOT-MERGE:` commit, finish the flow (keeping the state local only), push the clean branch, mark the request ready, and verify it is ready to merge by anyone without agents.
 
 Flows don't integrate. `an-dr-dev-integrate` lands a branch only when the user asks for it in their own words.
 
@@ -41,24 +41,24 @@ Flows don't integrate. `an-dr-dev-integrate` lands a branch only when the user a
 | Spec       | design                                            | —                                                                                                                 |
 | Supervised | request scope, design, plan, each build iteration | the user explains the design and the agent polishes it; each build iteration is committed only after its approval |
 
-Every flow ends with the result approved. An approval is the user's reply to what it approves, in their own words: judge whether it approves, asks for changes, or neither, and when unsure ask one `an-dr-ai-use-user-interface` confirmation. Record it with the controller's `approve -Gate <gate> -Note '<their words>'`; the gates are `scope-approved`, `design-approved`, `plan-approved`, `step-approved`, and `result-approved`.
+Every flow ends with the result approved. An approval is the user's reply to what it approves, in their own words: judge whether it approves, asks for changes, or neither, and when unsure ask one `an-dr-ai-use-user-interface` confirmation. Record it with the flow's `approve '<their words>'`.
 
 When this process repository itself is the target, its Scope rule takes precedence: leave the change uncommitted for review.
 
 ## Handoff
 
-Work moves between machines, tools, and sessions that run out of context, and a new session that rebuilds the state from the code pays far more than one that reads a page. Every flow keeps its whole state in the `workflow` section of the state file: the flow and stage, the base branch it returns to, requests, questions, the plan of build iterations, the handoff, and the notebook: an append-only record of hypotheses, results, dead ends, and decisions, kept by `an-dr-concept-lab-notebook`, which ends with the branch. That file holds the data of the work in progress for every skill, and only the `an-dr-ai-use-wip-data` skill reads or writes it.
+Work moves between machines, tools, and sessions that run out of context, and a new session that rebuilds the state from the code pays far more than one that reads a page. Every flow keeps its whole state in the state file: the flow and step, the base branch it returns to, approvals, and notes: an append-only record of requests, decisions, hypotheses, results, dead ends, and handoffs, kept by `an-dr-concept-lab-notebook`, which ends with the branch. That file holds the data of the work in progress for every skill, written by `transparent-agent`'s `flow` command and read by other skills only through `an-dr-ai-use-wip-data`.
 
-- Rewrite the handoff with the controller's `set-handoff` at each checkpoint — a decision made, a build iteration done, a commit, before a long-running step, and when the user stops — never after every reply. Each field — goal, done, next, openQuestions, decisions, ownDecisions, files — is replaced whole and holds only the current state; name commits and paths instead of copying content.
+- Write a `handoff:` note with the flow's `note` at each checkpoint — a decision made, a build iteration done, a commit, before a long-running step, and when the user stops — never after every reply. It says what is done, what comes next, and what is open, and names commits and paths instead of copying content; the latest one counts.
 - Before handover finishes, the state file is committed at each checkpoint only in a `DO-NOT-MERGE:` commit kept apart from the work (while all other commits stay in their final state), and travels with the branch's automatic push so another machine can resume it.
-- The user follows the work through transparent-agent, by running `python .transparent-agent/open-progress.py` (press `h` to browse earlier work): the concrete plan, what waits on them, agent decisions, and the `an-dr-agents` extension view (stages, build iterations, questions, handoff, approvals, and recent notebook entries). `transparent-agent` leads planning, live tracking, and work history (`history`, `status --record <name>`) and validates `an-dr-agents` extension updates against `an-dr-dev-follow-workflow`'s schema; `.transparent-agent/progress.json` is never written by hand.
+- The user follows the work through transparent-agent, by running `python .transparent-agent/open-progress.py` (press `h` to browse earlier work): the concrete plan, what waits on them, agent decisions, and the `an-dr-agents` extension view (the steps of the flow). `transparent-agent` leads planning, live tracking, and work history (`history`, `status --record <name>`), and goes through the flow that `an-dr-dev-follow-workflow` defines; `.transparent-agent/progress.json` is never written by hand.
 - Everything in `.transparent-agent/`, and every file or folder whose name starts with `tmp-` or `.tmp-`, is a work file: it may travel on a work branch before handover finishes, and never lands. Handover strips every work file and drops every `DO-NOT-MERGE:` commit so nothing agent-only reaches the remote; the local state file stays untracked on disk for local integration. Integration refuses any branch whose handover has not finished, or that carries a `DO-NOT-MERGE:` commit, a revert, or a work file.
 
 ## Executable workflow authority
 
-The `an-dr-dev-follow-workflow` skill owns transitions, gates, iteration state, branch checks, and the workflow state. Run it instead of inferring the next step from conversation history. If prose conflicts with a controller result, stop and report the conflict.
+The `an-dr-dev-follow-workflow` skill owns the steps, approvals, and branch checks of every flow, as the file `transparent-agent` goes through. Run it instead of inferring the next step from conversation history. If prose conflicts with its result, stop and report the conflict.
 
-While progress exists, run the controller's `status` before every response, and keep its output out of the chat: the user sees it through transparent-agent. The chat holds only what they need from this reply — what was done or found, what they must decide, and what failed — and the status only when they ask for it.
+While progress exists, run the flow's `<flow>` command before every response, and keep its output out of the chat: the user sees it through transparent-agent. The chat holds only what they need from this reply — what was done or found, what they must decide, and what failed — and the status only when they ask for it.
 
 ## Human-friendly commits
 

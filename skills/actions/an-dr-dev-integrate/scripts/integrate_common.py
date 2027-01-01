@@ -112,13 +112,10 @@ def workflow_base_branch(wip_data_skill: str) -> str:
 def assert_handover_finished(wip_data_skill: str) -> None:
     """Refuse to integrate a branch whose local workflow state has not finished handover."""
     phase = workflow_field(wip_data_skill, "phase")
-    if not phase:
-        return
-    finished_at = workflow_field(wip_data_skill, "finishedAt")
-    if phase != "HANDOVER" or not finished_at:
+    if phase and not workflow_field(wip_data_skill, "finishedAt"):
         raise Failure(
-            f"Handover has not finished (workflow phase is {phase}); "
-            "complete HANDOVER and run finish before integrating."
+            f"Handover has not finished (the workflow is at {phase}); "
+            "finish its Handover before integrating."
         )
 
 

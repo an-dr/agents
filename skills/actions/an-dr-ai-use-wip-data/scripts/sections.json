@@ -6,6 +6,7 @@
       "requirements", "requests", "questions", "increments", "currentIncrementId", "commitBaseline",
       "approvals", "history", "handoff", "notebook", "presented", "proposalReport", "finishedAt", "createdAt", "updatedAt"
     ],
+    "flow": {"flow": "name", "phase": "step", "baseBranch": "data/base", "finishedAt": "finishedAt"},
     "readers": {
       "an-dr-dev-integrate": ["baseBranch", "phase", "finishedAt"],
       "an-dr-agents-repo-verify-installation": ["flow", "phase"]

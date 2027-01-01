@@ -3,7 +3,9 @@
 The state is an extension file of the Transparent Agent standard
 (https://github.com/an-dr/transparent-agent): `title` is for any reader of the
 standard, `keep` makes it outlive the work, and `sections` is ours. What other
-fields the standard's own script writes there, such as `items`, stays.
+fields the standard's own script writes there, such as `items`, stays. The
+state of a workflow is its `flow` field; it is read here as a section, and
+written by that script alone.
 """
 
 from __future__ import annotations
@@ -40,11 +42,27 @@ def read_data(file: Path) -> dict:
     if not file.exists():
         return {"schemaVersion": 1, "sections": {}}
     data = load_json(file)
+    if isinstance(data, dict) and "flow" in data:
+        data = {"schemaVersion": 1, "sections": {}, **data}
     if not isinstance(data, dict) or data.get("schemaVersion") != 1:
         raise ValueError(f"Unsupported {file.name} schema version '{data.get('schemaVersion') if isinstance(data, dict) else None}'.")
     if not isinstance(data.get("sections"), dict):
         raise ValueError(f"{file.name} sections must be an object.")
     return data
+
+
+def read_section(data: dict, name: str, entry: dict) -> object:
+    """A section, or what the register finds of it in the state of the flow."""
+    flow = data.get("flow")
+    if not isinstance(flow, dict) or "flow" not in entry:
+        return data["sections"].get(name)
+    found = {}
+    for field, path in entry["flow"].items():
+        value: object = flow
+        for key in path.split("/"):
+            value = value.get(key) if isinstance(value, dict) else None
+        found[field] = value
+    return found
 
 
 def state_file(root: Path) -> Path:
@@ -117,12 +135,14 @@ def operate(args: argparse.Namespace) -> str | None:
             raise ValueError(f"{args.reader} may not read '{args.section}.{args.field}'; it may read: {', '.join(allowed)}.")
         if not args.field and args.reader != entry["owner"]:
             raise ValueError(f"{args.reader} reads named fields of '{args.section}' only: {', '.join(allowed)}.")
-        value = read_data(file)["sections"].get(args.section)
+        value = read_section(read_data(file), args.section, entry)
         if args.field:
             value = value.get(args.field) if isinstance(value, dict) else None
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     if args.owner != entry["owner"]:
         raise ValueError(f"Section '{args.section}' belongs to {entry['owner']}; '{args.owner}' may not write it.")
+    if "flow" in entry and "flow" in read_data(file):
+        raise ValueError(f"Section '{args.section}' is the state of a running flow; only transparent-agent's `flow` writes it.")
     if args.command == "set":
         if not args.json_path:
             raise ValueError("--json-path is required for set: a file holding the section as JSON.")
@@ -138,7 +158,7 @@ def operate(args: argparse.Namespace) -> str | None:
     elif args.command == "remove":
         data = read_data(file)
         data["sections"].pop(args.section, None)
-        if data["sections"]:
+        if data["sections"] or "flow" in data:
             write_data(root, data)
         else:
             remove_files(root, (FILE, OLD_FILE))

@@ -18,7 +18,7 @@ Defers: questions to `an-dr-ai-use-user-interface`; the state to `an-dr-ai-use-w
 
 - Integration itself only on the user's explicit request in their own words; a finished review, an accepted delivery, or green checks are not that request. Confirm the branch and its base with one `an-dr-ai-use-user-interface` confirmation before anything changes.
 - It integrates whatever branch it is given, once handover has finished. The base is `-BaseBranch` when given, else `workflow.baseBranch` of the local handed-over state read through `an-dr-ai-use-wip-data`, else the branch config `branch.<name>.an-dr-base` written at handover or step 3, else the default branch.
-- It changes no commit to make a branch landable and never integrates a branch whose handover has not finished: when a local workflow state exists, `workflow.phase` must be `HANDOVER` with `workflow.finishedAt` set.
+- It changes no commit to make a branch landable and never integrates a branch whose handover has not finished: when a local workflow state exists, `workflow.finishedAt` must be set.
 - Every step refuses a branch handover did not leave ready to merge without agents: any `DO-NOT-MERGE:` commit anywhere on the branch (including at the tip), a revert (`Revert "…"`, a `revert:` type, or a `This reverts commit` line), or a work file in a commit that lands: anything in `.transparent-agent/`, or a `tmp-`/`.tmp-` path. Report the refusal; the fix belongs to the branch's owner.
 - Opening a request, marking it ready, and addressing review comments change nothing on the base and need no confirmation: the user's ask is enough, and publishing a new work branch includes its draft request.
 

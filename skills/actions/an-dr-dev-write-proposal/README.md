@@ -28,7 +28,7 @@ A `change-proposal` HTML page under `.tmp-ai-gen/change-proposal/` (and `.tmp-ai
 
 ## Related skills
 
-- [an-dr-dev-follow-workflow](../an-dr-dev-follow-workflow/README.md) — requires it before `design-approved` in Spec and Supervised.
+- [an-dr-dev-follow-workflow](../an-dr-dev-follow-workflow/README.md) — requires it before the design approval in Spec and Supervised.
 - [an-dr-dev-design](../an-dr-dev-design/README.md) — structures deeper decisions with options, steelman, and pre-mortem.
 - [an-dr-dev-analyze-changes](../an-dr-dev-analyze-changes/README.md) — the matching report after a change is built.
 - [an-dr-files-build-report](../an-dr-files-build-report/README.md) — builds and verifies the page.

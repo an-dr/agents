@@ -67,6 +67,21 @@ class WipTests(unittest.TestCase):
             self.assertEqual((data["title"], data["keep"]), ("an-dr agents", True))
             self.assertEqual(data["items"], ["one"], "A write dropped what the standard's script wrote.")
 
+    def test_the_state_of_a_flow_is_read_as_the_workflow_and_never_written(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="wip-test-") as temporary:
+            root = Path(temporary)
+            (root / FILE).parent.mkdir()
+            flow = {"title": "x", "keep": True, "flow": {"name": "Spec", "step": "Design", "data": {"base": "dev"}}}
+            (root / FILE).write_text(json.dumps(flow), encoding="utf-8")
+
+            def run(*arguments: str) -> subprocess.CompletedProcess[str]:
+                return subprocess.run([sys.executable, str(SCRIPT), *arguments, "--root", str(root)], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+
+            for field, value in (("phase", '"Design"'), ("baseBranch", '"dev"'), ("finishedAt", "null")):
+                self.assertEqual(run("get", "--section", "workflow", "--field", field, "--reader", "an-dr-dev-integrate").stdout.strip(), value)
+            self.assertIn("only transparent-agent", run("remove", *OWNER).stderr)
+            self.assertEqual(json.loads((root / FILE).read_text(encoding="utf-8")), flow)
+
     def test_a_state_in_its_old_place_is_read_and_moved_by_the_next_write(self) -> None:
         with tempfile.TemporaryDirectory(prefix="wip-test-") as temporary:
             root = Path(temporary).resolve()  # the script prints the full path, never a shortened one

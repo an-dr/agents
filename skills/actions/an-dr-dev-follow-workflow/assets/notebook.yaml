@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/an-dr/transparent-agent/main/plugins/transparent-agent/skills/transparent-agent/assets/extension-definition.schema.json
+
+name: notebook
+title: Lab notebook
+keep: true
+
+fields:
+  request:
+    type: text
+    instruction: The goal of the request, in the user's words. One line.
+    due: [Request]
+  decisions:
+    type: log
+    instruction: A choice the user made, or one you made that they might reject, with its reason. One line each.
+    due: [Design, Plan]
+  results:
+    type: log
+    instruction: What was measured, with the command that measured it. One line each.
+    due: [Implement, Verify]
+  handoff:
+    type: text
+    instruction: What is done, what comes next, and what is open, naming commits and paths. One line.
+    due: [Commit, Handover]

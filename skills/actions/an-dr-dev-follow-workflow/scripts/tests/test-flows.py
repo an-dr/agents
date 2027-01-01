@@ -1,9 +1,9 @@
-"""Run the controller through each flow's gates in a throwaway repository."""
+"""Go through each flow of assets/flow.yaml in a throwaway repository, with the real transparent-agent."""
 
 from __future__ import annotations
 
 import json
-import re
+import os
 import shutil
 import subprocess
 import sys
@@ -11,16 +11,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
-CONTROLLER = Path(__file__).resolve().parents[1] / "workflow.py"
-EXTENSION_SCHEMA = Path(__file__).resolve().parents[2] / "assets" / "extension.schema.json"
-WIP_DATA_SKILL = Path(__file__).resolve().parents[3] / "an-dr-ai-use-wip-data"
-TRANSPARENT_SCRIPT = (
-    Path(__file__).resolve().parents[5]
-    / "external/transparent-agent/plugins/transparent-agent/skills/transparent-agent/scripts/transparent_agent.py"
+SKILL = Path(__file__).resolve().parents[2]
+SCRIPT = Path(
+    os.environ.get("TRANSPARENT_AGENT_SCRIPT")
+    or SKILL.parents[2] / "external/transparent-agent/plugins/transparent-agent/skills/transparent-agent/scripts/transparent_agent.py"
 )
-
 STATE_FILE = ".transparent-agent/progress.an-dr-agents.json"
+PROPOSAL = ".tmp-ai-gen/change-proposal/one.html"
 
 
 class FlowTests(unittest.TestCase):
@@ -30,317 +27,193 @@ class FlowTests(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "user.name", "Test")
-        (self.repo / "README.md").write_text("test\n", encoding="utf-8")
-        self.git("add", "README.md")
-        self.git("commit", "-q", "-m", "chore: initial")
+        self.git("commit", "-q", "--allow-empty", "-m", "chore: initial")
 
     def git(self, *arguments: str) -> str:
-        result = subprocess.run(["git", *arguments], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-        return result.stdout.strip()
+        done = subprocess.run(["git", *arguments], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        return done.stdout.strip()
 
-    def run_workflow(self, *arguments: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [sys.executable, str(CONTROLLER), *arguments, "--wip-data-skill", str(WIP_DATA_SKILL)],
-            cwd=self.repo,
-            capture_output=True,
-            text=True, encoding="utf-8", errors="replace",
-            check=False,
+    def run_script(self, *arguments: str, fails: bool = False) -> str:
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), *arguments], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
         )
+        output = done.stdout + done.stderr
+        self.assertEqual(done.returncode != 0, fails, output)
+        return output
 
-    def output(self, result: subprocess.CompletedProcess[str]) -> str:
-        return result.stdout + result.stderr
+    def flow(self, *arguments: str, fails: bool = False) -> str:
+        if arguments[:1] == ("go",) and len(arguments) == 1:
+            arguments = ("go", "--result", "done")
+        return self.run_script("flow", str(SKILL / "assets/flow.yaml"), *arguments, *(["--agent", "Tester"] if arguments else []), fails=fails)
 
-    def assert_pass(self, name: str, *arguments: str) -> None:
-        result = self.run_workflow(*arguments)
-        self.assertEqual(result.returncode, 0, f"{name} failed: {self.output(result)}")
+    def refused(self, reason: str, *arguments: str) -> None:
+        self.assertIn(reason, self.flow(*arguments, fails=True))
 
-    def assert_fail(self, name: str, arguments: tuple[str, ...], pattern: str) -> None:
-        result = self.run_workflow(*arguments)
-        self.assertNotEqual(result.returncode, 0, f"{name} should have failed.")
-        self.assertRegex(self.output(result), pattern, f"{name} failed for the wrong reason: {self.output(result)}")
+    def go(self, step: str, *exits: str) -> None:
+        self.assertIn(f": step {step}\n", self.flow("go", *exits))
 
-    # The test inspects and edits the state file as the user would see it.
     def state(self) -> dict:
-        data = json.loads((self.repo / STATE_FILE).read_text(encoding="utf-8-sig"))
-        return data["sections"]["workflow"]
+        return json.loads((self.repo / STATE_FILE).read_text(encoding="utf-8"))["flow"]
 
-    def set_state(self, state: dict) -> None:
-        path = self.repo / STATE_FILE
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-        data["sections"]["workflow"] = state
-        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    def begin(self, flow: str) -> str:
+        self.run_script("start", "--no-section", "--task", "Make X", "--plan", "Draw X", "--agent", "Tester")
+        return self.flow("start", "--flow", flow)
 
-    def set_intake(self) -> None:
-        self.assert_pass("add-request", "add-request", "--text", "Make X")
-        for field in ("goal", "constraints", "done", "outOfScope"):
-            self.assert_pass(f"set {field}", "set-requirement", "--field", field, "--value", f"{field} text")
+    def commit(self, name: str) -> None:
+        (self.repo / name).write_text("x\n", encoding="utf-8")
+        self.git("add", name)
+        self.git("commit", "-q", "-m", f"feat: {name}")
 
-    def write_proposal(self, relative: str = ".tmp-ai-gen/change-proposal/change-proposal-2026-12-26_18-00.html") -> str:
-        path = self.repo / relative
+    def propose(self) -> None:
+        path = self.repo / PROPOSAL
         path.parent.mkdir(parents=True, exist_ok=True)
-        (self.repo / ".tmp-ai-gen" / ".gitignore").write_text("*\n", encoding="utf-8")
-        path.write_text("<!doctype html><title>Proposal</title>", encoding="utf-8")
-        return relative
+        path.write_text("<!doctype html>", encoding="utf-8")
 
-    def complete_increment(self) -> None:
-        self.assert_pass("docs->build", "advance")
-        self.assert_pass("build->verify", "advance")
+    def detail(self) -> None:
+        """Gives the plan real parts, as the agent does before it builds."""
+        self.run_script("update", "--plan", "Draw X", "Show X", "--agent", "Tester")
 
-    # Spec: the design approved, the plan the agent's, agent-verified
-    # iterations, the result approved, then finish removes the state.
-    def test_spec_with_handover(self) -> None:
-        self.assert_pass("spec start", "start", "--flow", "Spec")
-        self.assertTrue((self.repo / STATE_FILE).is_file(), "State is not in its file.")
-        self.assertFalse((self.repo / ".progress").exists(), "A .progress folder was created.")
-        self.set_intake()
-        self.assert_fail("spec has no scope gate", ("approve", "--gate", "scope-approved", "--note", "x"), "no approval gate")
-        self.assert_pass("spec intake->design", "advance")
-        self.assert_fail("spec design needs approval", ("advance",), "design-approved")
-        self.assert_pass("spec add question", "add-question", "--text", "Which API?")
-        self.assert_fail("questions block design", ("approve", "--gate", "design-approved", "--note", "ok"), "still open")
-        self.assert_pass("spec answer", "answer-question", "--number", "1", "--answer", "REST")
-        self.assert_fail("present without proposal", ("present",), "change-proposal HTML report")
-        self.assert_fail("design-approved without proposal", ("approve", "--gate", "design-approved", "--note", "looks right"), "change-proposal HTML report")
-        proposal = self.write_proposal()
-        self.assert_fail("proposal outside .tmp-ai-gen", ("present", "--proposal", "README.md"), "under .tmp-ai-gen/")
-        self.assert_pass("spec present with proposal", "present", "--proposal", proposal)
-        self.assertEqual(self.state()["proposalReport"], proposal)
-        self.assert_pass("spec design approved", "approve", "--gate", "design-approved", "--note", "looks right")
-        self.assert_pass("spec design->split", "advance")
-        self.assert_fail("spec has no plan gate", ("approve", "--gate", "plan-approved", "--note", "x"), "no approval gate")
-        self.assert_pass("spec add increment", "add-increment", "--scope", "core", "--description", "does X")
-        self.assert_pass("spec split->branch", "advance")
-        self.assert_fail("spec branch refuses base", ("advance",), "feature branch")
+    def to_document(self) -> None:
+        self.begin("Spec")
+        self.go("Design")
+        self.propose()
+        self.flow("approve", "looks right")
+        self.go("Plan")
+        self.detail()
+        self.go("Branch")
         self.git("switch", "-q", "-c", "feature/x")
-        self.assert_pass("spec branch->docs", "advance")
-        self.complete_increment()
-        self.assert_fail("spec has no step gate", ("approve", "--gate", "step-approved", "--note", "x"), "no approval gate")
-        self.assert_pass("spec verify->commit", "advance")
-        (self.repo / "x.txt").write_text("x\n", encoding="utf-8")
-        self.git("add", "x.txt", STATE_FILE)
+        self.go("Document")
+
+    def build(self, name: str) -> None:
+        for step in ("Implement", "Verify", "Commit"):
+            self.go(step)
+        self.commit(name)
+        self.go("Next iteration")
+
+    def test_spec_from_request_to_handover(self) -> None:
+        self.assertIn("Distil the whole list", self.begin("Spec"))
+        self.go("Design")
+        self.refused("There is no change-proposal report", "approve", "yes")
+        self.propose()
+        self.refused("has not approved `Design`", "go")
+        self.flow("approve", "looks right")
+        self.go("Plan")
+        self.refused("every part is known", "go")
+        self.detail()
+        self.go("Branch")
+        self.refused("is the base", "go")
+        self.git("switch", "-q", "-c", "feature/x")
+        self.go("Document")
+        for step in ("Implement", "Verify", "Commit"):
+            self.go(step)
+        self.refused("Nothing but work files", "go")
+        self.git("add", "-f", STATE_FILE)
+        self.git("commit", "-q", "-m", "DO-NOT-MERGE: state")
+        self.refused("Nothing but work files", "go")
+        self.commit("1.txt")
+        self.go("Next iteration")
+        self.go("Document", "another")
+        self.build("2.txt")
+        self.go("Approval")
+        self.refused("has not approved `Approval`", "go")
+        self.flow("approve", "ship it")
+        self.go("Handover")
+        self.refused("is marked DO-NOT-MERGE:", "go")
+        self.git("reset", "-q", "--soft", "main")
         self.git("commit", "-q", "-m", "feat: x")
-        self.assert_pass("spec commit->summary", "advance")
-        self.assert_fail("spec summary needs result", ("advance",), "result-approved")
-        self.assert_fail("spec has no integrate gate", ("approve", "--gate", "integrate", "--note", "x"), "integrate")
-        # A Spec-driven approval given at the retired FINAL_REVIEW still counts
-        # once the state resumes at SUMMARY: a gate names its phase.
-        legacy = self.state()
-        legacy["flow"], legacy["phase"] = "SpecDriven", "FINAL_REVIEW"
-        legacy["approvals"] = [{"gate": "accept", "phase": "FINAL_REVIEW", "note": "approve", "approvedAt": legacy["createdAt"]}]
-        self.set_state(legacy)
-        self.assert_pass("spec summary->handover on a migrated approval", "advance")
-        # A state written at the retired INTEGRATE phase resumes at HANDOVER.
-        legacy = self.state()
-        legacy["phase"] = "INTEGRATE"
-        self.set_state(legacy)
-        result = self.run_workflow("status")
-        if result.returncode != 0 or not re.search(r"HANDOVER \| current", self.output(result)):
-            self.fail(f"INTEGRATE did not resume as HANDOVER: {self.output(result)}")
-        self.assert_fail("finish refuses work file in commit", ("finish",), "still carry work files")
-        self.git("reset", "--quiet", "--soft", "HEAD~1")
-        self.git("reset", "--quiet", "HEAD", "--", STATE_FILE)
-        self.git("commit", "-q", "-m", "feat: x")
-        self.git("add", "-f", "--", STATE_FILE)
-        self.git("commit", "-q", "-m", "DO-NOT-MERGE: checkpoint")
-        self.assert_fail("finish refuses DO-NOT-MERGE commit", ("finish",), "is marked DO-NOT-MERGE:")
-        self.git("reset", "--quiet", "--mixed", "HEAD~1")
-        self.assert_pass("spec finish", "finish")
-        state = self.state()
-        self.assertTrue(state.get("finishedAt"), "finish did not mark the state handed over.")
-        self.assertEqual(state["baseBranch"], "main", "The handed-over state lost its base.")
+        self.refused("still carry work files", "go")
+        self.git("rm", "-q", "--cached", STATE_FILE)
+        self.git("commit", "-q", "--amend", "-m", "feat: x")
+        self.assertIn("finished", self.flow("go"))
         self.assertEqual(self.git("config", "--get", "branch.feature/x.an-dr-base"), "main")
+        self.assertTrue((self.repo / STATE_FILE).is_file(), "The state must stay for the integration.")
 
-    def reach_spec_summary(self) -> None:
-        self.assert_pass("start", "start", "--flow", "Spec")
-        self.set_intake()
-        self.assert_pass("intake->design", "advance")
-        self.assert_pass("present proposal", "present", "--proposal", self.write_proposal())
-        self.assert_pass("design approved", "approve", "--gate", "design-approved", "--note", "yes")
-        self.assert_pass("design->split", "advance")
-        self.assert_pass("add increment", "add-increment", "--scope", "core", "--description", "does X")
-        self.assert_pass("split->branch", "advance")
-        self.git("switch", "-q", "-c", "feature/x")
-        self.assert_pass("branch->docs", "advance")
-        self.complete_increment()
-        self.assert_pass("verify->commit", "advance")
-        (self.repo / "x.txt").write_text("x\n", encoding="utf-8")
-        self.git("add", "x.txt", STATE_FILE)
-        self.git("commit", "-q", "-m", "feat: x")
-        self.assert_pass("commit->summary", "advance")
+    def test_more_work_goes_on_in_the_same_branch(self) -> None:
+        self.to_document()
+        self.build("1.txt")
+        self.go("Approval")
+        for step in ("Plan", "replan"), ("Branch",), ("Document",):
+            self.go(*step)
+        self.build("2.txt")
 
-    # More work after SUMMARY goes on the same work branch: SPLIT starts the
-    # next iteration's DOCS instead of asking for a new branch.
-    def test_more_work_after_summary_skips_branch(self) -> None:
-        self.reach_spec_summary()
-        self.assert_pass("more work", "add-increment", "--scope", "more", "--description", "does Y")
-        self.assertEqual(self.state()["phase"], "SPLIT")
-        self.assert_pass("split->docs on the work branch", "advance")
-        state = self.state()
-        self.assertEqual((state["phase"], state["featureBranch"]), ("DOCS", "feature/x"))
-        self.assertEqual([i["status"] for i in state["increments"]], ["completed", "in_progress"])
-
-    # set-branch repairs recorded branches: a work branch equal to the base
-    # deadlocked BRANCH, and status names the problem and the command.
-    def test_set_branch_reassigns_work_and_base(self) -> None:
-        self.reach_spec_summary()
-        state = self.state()
-        state["featureBranch"] = "main"
-        self.set_state(state)
-        status = self.output(self.run_workflow("status"))
-        self.assertIn("The work branch and the base are both 'main'", status)
-        self.assert_fail("needs an argument", ("set-branch",), "-Work, -Base")
-        self.assert_fail("unknown branch", ("set-branch", "--work", "nope"), "exists neither")
-        self.assert_fail("must differ", ("set-branch", "--work", "main"), "must differ")
+    def test_the_work_stays_on_its_branch(self) -> None:
+        self.to_document()
+        self.git("switch", "-q", "main")
+        self.refused("'main' is the base", "go")
+        self.git("switch", "-q", "feature/x")
+        self.git("config", "branch.feature/x.an-dr-base", "nope")
+        self.refused("exists neither locally nor on origin", "go")
         self.git("branch", "dev", "main")
-        self.assert_pass("reassign both", "set-branch", "--work", "feature/x", "--base", "dev")
-        state = self.state()
-        self.assertEqual((state["featureBranch"], state["baseBranch"]), ("feature/x", "dev"))
-        self.assertEqual(state["baseCommit"], self.git("merge-base", "dev", "feature/x"))
-        self.assertIn("set-branch", json.dumps(state["history"]))
-        self.assert_fail("nothing to change", ("set-branch", "--base", "dev"), "Nothing to change")
-        self.assertIn("Work branch: feature/x", self.output(self.run_workflow("status")))
+        self.git("config", "branch.feature/x.an-dr-base", "dev")
+        self.go("Implement")
+        self.assertEqual(self.state()["data"]["base"], "dev")
 
-    # Supervised: scope, design, plan, and each build iteration approved.
-    def test_supervised(self) -> None:
-        self.assert_pass("supervised start", "start", "--flow", "Supervised")
-        self.set_intake()
-        self.assert_fail("supervised intake needs gate", ("advance",), "scope-approved")
-        self.assert_pass("supervised scope", "approve", "--gate", "scope-approved", "--note", "that's all")
-        self.assert_pass("supervised intake->design", "advance")
-        self.assert_fail("supervised design needs gate", ("advance",), "design-approved")
-        self.assert_pass("supervised present proposal", "present", "--proposal", self.write_proposal())
-        self.assert_pass("supervised design", "approve", "--gate", "design-approved", "--note", "yes")
-        self.assert_pass("supervised design->split", "advance")
-        self.assert_pass("supervised add increment", "add-increment", "--scope", "core", "--description", "does X")
-        self.assert_fail("supervised plan needs gate", ("advance",), "plan-approved")
-        self.assert_pass("supervised plan", "approve", "--gate", "plan-approved", "--note", "go")
-        self.assert_pass("supervised split->branch", "advance")
+    def test_supervised_approves_scope_plan_and_every_iteration(self) -> None:
+        self.begin("Supervised")
+        self.refused("has not approved `Request`", "go")
+        self.flow("approve", "that is all")
+        self.go("Design")
+        self.propose()
+        self.flow("approve", "yes")
+        self.go("Plan")
+        self.refused("has not approved `Plan`", "go")
+        self.flow("approve", "go")
+        self.detail()
+        self.go("Branch")
         self.git("switch", "-q", "-c", "feature/x")
-        self.assert_pass("supervised branch->docs", "advance")
-        self.complete_increment()
-        self.assert_fail("supervised verify needs gate", ("advance",), "step-approved")
+        for step in ("Document", "Implement", "Verify"):
+            self.go(step)
+        self.flow("approve", "fine")
+        self.go("Implement", "failed")
+        self.go("Verify")
+        self.refused("has not approved `Verify`", "go")
 
-    # Retired flows: Detailed Auto and Spec-driven resume as Spec, Quick is refused.
-    def test_retired_flows(self) -> None:
-        self.assert_pass("legacy start", "start", "--flow", "Spec")
-        state = self.state()
-        for old in ("DetailedAuto", "SpecDriven"):
-            state["flow"] = old
-            state["approvals"] = [{"gate": "implement", "phase": "SPLIT", "note": "go", "approvedAt": state["createdAt"]}]
-            self.set_state(state)
-            result = self.run_workflow("status")
-            if result.returncode != 0 or "Spec" not in self.output(result):
-                self.fail(f"{old} did not resume as Spec: {self.output(result)}")
-        state["flow"] = "Quick"
-        self.set_state(state)
-        self.assert_fail("quick refused", ("status",), "retired Quick flow")
-
-    # Vibe: one gate, the result approved at HANDOVER, then finish.
-    def test_vibe(self) -> None:
+    def test_vibe_asks_only_for_the_result(self) -> None:
         self.git("switch", "-q", "-c", "dev")
-        self.assert_pass("vibe start", "start", "--flow", "Vibe")
-        state = self.state()
-        if state["phase"] != "BUILD" or state["baseBranch"] != "dev":
-            self.fail(f"Vibe did not start at BUILD from dev: {state['phase']} {state['baseBranch']}")
+        (self.repo / "left.txt").write_text("x", encoding="utf-8")
+        self.run_script("start", "--no-section", "--task", "Make X", "--plan", "Draw X", "--agent", "Tester")
+        self.refused("uncommitted changes", "start", "--flow", "Vibe")
+        (self.repo / "left.txt").unlink()
+        self.assertIn("step Branch", self.flow("start", "--flow", "Vibe"))
+        self.assertEqual(self.state()["data"]["base"], "dev")
         self.git("switch", "-q", "-c", "feature/x")
-        self.assert_pass("vibe handoff goal", "set-handoff", "--handoff-field", "goal", "--items", "Make X")
-        self.assert_pass("vibe handoff next", "set-handoff", "--handoff-field", "next", "--items", "one | two")
-        self.assert_fail("vibe has no design gate", ("approve", "--gate", "design-approved", "--note", "x"), "only gate is result-approved")
-        self.assert_fail("vibe result only at handover", ("approve", "--gate", "result-approved", "--note", "x"), "only gate is result-approved")
-        self.assert_fail("vibe has no increments", ("add-increment", "--scope", "a", "--description", "b"), "no requests or increments")
-        self.assert_pass("note hypothesis", "add-note", "--kind", "hypothesis", "--text", "X fails on empty input")
-        self.assert_pass("note result", "add-note", "--kind", "result", "--number", "1", "--text", "confirmed", "--items", "abc123")
-        self.assert_fail("correction needs target", ("add-note", "--kind", "correction", "--text", "y"), "must name the entry")
-        self.assert_fail("correction of missing entry", ("add-note", "--kind", "correction", "--number", "9", "--text", "y"), "No notebook entry #9")
-        self.assert_fail("number only for linked kinds", ("add-note", "--kind", "decision", "--number", "1", "--text", "y"), "applies only")
-        self.assert_pass("note correction", "add-note", "--kind", "correction", "--number", "2", "--text", "only on Windows")
-        notebook = self.state()["notebook"]
-        self.assertEqual([entry["number"] for entry in notebook], [1, 2, 3], "The notebook did not append in order.")
-        self.assertEqual((notebook[1]["tests"], notebook[1]["evidence"], notebook[2]["corrects"]), (1, ["abc123"], 2))
-        self.assertEqual(notebook[0]["text"], "X fails on empty input", "An earlier entry changed.")
-        self.assert_pass("vibe build->verify", "advance")
-        self.assert_pass("vibe verify->commit", "advance")
-        self.assert_pass("vibe redo", "return-to-build")
-        for number in range(1, 4):
-            self.assert_pass(f"vibe advance {number}", "advance")
-        self.assert_fail("vibe handover is last", ("advance",), "HANDOVER is the last stage")
-        self.assert_fail("vibe finish needs approval", ("finish",), "approve the built result")
-        self.assert_pass("vibe result approved", "approve", "--gate", "result-approved", "--note", "ran it, fine")
-        state = self.state()
-        self.assertEqual(state["featureBranch"], "feature/x", f"Vibe did not record its branch: {state['featureBranch']}")
-        self.assertEqual(len(state["handoff"]["next"]), 2, "The handoff list was not stored.")
-        self.assertEqual(self.git("status", "--porcelain").split(), ["??", ".transparent-agent/"], "The flow left other files.")
-        self.assert_fail("vibe does not switch", ("switch-flow", "--flow", "Supervised"), "Vibe does not switch")
-        self.assert_pass("vibe finish", "finish")
-        state = self.state()
-        self.assertTrue(state.get("finishedAt"), "Vibe finish did not mark the state handed over.")
-        self.assertEqual(state["baseBranch"], "dev", "The handed-over state lost its base.")
-        self.assert_fail("notebook closed at handover", ("add-note", "--kind", "decision", "--text", "y"), "notebook is closed")
-        self.assert_pass("vibe redo after handover", "return-to-build")
-        self.assertIsNone(self.state().get("finishedAt"), "A redo did not reopen the work.")
-        self.assertIn("Returned from HANDOVER to BUILD.", json.dumps(self.state()["history"]))
+        self.refused("every part is known", "go")
+        self.detail()
+        for step in ("Implement", "Verify", "Commit"):
+            self.go(step)
+        self.commit("x.txt")
+        self.go("Approval")
+        self.refused("no exit `replan`", "go", "replan")
+        self.go("Implement", "rework")
+        for step in ("Verify", "Commit"):
+            self.go(step)
+        self.commit("y.txt")
+        self.go("Approval")
+        self.refused("has not approved `Approval`", "go")
+        self.flow("approve", "ran it, fine")
+        self.go("Handover")
+        self.assertIn("finished", self.flow("go"))
+        self.run_script("update", "--next", "--agent", "Tester")
+        self.run_script("finish", "--agent", "Tester")
+        self.assertIn("No problems", self.run_script("check"))
+        # A finished flow gives way to the next one.
+        self.begin("Spec")
+        self.assertEqual(self.state()["step"], "Request")
 
-    # transparent-agent validates an-dr-agents extension patches against the schema while preserving wip sections.
-    def test_extension_schema_validates_with_transparent_agent(self) -> None:
-        self.assert_pass("spec start", "start", "--flow", "Spec")
-        ta = [sys.executable, str(TRANSPARENT_SCRIPT)]
-        run = lambda *args: subprocess.run(
-            [*ta, *args, "--workspace", str(self.repo)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
-        )
-        started = run("start", "--task", "Build X", "--plan", "Analyse the code", "--no-section", "--agent", "Some Agent")
-        self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
-        patch = {
-            "title": "an-dr agents workflow",
-            "keep": True,
-            "items": [
-                {
-                    "kind": "flow",
-                    "label": "Stages",
-                    "steps": [
-                        {"name": "Request", "state": "current"},
-                        {"name": "Design", "state": "next"},
-                        {"name": "Plan", "state": "next"},
-                        {"name": "Build", "state": "next"},
-                        {"name": "Approval", "state": "next"},
-                        {"name": "Handover", "state": "next"},
-                    ],
-                },
-                {"label": "Branch", "text": "base: main"},
-            ],
-        }
-        extended = run(
-            "extend", "an-dr-agents",
-            "--schema", str(EXTENSION_SCHEMA),
-            "--patch", json.dumps(patch),
-            "--agent", "Some Agent",
-        )
-        self.assertEqual(extended.returncode, 0, extended.stdout + extended.stderr)
-        # wip.py sections stay intact alongside items
-        self.assertEqual(self.state()["flow"], "Spec")
-        checked = run("check")
-        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
-        # Unknown stage name is rejected by the extension schema
-        bad = run(
-            "extend", "an-dr-agents",
-            "--schema", str(EXTENSION_SCHEMA),
-            "--patch", json.dumps({"items": [{"kind": "flow", "steps": [{"name": "Bogus", "state": "current"}]}]}),
-            "--agent", "Some Agent",
-        )
-        self.assertNotEqual(bad.returncode, 0)
-        self.assertIn("does not match its schema", bad.stdout + bad.stderr)
+    def test_the_notebook_is_reminded_after_each_step(self) -> None:
+        self.begin("Spec")
+        notebook = str(SKILL / "assets/notebook.yaml")
+        self.run_script("extension", notebook, "show", "--agent", "Tester")
+        said = self.flow("go")
+        self.assertIn("Still due for Request; not blocked, write it now:", said)
+        self.assertIn("notebook.request:", said)
 
-    # A state from before the move resumes from .progress/workflow.json.
-    def test_legacy_progress_path(self) -> None:
-        self.assert_pass("legacy path start", "start", "--flow", "Supervised")
-        (self.repo / ".progress").mkdir()
-        (self.repo / ".progress" / "workflow.json").write_text(json.dumps(self.state(), indent=2), encoding="utf-8")
-        (self.repo / STATE_FILE).unlink()
-        (self.repo / ".progress" / "PROGRESS.md").write_text("old\n", encoding="utf-8")
-        self.assert_pass("legacy path resumes", "add-question", "--text", "q")
-        self.assertTrue((self.repo / STATE_FILE).is_file(), "The legacy state was not moved into the state file.")
-        self.assertFalse((self.repo / ".progress").exists(), "The legacy state was not moved into the state file.")
-        self.assertEqual(len(self.state()["questions"]), 1, "The moved state lost its content.")
+    def test_an_unfinished_state_of_the_earlier_format_is_not_replaced(self) -> None:
+        path = self.repo / STATE_FILE
+        path.parent.mkdir()
+        path.write_text(json.dumps({"title": "x", "keep": True, "sections": {"workflow": {"flow": "Spec", "phase": "BUILD"}}}), encoding="utf-8")
+        self.run_script("start", "--no-section", "--task", "Make X", "--plan", "Draw X", "--agent", "Tester")
+        self.refused("earlier format", "start", "--flow", "Spec")
 
 
 if __name__ == "__main__":
