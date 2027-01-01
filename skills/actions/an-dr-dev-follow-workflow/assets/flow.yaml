@@ -1,0 +1,248 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/an-dr/transparent-agent/main/plugins/transparent-agent/skills/transparent-agent/assets/flow.schema.json
+
+name: an-dr-agents
+title: an-dr agents workflow
+keep: true
+
+flows:
+  Vibe:
+    steps:
+      - Branch
+      - Implement
+      - Verify
+      - Commit
+      - Approval
+      - Handover
+    approve:
+      - Approval
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py base
+        macos: python3 ./../scripts/checks.py base
+        windows: python ./../scripts/checks.py base
+      - linux: python3 ./../scripts/checks.py clean
+        macos: python3 ./../scripts/checks.py clean
+        windows: python ./../scripts/checks.py clean
+  Spec:
+    approve:
+      - Design
+      - Approval
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py base
+        macos: python3 ./../scripts/checks.py base
+        windows: python ./../scripts/checks.py base
+  Supervised:
+    approve:
+      - Request
+      - Design
+      - Plan
+      - Verify
+      - Approval
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py base
+        macos: python3 ./../scripts/checks.py base
+        windows: python ./../scripts/checks.py base
+
+steps:
+
+  - name: Request
+    plan:
+      - Settle what is wanted, when it is done, and what is out of scope
+    outcome: The goal, constraints, done conditions, and exclusions, each noted.
+    verify_agent: Every request the user sent is covered by them, and none was invented.
+    instruction: |
+      Read-only: no edit, branch, or commit.
+
+      - Collect what the branch should deliver, over as many messages as it takes. `note "request: …"` for each as it arrives. Map the repository between them, and ask what you cannot settle.
+      - Distil the whole list into four facts and note each: the goal, the constraints, what will be true when it is done and can be checked, and what is out of scope. Never invent one: ask.
+      - Supervised: the user approves that the list is complete. A request that comes later needs a new approval; after this step, it is a build iteration.
+      - Last, rewrite the plan (`update --plan`, all parts left): replace the design `[TBD]` with the questions this task's design must answer, one part each, such as "Choose how the status bar draws without the message bus". Keep the other parts.
+
+  - name: Design
+    plan:
+      - '[TBD: How to get there, once the request is settled.]'
+    outcome: A design that names every place the change touches, with no open question, and its change-proposal report.
+    verify_agent: 'Read it against the request: every point is answered or ruled out.'
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py proposal
+        macos: python3 ./../scripts/checks.py proposal
+        windows: python ./../scripts/checks.py proposal
+    exits:
+      back: Request
+    instruction: |
+      Read-only, apart from `tmp-` files and the report: no edit, branch, or commit.
+
+      - Read the host `README.md`, `docs/index.md`, architecture documents, and ADRs. Identify invariants and patterns; map every place the change touches, with docs, schemas, and tests.
+      - New work → `an-dr-dev-write-specification` first, drafted in `tmp-specification.md` at the host root; its unclear cases become questions.
+      - A decision deeper than a quick pick → `an-dr-dev-design`; a lasting architectural one → `an-dr-convention-adr`.
+      - Spec: propose the design. Supervised: ask the user to explain the design, then polish it with them.
+      - Build the change-proposal report with `an-dr-dev-write-proposal`, and present the design with its answered questions. No question is open when you ask for the approval.
+      - Last, rewrite the plan (`update --plan`): where the design now names files or components, replace the change `[TBD]` with one part for each.
+      - The request itself was wrong → `go back`.
+
+  - name: Plan
+    plan:
+      - Cut the design into small parts
+    complete_plan: true
+    outcome: A plan with no [TBD], whose iterations can each be built, verified, and committed alone.
+    verify_agent: Every request is covered by a part of the plan.
+    exits:
+      back: Design
+    instruction: |
+      Read-only: no edit, branch, or commit.
+
+      - Cut the design into build iterations. Each can be documented, verified, and committed on its own, and stays within `an-dr-convention-commit`.
+      - Rewrite the plan (`update --plan`, all parts left) so that no `[TBD]` remains. Give every iteration its own small parts, in order, such as "Status bar: document it", "Status bar: draw file name and mode", "Status bar: check and commit". Then come the approval and the handover.
+      - Cover every request.
+      - A new project without CI → an `an-dr-dev-implement-pipeline` iteration, unless the user excluded it.
+      - Supervised: present the numbered plan. Spec: the plan is yours.
+      - The design does not hold → `go back`.
+
+  - name: Branch
+    plan:
+      - Create the work branch
+    complete_plan: true
+    outcome: The work branch, pushed, with its draft request or the reason there is none.
+    verify_agent: '`git status -sb` shows the branch and its upstream.'
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py work-branch
+        macos: python3 ./../scripts/checks.py work-branch
+        windows: python ./../scripts/checks.py work-branch
+    instruction: |
+      Create the work branch and publish it before any work. It exists already, because more work was added → switch to it and go on.
+
+      The plan has no `[TBD]` when you leave this step. Vibe: first read the code this change touches, then replace the `[TBD]` with one small part for each thing to do, naming the file or behaviour (`update --plan`, all parts left).
+
+      1. Create it from the base, named by `an-dr-convention-branch-name`, and switch to it.
+      2. Commit the state in its own `DO-NOT-MERGE:` commit (`git add -f .transparent-agent/progress.an-dr-agents.json`) and push with `--set-upstream`; platforms refuse a request for a branch without commits.
+      3. Open the draft request as `references/pull-request.md` of `an-dr-dev-integrate` describes, its text taken from the request and the plan. Unavailable → tell the user what is missing, once, and go on; try again at the next push only when that changed.
+      4. Tell the user the link and `note` it.
+
+  - name: Document
+    outcome: The documentation of the current iteration, uncommitted.
+    verify_agent: It says what the design says.
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py work-branch
+        macos: python3 ./../scripts/checks.py work-branch
+        windows: python ./../scripts/checks.py work-branch
+    exits:
+      replan: Plan
+    instruction: |
+      Take the next iteration of the plan (`update --next`), and write its documentation with `an-dr-dev-write-documentation`, before its code.
+
+      - Start with a specification draft from the design: write it as the final documents, then delete the draft.
+      - A new project → its README with `an-dr-dev-write-readme`.
+      - Leave it uncommitted for the iteration's commit.
+      - The plan no longer fits, or another iteration comes first → `go replan`.
+
+  - name: Implement
+    plan:
+      - '[TBD: The change itself in small parts, once it is understood.]'
+    outcome: The code of the current iteration, uncommitted.
+    verify_agent: It does what its documentation says.
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py work-branch
+        macos: python3 ./../scripts/checks.py work-branch
+        windows: python ./../scripts/checks.py work-branch
+    exits:
+      replan: Plan
+    instruction: |
+      Build with `an-dr-dev-implement-code`: the current iteration only, with its documentation as the specification. Vibe has no iterations: write the documentation the change makes wrong, then the code.
+
+      - A documentation gap is reported, not filled in code; a conflict between documents and code becomes a question.
+      - `note "hypothesis: …"` before each verification run, and `note "dead end: …"` for every approach you drop.
+      - No commit before the Commit step.
+
+  - name: Verify
+    outcome: A measured verdict on the change.
+    verify_agent: The tests and the review ran after the last edit.
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py work-branch
+        macos: python3 ./../scripts/checks.py work-branch
+        windows: python ./../scripts/checks.py work-branch
+      - linux: python3 ./../scripts/checks.py baseline
+        macos: python3 ./../scripts/checks.py baseline
+        windows: python ./../scripts/checks.py baseline
+    exits:
+      failed: Implement
+    instruction: |
+      Verify the change: `an-dr-dev-test` for the changed code, then `an-dr-dev-review` in Quick mode for the diff.
+
+      - Only the build, lint, and the tests this change could break. Documentation only → sources, links, and consistency with `an-dr-dev-write-documentation`.
+      - Problems → `go failed`, after `an-dr-dev-debug` when a cause is not evident.
+      - `note "result: …"` with what was measured, the command, and the hypothesis it tests.
+      - Supervised: show the user the iteration. Otherwise record the verdict.
+
+  - name: Commit
+    outcome: The iteration, committed and pushed.
+    verify_agent: '`git status` shows nothing but work files.'
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py work-branch
+        macos: python3 ./../scripts/checks.py work-branch
+        windows: python ./../scripts/checks.py work-branch
+      - linux: python3 ./../scripts/checks.py committed
+        macos: python3 ./../scripts/checks.py committed
+        windows: python ./../scripts/checks.py committed
+    exits:
+      failed: Implement
+    instruction: |
+      Commit with `an-dr-git-modify-history`, passing the base as `--range <base>..HEAD`.
+
+      - The state goes in its own `DO-NOT-MERGE:` commit, never mixed with work.
+      - Push the work branch, which updates the draft request.
+      - `note "handoff: …"` with what is done and what comes next.
+
+  - name: Next iteration
+    exits:
+      another: Document
+    instruction: |
+      Look at the plan. An iteration is left → `go another`. None is left → `go`.
+
+  - name: Approval
+    plan:
+      - Get your approval of the finished result
+    outcome: The result, delivered ready to run.
+    verify_agent: CI passed for the last pushed commit, or you say why it could not.
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py work-branch
+        macos: python3 ./../scripts/checks.py work-branch
+        windows: python ./../scripts/checks.py work-branch
+      - linux: python3 ./../scripts/checks.py clean
+        macos: python3 ./../scripts/checks.py clean
+        windows: python ./../scripts/checks.py clean
+    exits:
+      replan: Plan
+      rework: Implement
+    instruction: |
+      Deliver the result ready to run: one command, a path, or a screenshot; what was tested and what could not be; known limits.
+
+      1. CI's result for the last pushed commit, as `an-dr-dev-test` describes; do not repeat it locally. Fix a failure with a fixup into the iteration that introduced it. Go on while CI runs, but ask for the approval only when it passed, or say why it could not.
+      2. Spec and Supervised: write the summary by `references/summary.md` of `an-dr-dev-follow-workflow`.
+      3. The user asks for more → Spec and Supervised: `go replan`; Vibe: `go rework`. The user drops the branch → close its request and `finish --unfinished`.
+
+  - name: Handover
+    plan:
+      - Hand over the clean branch
+    outcome: A clean branch and its request, ready to merge by anyone.
+    verify_agent: '`integrate-1-check.py` and `check-commits.py` pass.'
+    verify_cmd:
+      - linux: python3 ./../scripts/checks.py work-branch
+        macos: python3 ./../scripts/checks.py work-branch
+        windows: python ./../scripts/checks.py work-branch
+      - linux: python3 ./../scripts/checks.py handover
+        macos: python3 ./../scripts/checks.py handover
+        windows: python ./../scripts/checks.py handover
+    exits:
+      replan: Plan
+      rework: Implement
+    instruction: |
+      Leave the branch and its request ready to merge by anyone, even without agents, then stop.
+
+      1. Address the unresolved threads of the draft request, then regroup the branch once with `an-dr-git-modify-history`: fixups folded, superseded commits dropped, one commit per logical change.
+      2. Remove leftovers of the flow that are not repository content.
+      3. Strip every work file and drop every `DO-NOT-MERGE:` commit: `python <an-dr-git-modify-history>/scripts/strip-tmp-files.py --base <base>`, then any such commit that is left. The local files stay on disk, untracked.
+      4. When the branch has a request, add its reference to every commit: `python <an-dr-git-modify-history>/scripts/add-reference.py --reference '<#N or !N>' --range <base> --commit-message-skill <an-dr-convention-commit>`.
+      5. `go` checks the branch and finishes the flow; then mark what is left of the plan done (`update --next`), and `finish` ends the work.
+      6. Push the clean branch with `--force-with-lease`.
+      7. Rewrite the request's title and description for the finished branch, as `references/pull-request.md` of `an-dr-dev-integrate` describes, and mark it ready (`gh pr ready`, `glab mr update --ready`); open it now when it could not be opened before.
+      8. Confirm with `python <an-dr-dev-integrate>/scripts/integrate-1-check.py --wip-data-skill <an-dr-ai-use-wip-data>` and `python <an-dr-git-modify-history>/scripts/check-commits.py --base <base>`.
+      9. Give the user the link and say that the branch is ready to merge by anyone, or through `an-dr-dev-integrate` when they ask.
