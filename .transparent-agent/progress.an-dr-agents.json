@@ -1,0 +1,120 @@
+{
+  "title": "an-dr agents workflow",
+  "items": [
+    {
+      "kind": "flow",
+      "label": "Vibe",
+      "steps": [
+        {
+          "name": "Branch",
+          "state": "done"
+        },
+        {
+          "name": "Implement",
+          "state": "current"
+        },
+        {
+          "name": "Verify",
+          "state": "next"
+        },
+        {
+          "name": "Commit",
+          "state": "next"
+        },
+        {
+          "name": "Approval",
+          "state": "next"
+        },
+        {
+          "name": "Handover",
+          "state": "next"
+        }
+      ]
+    },
+    {
+      "label": "Branch",
+      "text": "branch refactor/split-plugins pushed with its upstream; draft request https://github.com/an-dr/agents/pull/3"
+    }
+  ],
+  "flow": {
+    "name": "Vibe",
+    "step": "Implement",
+    "data": {
+      "base": "dev"
+    },
+    "log": [
+      {
+        "at": "2027-01-01T12:51:46Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "start",
+        "text": "Vibe"
+      },
+      {
+        "at": "2027-01-01T12:51:55Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "note",
+        "text": "request: split agents into three plugins, core, workflow and agents-dev, so the workflow can be developed apart from unrelated improvements"
+      },
+      {
+        "at": "2027-01-01T12:51:55Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "note",
+        "text": "constraint: only workflow (and agents-dev for now) depends on transparent-agent; core names neither workflow nor agents-dev"
+      },
+      {
+        "at": "2027-01-01T12:51:55Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "note",
+        "text": "done when: three plugins, flow policy moved out of the shared AGENTS.md into workflow, a check enforces the boundaries, tests pass"
+      },
+      {
+        "at": "2027-01-01T12:51:56Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "note",
+        "text": "not: a separate repository for the workflow"
+      },
+      {
+        "at": "2027-01-01T12:51:56Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "note",
+        "text": "decision: user chose Vibe; the explicit request overrides the policy scope rule that forbids flows on this repository; base branch is dev"
+      },
+      {
+        "at": "2027-01-01T12:52:07Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "note",
+        "text": "result: draft request https://github.com/an-dr/agents/pull/3"
+      },
+      {
+        "at": "2027-01-01T12:52:26Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "result",
+        "text": "branch refactor/split-plugins pushed with its upstream; draft request https://github.com/an-dr/agents/pull/3"
+      },
+      {
+        "at": "2027-01-01T12:52:26Z",
+        "agent": "Claude Code",
+        "step": "Branch",
+        "event": "go",
+        "text": "Implement"
+      },
+      {
+        "at": "2027-01-01T12:52:27Z",
+        "agent": "Claude Code",
+        "step": "Implement",
+        "event": "note",
+        "text": "handoff: dev holds e8fb4c8 and 417173e; branch and draft PR 3 exist, no split changes yet; next is the boundary check; open: install links break when skill folders move, so install-agents.py must be re-run"
+      }
+    ],
+    "enteredAt": "2027-01-01T12:52:26Z"
+  },
+  "keep": true
+}
